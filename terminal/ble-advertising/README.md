@@ -81,8 +81,8 @@ The firmware builds the advertising bytes itself, so the BLE stack adds no other
 | Address | Fixed public address of the board; it is not an identifier |
 
 The team chose −24 dBm on 2026-11-20 so that mainly phones close to the terminal see it.
-It reduces the range but sets no sharp limit; the app decides the distance by RSSI.
-The contract (section 6) still says "default TX power" and needs to be updated.
+It reduces the range but sets no sharp limit; the app decides the distance by RSSI
+(contract section 6).
 
 ## Behavior
 

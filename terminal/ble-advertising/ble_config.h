@@ -40,7 +40,7 @@ static_assert(kAdvertisingIntervalUnits >= 160 && kAdvertisingIntervalUnits <= 4
 // ESP32-S3. Team decision of 2026-11-20: it shortens the range so that mainly phones
 // close to the terminal see it. It is no sharp limit; the app decides the distance by
 // RSSI. The advertising bytes stay the same (they contain no TX power field).
-// Note: contract section 6 still says "default TX power" and needs to be updated.
+// See contract section 6.
 constexpr esp_power_level_t kTxPowerLevel = ESP_PWR_LVL_N24;
 constexpr int kTxPowerDbm = -24;
 // On the ESP32-S3 the levels are 3 dB apart, starting at -24 dBm for level 0.
