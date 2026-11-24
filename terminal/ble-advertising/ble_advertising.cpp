@@ -59,6 +59,7 @@ uint8_t scanResponse[kScanResponseLength];
 
 // Connectable, scannable, undirected legacy advertising (ADV_IND) on all three
 // advertising channels, with the device's fixed public address (contract section 6).
+// The transmit power is set separately in begin().
 esp_ble_adv_params_t advertisingParams;
 
 // ---------------------------------------------------------------------------
@@ -312,6 +313,22 @@ bool begin() {
     enterState(State::kFailed);
     return false;
   }
+
+  // Reduced transmit power (see ble_config.h). DEFAULT covers connections, ADV the
+  // advertising. If the power cannot be set and confirmed, the terminal does not
+  // advertise at all: it must not be visible from further away than the team decided.
+  const esp_err_t defaultPowerErr =
+      esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, ble_config::kTxPowerLevel);
+  const esp_err_t advPowerErr =
+      esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ble_config::kTxPowerLevel);
+  if (defaultPowerErr != ESP_OK || advPowerErr != ESP_OK ||
+      esp_ble_tx_power_get(ESP_BLE_PWR_TYPE_ADV) != ble_config::kTxPowerLevel) {
+    logLine("ERROR: TX power could not be set to %d dBm. No advertising. Reset the terminal.",
+            ble_config::kTxPowerDbm);
+    enterState(State::kFailed);
+    return false;
+  }
+  logLine("TX power:     %d dBm", ble_config::kTxPowerDbm);
 
   BLEDevice::setCustomGapHandler(onGapEvent);
 

@@ -14,7 +14,7 @@ feedback, or backend communication. A phone can connect, but it finds no project
 | File | Content |
 |---|---|
 | `ble-advertising.ino` | `setup()` and `loop()`: starts the serial console and the advertising module |
-| `ble_config.h` | All discovery constants: Service UUID, Local Name, advertising interval, retry delay |
+| `ble_config.h` | All discovery constants: Service UUID, Local Name, advertising interval, TX power, retry delay |
 | `ble_advertising.h` | Interface and states of the advertising module |
 | `ble_advertising.cpp` | Builds the advertising bytes, starts advertising, retries and restarts it |
 
@@ -71,14 +71,18 @@ The firmware builds the advertising bytes itself, so the BLE stack adds no other
 | Packet | Bytes (hex) |
 |---|---|
 | Advertising data (21 bytes) | `02 01 06 11 07 98 39 D7 1D A4 18 B3 9F 9B 42 C7 C5 10 8D 69 FD` |
-| Scan Response (8 bytes, Local Name `Box 01`) | `07 09 42 6F 78 20 30 31` |
+| Scan Response (20 bytes, Local Name `Lending Station 01`) | `13 09 4C 65 6E 64 69 6E 67 20 53 74 61 74 69 6F 6E 20 30 31` |
 
 | Parameter | Value |
 |---|---|
 | Advertising type | Connectable, scannable, undirected legacy advertising (`ADV_IND`) |
 | Interval | 152.5 ms (244 × 0.625 ms) on all three advertising channels |
-| TX power | Default of the board package |
+| TX power | −24 dBm, the lowest level of the ESP32-S3, for advertising and connections |
 | Address | Fixed public address of the board; it is not an identifier |
+
+The team chose −24 dBm on 2026-11-20 so that mainly phones close to the terminal see it.
+It reduces the range but sets no sharp limit; the app decides the distance by RSSI.
+The contract (section 6) still says "default TX power" and needs to be updated.
 
 ## Behavior
 
@@ -87,7 +91,8 @@ The output contains no keys, tickets or other secrets.
 
 | Situation | Behavior |
 |---|---|
-| Startup | Prints the Service UUID, the Local Name and both packets in hex, starts the BLE stack and starts advertising. |
+| Startup | Prints the Service UUID, the Local Name and both packets in hex, starts the BLE stack, sets the TX power and starts advertising. |
+| TX power cannot be set | Prints `ERROR: TX power could not be set to -24 dBm. No advertising. Reset the terminal.` and stops. The terminal is never visible at a higher power than decided. |
 | Advertising | Prints `Advertising every 152.5 ms. Terminal is discoverable.` |
 | Phone connects | Prints `Phone connected. Advertising stopped.` The controller stops advertising, so no second phone can connect. |
 | Phone disconnects | Prints the disconnect reason and restarts advertising immediately. |
@@ -100,9 +105,10 @@ Expected log after a normal start:
 ```text
 [ble-adv] Starting BLE advertising.
 [ble-adv] Service UUID: fd698d10-c5c7-429b-9fb3-18a41dd73998
-[ble-adv] Local Name:   Box 01
+[ble-adv] Local Name:   Lending Station 01
 [ble-adv] Advertising data (21 bytes): 02 01 06 11 07 98 39 D7 1D A4 18 B3 9F 9B 42 C7 C5 10 8D 69 FD
-[ble-adv] Scan Response (8 bytes): 07 09 42 6F 78 20 30 31
+[ble-adv] Scan Response (20 bytes): 13 09 4C 65 6E 64 69 6E 67 20 53 74 61 74 69 6F 6E 20 30 31
+[ble-adv] TX power:     -24 dBm
 [ble-adv] State: NotStarted -> Configuring
 [ble-adv] State: Configuring -> Starting
 [ble-adv] Advertising every 152.5 ms. Terminal is discoverable.
@@ -114,7 +120,9 @@ Expected log after a normal start:
 Use a standard BLE scanner app on a phone, e.g. nRF Connect:
 
 1. Flash the firmware and check the startup log above.
-2. Scan and find the device named `Box 01`.
+2. Scan and find the device named `Lending Station 01`. Because of the low TX power, hold the
+   phone close to the terminal (about 1 m). The RSSI shown by the scanner should drop clearly
+   with distance.
 3. Compare its raw advertising data and Scan Response with the table in
    [Advertising content](#advertising-content).
 4. Check that the advertised service is `fd698d10-c5c7-429b-9fb3-18a41dd73998`.
@@ -128,5 +136,5 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
 - **LED and buzzer feedback:** errors are only reported on the serial console. Feedback through
   the LED and buzzer follows once the hardware interfaces are validated.
 - **Firmware stack:** see [Toolchain](#toolchain).
-- **BLE stack failure:** if the BLE stack cannot start, the terminal needs a reset; it does not
-  retry by itself.
+- **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
+  the terminal needs a reset; it does not retry by itself.

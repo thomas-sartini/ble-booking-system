@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <esp_bt.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -22,7 +23,8 @@ constexpr char kServiceUuid[] = "fd698d10-c5c7-429b-9fb3-18a41dd73998";
 // It is not unique and not trusted: the app never makes decisions based on it.
 // Use a neutral label in plain ASCII that reveals no person, room or equipment.
 // The label is only changed here and by re-flashing; it cannot be changed over BLE.
-constexpr char kLocalName[] = "Box 01";
+// "Lending Station 01" is the name of the first terminal prototype.
+constexpr char kLocalName[] = "Lending Station 01";
 constexpr size_t kLocalNameMaxLength = 20;
 static_assert(sizeof(kLocalName) > 1, "kLocalName must not be empty");
 static_assert(sizeof(kLocalName) - 1 <= kLocalNameMaxLength,
@@ -33,6 +35,17 @@ static_assert(sizeof(kLocalName) - 1 <= kLocalNameMaxLength,
 constexpr uint16_t kAdvertisingIntervalUnits = 244;
 static_assert(kAdvertisingIntervalUnits >= 160 && kAdvertisingIntervalUnits <= 400,
               "Advertising interval must be between 100 ms (160) and 250 ms (400)");
+
+// Transmit power for advertising and connections: -24 dBm, the lowest level of the
+// ESP32-S3. Team decision of 2026-11-20: it shortens the range so that mainly phones
+// close to the terminal see it. It is no sharp limit; the app decides the distance by
+// RSSI. The advertising bytes stay the same (they contain no TX power field).
+// Note: contract section 6 still says "default TX power" and needs to be updated.
+constexpr esp_power_level_t kTxPowerLevel = ESP_PWR_LVL_N24;
+constexpr int kTxPowerDbm = -24;
+// On the ESP32-S3 the levels are 3 dB apart, starting at -24 dBm for level 0.
+static_assert(-24 + 3 * static_cast<int>(kTxPowerLevel) == kTxPowerDbm,
+              "kTxPowerDbm does not match kTxPowerLevel");
 
 // How long to wait for the BLE stack to confirm each start step before treating it
 // as failed. The stack normally answers within a few milliseconds.

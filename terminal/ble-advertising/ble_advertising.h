@@ -29,7 +29,8 @@ namespace ble_advertising {
 // Lifecycle of the advertising module. Every change is logged on the serial console.
 enum class State : uint8_t {
   kNotStarted,   // begin() has not run yet.
-  kFailed,       // Invalid configuration or BLE stack unavailable; needs a fix and a reset.
+  kFailed,       // Invalid configuration, BLE stack unavailable or TX power not set;
+                 // nothing is advertised. Needs a fix and a reset.
   kConfiguring,  // Advertising data and Scan Response are being passed to the stack.
   kStarting,     // Advertising start was requested; waiting for the stack to confirm.
   kAdvertising,  // Advertising; the terminal can be discovered and connected.
@@ -38,8 +39,9 @@ enum class State : uint8_t {
 };
 
 // Initializes the BLE stack and starts advertising. Call once from setup().
-// Returns false if the configuration is invalid or the BLE stack could not be
-// started. Both cases need a fix or a reset; update() then does nothing.
+// Returns false if the configuration is invalid, the BLE stack could not be
+// started or the TX power could not be set. Then nothing is advertised; these
+// cases need a fix or a reset, and update() does nothing.
 bool begin();
 
 // Processes stack events and drives retries and restarts. Call on every loop().
