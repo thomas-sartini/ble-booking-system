@@ -14,7 +14,7 @@ namespace ble_config {
 
 // BLE Booking Service UUID in its normal string form (contract section 4).
 // All terminals advertise this same UUID; it identifies the discovery contract.
-// It must match the mobile constants (Android: BleProtocolConstants.SERVICE_UUID).
+// It must match the Service UUID constant in the mobile BLE layer.
 // Changing it is a breaking change for every app version (contract section 8).
 // The firmware converts it to the little-endian byte order BLE requires at startup.
 constexpr char kServiceUuid[] = "fd698d10-c5c7-429b-9fb3-18a41dd73998";
