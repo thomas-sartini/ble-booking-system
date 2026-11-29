@@ -1,60 +1,51 @@
-# Terminal demo firmware (Arduino Nano ESP32)
+# Terminal firmware tests (Arduino Nano ESP32)
 
-This is the «Lending Station 01» firmware used at the HSLU Bachelor-Info-Tag Informatik on 21 November 2026 in Zug-Rotkreuz.
+Bring-up sketches for the «Lending Station 01» prototype. T1 to T5 each test one part of the hardware. T6 runs the complete loan flow from the Serial Monitor, without Bluetooth.
 
-| Folder | What it is |
+| Folder | What it tests |
 |---|---|
-| `lending_station_demo/` | Info Day firmware. Runs the T6 loan flow over Bluetooth. Formerly T9. |
 | `tests/T1_LED/` | RGB LED of the Nano (seen through the light pipe) |
 | `tests/T2_Summer/` | Active buzzer on D3 |
 | `tests/T3_Tuerkontakt/` | Door contact on D2 |
 | `tests/T4_Uhr_RTC/` | Clock DS3231 (I²C) |
 | `tests/T5_Servo_Kalibrierung/` | Servo on D9: set the centre, find the end positions of the latch |
-| `tests/T6_Ausleihbox_Ablauf/` | Complete loan flow without Bluetooth, controlled from the Serial Monitor |
-| `tests/T7_BLE_Advertising/` | Bluetooth advertising only |
-| `tests/T8_BLE_Demo_Simulation/` | BLE demo on a bare Nano for app testing without the box hardware. See also the [Python simulator](https://github.com/thomas-sartini/ble-booking-system/tree/714bb8081e969ee486e3340accf8226cc582fbcc/terminal/simulator). |
+| `tests/T6_Ausleihbox_Ablauf/` | Complete loan flow, controlled from the Serial Monitor |
+
+Wiring, test results, deviations from the original hardware design and known limitations are in the [verification of the terminal hardware prototype](../../docs/verification/terminal-hardware-prototype.md).
 
 ## Setup
 
 - Arduino IDE 2, board package «Arduino ESP32 Boards» 2.0.18-arduino.5, board «Arduino Nano ESP32».
-- Tools → Pin Numbering → «By GPIO number (legacy)» for T5, T6 and `lending_station_demo` (needed by ESP32Servo; otherwise compiling stops with an error message).
-- Libraries: ESP32Servo 3.2.1, RTClib 2.1.4 (with Adafruit BusIO 1.17.4). BLE and NVS come with the board package.
+- Tools → Pin Numbering → «By GPIO number (legacy)» for T5 and T6 (needed by ESP32Servo; otherwise compiling stops with an error message).
+- Libraries: ESP32Servo 3.2.1, RTClib 2.1.4 (with Adafruit BusIO 1.17.4). NVS comes with the board package.
 - Serial Monitor: 115200 baud, line ending «New Line».
+- Power for T5 and T6: the servo needs the 5 V adapter, the Nano runs from the laptop over USB. A jumper connects the two grounds. The USB-C cable of the box stays unplugged, so the Nano never gets power from both sides.
 
 ## Order
 
 1. T1 to T5 while building the box. T5 gives the two servo angles.
-2. Enter `LOCK_ANGLE` and `RELEASE_ANGLE` in T6 and `lending_station_demo`. Box 01 uses 100 and 10.
-3. T6 to test the whole flow without a phone (`a` borrow, `z` return, `s` status, `h` help).
-4. Open `lending_station_demo/lending_station_demo.ino` in the Arduino IDE for the demo with the app. The Serial Monitor commands of T6 keep working.
+2. Enter `LOCK_ANGLE` and `RELEASE_ANGLE` in T6. Box 01 uses 100 and 10; they are already entered.
+3. T6 to test the whole flow (`a` borrow, `z` return, `s` status, `v` verbose output, `h` help).
 
-## Bluetooth (`lending_station_demo`, T7, T8)
+## T6 service commands
 
-- Name «Lending Station 01», Booking Service `fd698d10-c5c7-429b-9fb3-18a41dd73998`, advertising every 100 ms at −24 dBm. The app limits the distance by the signal strength (RSSI).
-- GATT messages follow the [Info Day demo protocol](https://github.com/thomas-sartini/ble-booking-system/blob/714bb8081e969ee486e3340accf8226cc582fbcc/docs/ble-demo-protocol.md):
-  - Terminal Information (read): `01` + terminal ID (example ID of the protocol)
-  - Door Command (write): `[01][request ID, 2 bytes LE][01 OPEN / 02 CLOSE]`
-  - Door Status (read, notify): `[01][request ID][command][result][latch][door]`
-- The Info Day build uses BLE without pairing or encryption.
+Each command is a whole line in the Serial Monitor.
 
-### Results sent by `lending_station_demo`
-
-Right after a command the box notifies `00` (running), then one of these:
-
-| Code | Name | Meaning |
+| Command | When | What it does |
 |---|---|---|
-| `01` | SUCCESS | OPEN: loan saved, latch released. CLOSE: return saved, latch locked. |
-| `03` | DOOR_NOT_CLOSED | CLOSE while the door is open or closed for less than 500 ms |
-| `04` | BUSY | A command arrived while another one was running |
-| `06` | INVALID_COMMAND | Command byte is neither `01` nor `02` |
-| `07` | ALREADY_OPEN | OPEN, but a loan is already active |
-| `08` | ALREADY_LOCKED | CLOSE, but there is no loan and the latch is locked |
-| `09` | STORAGE_NOT_READY | Storage not initialised or unreadable; everything is blocked |
-| `0A` | STORAGE_WRITE_FAILED | Saving or reading back failed; nothing moved |
-| `0B` | DOOR_OPENED_DURING_LOCK | Return saved, but the door opened while locking; the box locks by itself once the door is closed |
-| `0C` | RETURN_PENDING | Return already saved, the box waits for the door to close |
+| `INIT EMPTY` | only when T6 reports «NICHT INITIALISIERT» (new board) | Stores «no loan», reads it back and locks. |
+| `MIGRATE CONFIRM` | only when T6 reports «ALTZUSTAND GEFUNDEN» | Takes over the loan state saved by T6 version 9 or 10. |
+| `TEST FEHLER` | only when the storage is OK | Simulates a storage error in RAM. Nothing is written, a restart clears it. Not listed by `h`. |
 
-`02` stays reserved for the authorisation (T-003). `05` is not sent: the servo has no position feedback.
-Latch: `00` unknown, `01` locked, `02` released. Door: `01` closed (for 500 ms), `02` open.
+### Checking the error state
 
-The [Android demo app from PR #144](https://github.com/thomas-sartini/ble-booking-system/pull/144) accepts result codes `00` to `06`. Its decoder rejects the additional codes `07` to `0C` returned by this firmware.
+Orange with three short beeps means that the storage cannot be used. T6 then rejects every action and does not move the latch.
+
+1. Door closed, no loan. Send `TEST FEHLER`: orange, three beeps. Then `a`: again orange and three beeps, the latch does not move.
+2. Unplug and replug the USB cable. `s` shows «Speicher: OK» and «Ausleihe: keine».
+3. Send `a`; the door stays closed. Then `TEST FEHLER` and `z`: orange, three beeps, the latch stays released.
+4. Unplug and replug the USB cable. `s` shows «Ausleihe: aktiv». `z` locks as usual.
+
+If the Serial Monitor does not reconnect by itself after replugging, open it again.
+
+`TEST FEHLER` is meant for tests over USB only. The Bluetooth firmware must not accept it from the app.
