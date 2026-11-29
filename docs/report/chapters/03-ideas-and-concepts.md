@@ -699,12 +699,68 @@ We chose the Nano ESP32 because it covers our requirements in a compact board. C
 
 We selected the version with fitted headers to avoid soldering them ourselves. For setup and programming, we can use Arduino's [Nano ESP32 guides](https://docs.arduino.cc/hardware/nano-esp32/) and Espressif's [Arduino-ESP32 documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/getting_started.html).
 
+## Terminal Firmware Stack
+
+The hardware selection left the programming language open. We program the terminal in C++ with the Arduino framework, build and upload it with the Arduino IDE and use the BLE library that comes with the board package.
+
+### Firmware requirements
+
+The firmware drives the servo, reads the door contact, uses the DS3231 clock over I2C and controls the buzzer and the RGB LED. It keeps the loan state in flash memory across a restart and acts as the BLE peripheral of the [access concept](03-ideas-and-concepts.md#ble-access-and-security-concept): connectable advertising, a GATT service with notifications and handling of connections and disconnections. Nobody in the team had programmed hardware before, and not everyone knew C or C++. We therefore needed a setup that works without much learning effort.
+
+### Firmware alternatives
+
+We weighed the options informally when we started. The matrix summarizes the comparison of three ways to program the board: the Arduino framework, Espressif's [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/index.html) and [MicroPython](https://www.micropython.org/download/ARDUINO_NANO_ESP32). We used the following criteria:
+
+1. **Official support and examples:** official support for the Nano ESP32 and examples for our parts.
+2. **Learning effort:** how much we had to learn to program the hardware with it.
+3. **Libraries for our parts:** servo, clock and stored state.
+4. **BLE support:** advertising, a GATT service with notifications and connection handling.
+
+We gave official support and learning effort the most weight, because none of us had programmed hardware before. Each criterion is rated from 0 to 10; for the learning effort, a higher rating means less to learn. The weighted value is given in brackets.
+
+
+<a id="tbl-03-15"></a>
+
+| Criterion | Weight | Arduino framework | ESP-IDF | MicroPython |
+|---|---|---|---|---|
+| Official support and examples | 30% | 10 (3.0) | 5 (1.5) | 7 (2.1) |
+| Learning effort | 30% | 8 (2.4) | 3 (0.9) | 8 (2.4) |
+| Libraries for our parts | 20% | 10 (2.0) | 7 (1.4) | 6 (1.2) |
+| BLE support | 20% | 8 (1.6) | 10 (2.0) | 7 (1.4) |
+| **Total** | **100%** | **9.0** | 5.8 | 7.1 |
+
+: Firmware stack decision matrix — criterion, weight, rating (weighted value) {#tbl-03-15}
+
+
+The Arduino framework scores highest.
+
+- **Arduino framework:** the default way to program the board, with its own board package, ready libraries for our parts (ESP32Servo, RTClib, NVS) and Nano ESP32 tutorials for all of them on [Newbiely](https://newbiely.com/tutorials/arduino-nano-esp32/arduino-nano-esp32-servo-motor), with similar ones for other boards on [Arduino Get Started](https://arduinogetstarted.com/). Less control over BLE than ESP-IDF.
+- **MicroPython:** [officially supported](https://docs.arduino.cc/micropython/basics/board-installation) on the Nano ESP32, with a simple hardware interface, NVS through the [esp32 module](https://docs.micropython.org/en/latest/library/esp32.html) and BLE through [aioble](https://github.com/micropython/micropython-lib/blob/master/micropython/bluetooth/aioble/README.md). The examples for our parts are for other ESP32 boards, and the DS3231 needs a community driver.
+- **ESP-IDF:** the most control over BLE and official examples, such as [servo control](https://github.com/espressif/esp-idf/tree/master/examples/peripherals/mcpwm/mcpwm_servo_control). Flashing the Nano ESP32 needs [bootloader mode](https://support.arduino.cc/hc/en-us/articles/9625819325212-About-the-B1-and-B0-pins-on-the-Nano-ESP32), and peripherals, FreeRTOS and the build system are set up by hand. The DS3231 needs a community component.
+
+The weights hardly matter here: Arduino is never rated lower than MicroPython, and ESP-IDF would only come first if BLE alone counted for more than 60%.
+
+### Selected stack
+
+**Decision:** C++ with the Arduino framework. We build, upload and use the Serial Monitor in the Arduino IDE 2 (arduino-cli works with the same setup), with the board package "Arduino ESP32 Boards" 2.0.18-arduino.5. For BLE we use the ESP32 BLE library (Bluedroid) that comes with the board package, as the examples do.
+
+The prototype confirmed the choice: the bring-up sketches T1 to T6 run on the assembled box, and the advertising firmware matches the advertising specification byte for byte.
+
+The setup steps, library versions and the order of the tests are in `terminal/firmware/README.md`.
+
+### Open risks
+
+- Bluedroid needs more flash and RAM than NimBLE. The advertising firmware alone uses 29% of the flash and 17% of the RAM. If the complete firmware gets tight, NimBLE-Arduino is the fallback.
+- Only board package 2.0.18-arduino.5 is tested. Newer packages, such as Espressif's esp32 package 3.x, have not been tried with our libraries.
+- ESP32Servo only uses the right pin with Tools → Pin Numbering "By GPIO number (legacy)". The sketches stop compiling with a message if the setting is wrong.
+- The secure BLE handshake has not been built yet. Whether the BLE library covers everything it needs will only show then.
+
 ## Cross-Component Conflicts and Open Decisions {#integration-conflicts}
 
 The following differences remain in the project sources and require agreement; the report preserves the original identifiers.
 
 
-<a id="tbl-03-15"></a>
+<a id="tbl-03-16"></a>
 
 | Topic | Source statements to reconcile |
 |---|---|
@@ -718,7 +774,7 @@ The following differences remain in the project sources and require agreement; t
 | Scope labels | ER-01, ER-10 and ER-13 retain NFC/BLE wording from the assignment; FR-05.01 and the repository scope explicitly exclude NFC implementation. |
 | Session revocation | UC-07 describes immediate loss of online session access; the backend design specifies 15-minute access JWTs and refresh-token invalidation. How existing access tokens are rejected after deactivation is not specified. |
 
-: Cross-Component Conflicts and Open Decisions — topic, source statements to reconcile {#tbl-03-15}
+: Cross-Component Conflicts and Open Decisions — topic, source statements to reconcile {#tbl-03-16}
 
 
 Implementation-source discrepancies concerning database versions, schema names and CI are recorded in [implementation limits](05-implementation.md#implementation-discrepancies). None of these differences is resolved by changing an identifier during migration.
