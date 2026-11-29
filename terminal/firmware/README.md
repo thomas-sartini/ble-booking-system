@@ -21,6 +21,12 @@ Wiring, test results, deviations from the original hardware design and known lim
 - Serial Monitor: 115200 baud, line ending «New Line».
 - Power for T5 and T6: the servo needs the 5 V adapter, the Nano runs from the laptop over USB. A jumper connects the two grounds. The USB-C cable of the box stays unplugged, so the Nano never gets power from both sides.
 
+## Build and upload
+
+1. Open the sketch in the Arduino IDE, for example `tests/T1_LED/T1_LED.ino`.
+2. Tools → Board → «Arduino Nano ESP32», Tools → Port → the port of the board.
+3. Click Upload, then open the Serial Monitor.
+
 ## Order
 
 1. T1 to T5 while building the box. T5 gives the two servo angles.
