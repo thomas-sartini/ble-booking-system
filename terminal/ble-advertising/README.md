@@ -61,6 +61,15 @@ Replace `<PORT>` with the port shown by `arduino-cli board list`, e.g. `COM5` on
 If the upload does not find the board, double-press its reset button to enter bootloader mode
 and upload again.
 
+On Windows, an upload that fails with `Cannot open DFU device 2341:0070 ... LIBUSB_ERROR_NOT_FOUND`
+means that the DFU driver is missing (**Arduino DFU** shows an error in the Device Manager).
+Install the driver from the board package once, in a Command Prompt opened as administrator:
+
+```bat
+pnputil /add-driver "%LOCALAPPDATA%\Arduino15\packagesrduino\hardware\esp32.0.18-arduino.5\drivers
+anoesp32.inf" /install
+```
+
 The board prints over its native USB port. After a reset it waits up to 2 s for a Serial Monitor;
 without a computer it starts advertising after that time.
 
