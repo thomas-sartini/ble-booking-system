@@ -1,18 +1,23 @@
-// T6 – Gesamtablauf der Ausleihbox nach T-015, Kapitel 4 (Stand V14)
+// T6 – Gesamtablauf der Ausleihbox «Lending Station 01» (Stand V15)
 // Die App (BLE) wird hier durch Befehle im Seriellen Monitor ersetzt.
 // Seriellen Monitor auf 115200 Baud und Zeilenende "Neue Zeile" stellen. Jeder Befehl ist eine ganze Zeile.
 // Eine Zeile mit einem anderen Zeichen als druckbarem ASCII (z. B. Nullzeichen, Tab, Escape, Umlaut) wird ganz verworfen:
 //   a = Ausleihen (CHECK_IN)      z = Zurückgeben (CHECK_OUT)      s = Status      h = Hilfe
 //   v = ausführlich ein/aus: meldet zusätzlich Servo, Licht und Summer (Zeilen mit "[v]"); nach jedem Start aus
-// Servicebefehle (nur im passenden Speicherzustand, siehe 01_Handbuch.pdf, 11.3 "T6: Speicherzustand beim Start"):
+// Servicebefehle (nur im passenden Speicherzustand):
 //   INIT EMPTY       nur bei "NICHT INITIALISIERT": legt den Zustand "keine Ausleihe" an
 //   MIGRATE CONFIRM  nur bei "ALTZUSTAND GEFUNDEN": übernimmt den angezeigten Zustand aus V9/V10
+//   TEST FEHLER      nur bei "OK": stellt einen Speicherfehler nach, damit sich der Fehlerfall prüfen lässt. Nur im
+//                    Arbeitsspeicher, es wird nichts gespeichert. Ein Neustart (USB ab und an) hebt es auf.
+//                    Nur für den Test über USB: In der Firmware mit Bluetooth darf die App das nicht senden können.
 // Bibliotheken: ESP32Servo, RTClib (Adafruit). nvs.h gehört zum ESP32-Board-Paket.
 // V13 (08.11.2026): neu nur der Befehl v (ausführliche Meldungen). Ablauf, Pins und Speicher wie V12.
 // V14 (08.11.2026): Verriegeln bricht bei der ersten HIGH-Abtastung sofort ab, der Riegel fährt zurück auf frei.
 //   Die [v]-Meldung zum Servo kommt erst nach der Bewegung. Befehle, Pins und Speicher wie V13.
+// V15 (29.11.2026): neu nur der Servicebefehl TEST FEHLER. Ablauf, Pins und Speicher wie V14. Die Hilfe (h) nennt ihn
+//   nicht, sie ist gleich wie in V14 und wie im 3D-Modell, das T6 nachspielt.
 //
-// Regeln (T-015):
+// Regeln:
 //  * CHECK_IN: zuerst speichern (mit Commit und Rücklesen), dann Riegel freigeben. Grün + 1 Piep (0,5 s).
 //  * Der Riegel bleibt während der Ausleihe frei. Tür zu allein verriegelt NICHT.
 //  * CHECK_OUT: nur mit aktiver Ausleihe UND geschlossener Tür. Dann speichern (mit Rücklesen) und verriegeln.
@@ -77,7 +82,8 @@ enum StoreState : uint8_t {
   ST_ERR_OLD_VALUE,  // alter Schlüssel: Byte ist weder 0, 1, 0x5A noch 0xA5
   ST_ERR_WRITE,      // nvs_set_u8 fehlgeschlagen
   ST_ERR_COMMIT,     // nvs_commit fehlgeschlagen
-  ST_ERR_VERIFY      // Rücklesen fehlgeschlagen oder anderer Wert gelesen
+  ST_ERR_VERIFY,     // Rücklesen fehlgeschlagen oder anderer Wert gelesen
+  ST_ERR_TEST        // nur mit TEST FEHLER: nachgestellter Fehler, nur im Arbeitsspeicher, ein Neustart hebt ihn auf
 };
 // Ergebnis eines Lesezugriffs. Steht vor der ersten Funktion, weil die Arduino-IDE dort die Prototypen einfügt.
 enum ReadResult : uint8_t { RD_OK, RD_NOT_FOUND, RD_WRONG_TYPE, RD_ERROR };
@@ -96,6 +102,7 @@ const char *storeStateName(StoreState s) {
     case ST_ERR_WRITE: return "FEHLER: Schreiben fehlgeschlagen";
     case ST_ERR_COMMIT: return "FEHLER: Commit fehlgeschlagen";
     case ST_ERR_VERIFY: return "FEHLER: Ruecklesen fehlgeschlagen oder Wert falsch";
+    case ST_ERR_TEST: return "FEHLER: Test (nur im Arbeitsspeicher, Neustart hebt ihn auf)";
   }
   return "?";
 }
@@ -192,7 +199,7 @@ ReadResult readU8(nvs_handle_t h, const char *key, uint8_t &out, esp_err_t &err)
 
 void setStore(StoreState s, esp_err_t e) { storeState = s; storeErr = e; }
 
-// Liest den Zustand aus dem Speicher. Ergebnis steht in storeState (und loan bzw. legacyLoan).
+// Liest den Zustand aus dem Speicher und schreibt dabei nie. Ergebnis steht in storeState (und loan bzw. legacyLoan).
 void loadState() {
   nvs_handle_t h;
   esp_err_t e = nvs_open(NVS_NS, NVS_READONLY, &h);
@@ -409,6 +416,17 @@ void migrateConfirm() {
   startOperation();
 }
 
+// Servicebefehl TEST FEHLER: Die Box verhält sich danach wie bei einem echten Speicherfehler. a und z werden abgelehnt
+// (orange + 3 Pieps), kein Riegel bewegt sich, auch die automatische Verriegelung nicht. Geändert wird nur storeState im
+// Arbeitsspeicher, geschrieben wird nie. Zurück geht es nur mit einem Neustart: Dann liest T6 den Zustand wie immer.
+void testFehler() {
+  if (storeState != ST_OK || latchBusy) { logEvent("TEST FEHLER nicht moeglich: nur im Zustand OK"); feedback('n'); return; }
+  setStore(ST_ERR_TEST, ESP_OK);
+  logEvent("TEST FEHLER: Fehlerfall nachgestellt, nichts gespeichert. Aufheben: Neustart (USB ab und an)");
+  printStoreState();
+  feedback('e');
+}
+
 void printStoreState() {
   Serial.print("Speicher:  "); Serial.println(storeStateName(storeState));
   if (storeErr != ESP_OK) Serial.printf("           Fehlercode 0x%X (%s)\n", (unsigned)storeErr, esp_err_to_name(storeErr));
@@ -457,6 +475,7 @@ void handleCommand(char *cmd) {
   }
   else if (!strcmp(cmd, "INIT EMPTY")) initEmpty();
   else if (!strcmp(cmd, "MIGRATE CONFIRM")) migrateConfirm();
+  else if (!strcmp(cmd, "TEST FEHLER")) testFehler();          // nicht in der Hilfe, siehe Kopf (V15)
   else { Serial.print("Unbekannter Befehl (nichts ausgefuehrt): "); Serial.println(cmd); }
 }
 
@@ -485,7 +504,7 @@ void setup() {
   ESP32PWM::allocateTimer(0);
   servo.setPeriodHertz(50);
   delay(1500);
-  Serial.println("T6 Ausleihbox - Ablauf nach T-015 (V14)");
+  Serial.println("T6 Ausleihbox - Ablauf (V15)");
 
   Wire.begin();
   rtcOk = rtc.begin();

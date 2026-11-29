@@ -1,6 +1,6 @@
 // T5 – Servo MG90S an D9: Mitte setzen und Endlagen des Riegels finden
 // Bibliothek: "ESP32Servo" von Kevin Harrington (Bibliotheksverwalter).
-// Der Servo bekommt 5 V direkt von K1/K3 (nicht vom Nano). Im Testaufbau 11.2 kommt die gemeinsame Masse über die Brücke K4 -> Nano-GND.
+// Der Servo bekommt 5 V direkt von K1/K3 (nicht vom Nano). Im Aufbau am Laptop kommt die gemeinsame Masse über die Brücke K4 -> Nano-GND.
 //
 // SCHRITT A (Riegel noch NICHT montiert): Sketch hochladen. Der Servo fährt auf 90°.
 //           Jetzt das Horn mit dem Riegel so aufstecken, dass der Riegel waagrecht nach LINKS zeigt.
