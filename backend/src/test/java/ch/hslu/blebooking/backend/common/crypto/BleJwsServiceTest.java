@@ -23,7 +23,7 @@ class BleJwsServiceTest {
 	private static final String TYP = "bk-ticket+jwt";
 	private static final String PAYLOAD = "{\"tid\":7,\"iat\":1764162000,\"ack\":3}";
 
-	private final BleTicketKey key = BleTestKeys.randomKey("tk-test");
+	private final BleTicketKey key = BleTestKeys.testKey();
 	private final BleJwsService jws = new BleJwsService(new BleTicketKeys(key, null));
 
 	@Test

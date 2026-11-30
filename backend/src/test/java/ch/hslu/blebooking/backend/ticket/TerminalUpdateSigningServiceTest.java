@@ -23,7 +23,7 @@ class TerminalUpdateSigningServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-11-26T13:00:00.250Z");
 
-	private final BleJwsService jws = BleTestKeys.jws("tk-test");
+	private final BleJwsService jws = BleTestKeys.testJws();
 	private final TerminalUpdateSigningService service =
 			new TerminalUpdateSigningService(jws, Clock.fixed(NOW, ZoneOffset.UTC));
 

@@ -25,7 +25,7 @@ class TicketSigningServiceTest {
 	private static final Instant NOW = Instant.parse("2026-11-26T13:00:00.700Z");
 	private static final long NOW_S = NOW.getEpochSecond();
 
-	private final BleJwsService jws = BleTestKeys.jws("tk-test");
+	private final BleJwsService jws = BleTestKeys.testJws();
 	private final TicketSigningService service = new TicketSigningService(jws, Clock.fixed(NOW, ZoneOffset.UTC));
 	private final String dpk = BleTestKeys.randomPublicKeyB64u();
 

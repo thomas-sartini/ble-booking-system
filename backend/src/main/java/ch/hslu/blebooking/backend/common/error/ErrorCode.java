@@ -18,6 +18,10 @@ public enum ErrorCode {
 	BOOKING_OVERLAP(HttpStatus.CONFLICT),
 	INVALID_STATUS(HttpStatus.CONFLICT),
 	OUTSIDE_AVAILABILITY(HttpStatus.CONFLICT),
+	/** The device key is registered by another user (docs/api/ble-protocol.md §12.1). */
+	DEVICE_EXISTS(HttpStatus.CONFLICT),
+	/** The device is unknown, foreign or revoked when a ticket is requested (§12.2). */
+	DEVICE_REVOKED(HttpStatus.CONFLICT),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
