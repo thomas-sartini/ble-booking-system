@@ -1,0 +1,3 @@
+# Optional: only for `fake-terminal` (BLE peripheral role).
+-r requirements.txt
+bless>=0.2.6
