@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -38,12 +37,7 @@ public class TicketSigningService {
 	private final BleJwsService jws;
 	private final Clock clock;
 
-	@Autowired
-	public TicketSigningService(BleJwsService jws) {
-		this(jws, Clock.systemUTC());
-	}
-
-	TicketSigningService(BleJwsService jws, Clock clock) {
+	public TicketSigningService(BleJwsService jws, Clock clock) {
 		this.jws = jws;
 		this.clock = clock;
 	}
@@ -61,12 +55,21 @@ public class TicketSigningService {
 	 */
 	public SignedTicket sign(long bookingId, long resourceId, long terminalId, String devicePublicKey,
 			Instant bookingEnd) {
+		return sign(bookingId, resourceId, terminalId, devicePublicKey, bookingEnd, clock.instant());
+	}
+
+	/**
+	 * Same as {@link #sign(long, long, long, String, Instant)} with a given issue time, so a caller that has checked
+	 * the check-in window at {@code now} signs with exactly that time ({@code iat = floor(now)}).
+	 */
+	public SignedTicket sign(long bookingId, long resourceId, long terminalId, String devicePublicKey,
+			Instant bookingEnd, Instant now) {
 		requirePositive(bookingId, "bookingId");
 		requirePositive(resourceId, "resourceId");
 		requirePositive(terminalId, "terminalId");
 		String dpk = P256.encodePublicKeyB64u(P256.parsePublicKey(devicePublicKey));
 
-		long iat = clock.instant().getEpochSecond();
+		long iat = now.getEpochSecond();
 		long bend = bookingEnd.getEpochSecond();
 		long exp = Math.min(iat + MAX_LIFETIME_SECONDS, bend - END_MARGIN_SECONDS);
 		if (exp < iat) {

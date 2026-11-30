@@ -82,6 +82,21 @@ public final class TestData {
 				""", Long.class, userId, resourceId, utc(start), utc(end), status);
 	}
 
+	/** Device of a user with a valid P-256 key; {@code revoked} sets revoked_at. */
+	public long device(long userId, String publicKeyB64u, String keyId, boolean revoked) {
+		return jdbc.queryForObject("""
+				INSERT INTO device (user_id, name, public_key, key_id, revoked_at)
+				VALUES (?, 'Test phone', ?, ?, CASE WHEN ? THEN NOW() END) RETURNING id
+				""", Long.class, userId, publicKeyB64u, keyId, revoked);
+	}
+
+	/** Terminal of a resource; status ACTIVE, INACTIVE or REMOVED. */
+	public long terminal(long resourceId, String publicKeyB64u, String status) {
+		return jdbc.queryForObject("""
+				INSERT INTO terminal (resource_id, public_key, status) VALUES (?, ?, ?) RETURNING id
+				""", Long.class, resourceId, publicKeyB64u, status);
+	}
+
 	private static OffsetDateTime utc(Instant instant) {
 		return instant.atOffset(ZoneOffset.UTC);
 	}

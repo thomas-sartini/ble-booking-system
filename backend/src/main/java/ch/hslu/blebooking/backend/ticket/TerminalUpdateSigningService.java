@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -27,12 +26,7 @@ public class TerminalUpdateSigningService {
 	private final BleJwsService jws;
 	private final Clock clock;
 
-	@Autowired
-	public TerminalUpdateSigningService(BleJwsService jws) {
-		this(jws, Clock.systemUTC());
-	}
-
-	TerminalUpdateSigningService(BleJwsService jws, Clock clock) {
+	public TerminalUpdateSigningService(BleJwsService jws, Clock clock) {
 		this.jws = jws;
 		this.clock = clock;
 	}
@@ -44,13 +38,18 @@ public class TerminalUpdateSigningService {
 	 * @throws IllegalArgumentException if {@code terminalId} is not positive or {@code ack} is negative
 	 */
 	public SignedTerminalUpdate sign(long terminalId, long ack) {
+		return sign(terminalId, ack, clock.instant());
+	}
+
+	/** Same as {@link #sign(long, long)} with a given issue time ({@code iat = floor(now)}). */
+	public SignedTerminalUpdate sign(long terminalId, long ack, Instant now) {
 		if (terminalId <= 0) {
 			throw new IllegalArgumentException("terminalId must be positive");
 		}
 		if (ack < 0) {
 			throw new IllegalArgumentException("ack must not be negative");
 		}
-		Instant iat = Instant.ofEpochSecond(clock.instant().getEpochSecond());
+		Instant iat = Instant.ofEpochSecond(now.getEpochSecond());
 		JWTClaimsSet claims = new JWTClaimsSet.Builder()
 			.claim("tid", terminalId)
 			.issueTime(Date.from(iat))
