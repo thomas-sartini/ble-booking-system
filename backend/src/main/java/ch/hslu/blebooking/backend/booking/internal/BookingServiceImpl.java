@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,13 +43,20 @@ import ch.hslu.blebooking.backend.user.UserStatus;
 /**
  * Creates, lists and cancels bookings (docs/api/booking-api.md §4). Overlaps are prevented by the exclusion
  * constraint {@code booking_active_overlap_excl} (V4), not by a prior SELECT, so concurrent requests cannot
- * both succeed.
+ * both succeed. The losing request gets {@code BOOKING_OVERLAP}, whether PostgreSQL reports the exclusion violation
+ * (23P01) or a deadlock between the two inserts (40P01).
  */
 @Service
 class BookingServiceImpl implements BookingService {
 
 	/** SQLState of an exclusion constraint violation in PostgreSQL. */
 	private static final String EXCLUSION_VIOLATION = "23P01";
+	/**
+	 * SQLState of a deadlock in PostgreSQL. Two concurrent inserts for overlapping slots can wait for each other while
+	 * checking the exclusion constraint; PostgreSQL then aborts one of them with 40P01 instead of 23P01. The insert
+	 * is the only statement here that can deadlock, so it means the same as an overlap.
+	 */
+	private static final String DEADLOCK_DETECTED = "40P01";
 	private static final String CURRENCY = "CHF";
 	private static final BigDecimal MINUTES_PER_HOUR = BigDecimal.valueOf(60);
 
@@ -119,6 +127,12 @@ class BookingServiceImpl implements BookingService {
 		}
 		catch (DataIntegrityViolationException e) {
 			if (hasSqlState(e, EXCLUSION_VIOLATION)) {
+				throw new ApiException(ErrorCode.BOOKING_OVERLAP, "The resource is already booked at this time.");
+			}
+			throw e;
+		}
+		catch (CannotAcquireLockException e) {
+			if (hasSqlState(e, DEADLOCK_DETECTED)) {
 				throw new ApiException(ErrorCode.BOOKING_OVERLAP, "The resource is already booked at this time.");
 			}
 			throw e;
