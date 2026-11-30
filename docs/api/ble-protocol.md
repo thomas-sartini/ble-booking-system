@@ -1,6 +1,6 @@
 # BLE Access Protocol – Contract v1
 
-Status: **Version 0.3 – decisions D-S1…D-S12 accepted on 26.11.2026** · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
+Status: **Version 0.4** – decisions D-S1…D-S12 accepted on 26.11.2026 · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
 
 This document is the **binding interface** between **Terminal**, **Mobile App**, **Backend** and **Web** for device registration, check-in, check-out, receipts, offline synchronization and terminal administration. Every component is built in parallel against this contract and the shared test vectors (§17). If something does not fit, change the contract first, then the code.
 
@@ -92,7 +92,7 @@ The app is a **courier**: everything it carries between backend and terminal is 
 
 | Thing | Encoding |
 |---|---|
-| Binary in JSON | base64url **without padding** (`b64u`). Decoders MUST reject padding, `+`, `/` and whitespace. |
+| Binary in JSON | base64url **without padding** (`b64u`). Decoders MUST reject padding, `+`, `/`, whitespace, a length with `length mod 4 = 1`, and non-canonical encodings (unused trailing bits not zero, e.g. `QR` instead of `QQ`), so every byte array has exactly one accepted string. |
 | Public key | SEC1 uncompressed, 65 bytes `0x04‖X‖Y`, as `b64u` (87 chars) |
 | Signature (outside JWS) | raw `r‖s`, 64 bytes, as `b64u` (86 chars). Platform DER output MUST be converted. |
 | Times | Unix epoch **seconds**, UTC, integer |
@@ -102,7 +102,7 @@ The app is a **courier**: everything it carries between backend and terminal is 
 
 - Public keys MUST be validated as points on P-256 (mbedTLS `mbedtls_ecp_check_pubkey`; Java/Kotlin: check with `ECPoint` against the curve before use). Invalid → reject.
 - Signatures: `r` and `s` MUST be in `[1, n−1]`. Both high-S and low-S are accepted.
-- JWS: exactly 3 parts; header MUST be exactly `alg: "ES256"`, the expected `typ`, and a known `kid`; any other `alg` (including `none`) → reject.
+- JWS: exactly 3 parts; the header MUST contain exactly the three members `alg`, `kid`, `typ` and no others; `alg` MUST be `"ES256"` (anything else, including `none`, → reject), `typ` the expected one and `kid` a known key.
 
 ### 3.4 Limits
 
@@ -234,7 +234,11 @@ flags: bit0 = FIRST, bit1 = LAST, other bits 0
 the FIRST chunk's data starts with the total message length (uint16, big endian)
 ```
 
-The receiver drops the connection if chunks arrive without FIRST, the announced length is exceeded or > 2048, or a message is incomplete 2 s after its FIRST chunk. The app writes chunks one after the other (write with response). The terminal sends notifications one after the other.
+The length field counts the message bytes only (not the 2 length bytes). The receiver drops the connection if:
+- a chunk arrives without FIRST while no message is in progress, or with FIRST while a message is in progress;
+- reserved flag bits are set;
+- the announced length is > 2048, is exceeded, or a LAST chunk does not complete exactly the announced length;
+- a message is incomplete 2 s after its FIRST chunk. The app writes chunks one after the other (write with response). The terminal sends notifications one after the other.
 
 ---
 
@@ -342,11 +346,19 @@ The app uploads the received receipts like its own (§11.4). Any app carries any
 | `ticket` | JWS | required | – | – |
 | `bid` | int | – | required | – |
 
-Checks **before** the challenge (failure → `ERROR`, end):
+**Retry of a known operation (idempotency).** If `op` is already in the op log, the terminal does **not** run the checks of the table below:
+- It compares the request with the saved operation: `act`, `bid` (CHECK_IN: from the ticket; CHECK_OUT: the `bid` field) and, for CHECK_IN, `dkid(dpk)` of the ticket.
+  - Different → `OP_CONFLICT`.
+- For CHECK_IN the ticket must still pass §10.2 steps 1–3 and 6 (signature, `kid`, `typ`, `act`, own `tid`/`rid`, valid `dpk`). Its time window and `jti` are **not** checked: a retry may carry the old (expired or used) ticket or a new one.
+- Equal → `CHALLENGE`. The `PROOF` is verified with the device key saved with the operation; then §10.3 step 1 returns the saved receipt.
+
+This makes "retry with the same `op`" (§9.7: `TICKET_EXPIRED`, `CHALLENGE_EXPIRED`, `DOOR_OPEN`, `STORAGE_ERROR` …) return the saved receipt instead of `TICKET_USED`, `ALREADY_STARTED` or `NO_ACTIVE_LOAN`.
+
+Checks **before** the challenge for a **new** `op` (failure → `ERROR`, end):
 
 | act | Checks in this order |
 |---|---|
-| CHECK_IN | ticket valid (§10.2) → `op` not used with other details → `jti` not used → loan state allows (§10.3) → receipt queue < 190 → clock TRUSTED |
+| CHECK_IN | §10.2 steps 1–6 (this includes the clock check) → `jti` not used → loan state allows (§10.3) → receipt queue < 190 |
 | CHECK_OUT | active loan exists and is `bid` |
 | QUERY | `op` exists in the op log (else `NOT_FOUND`) |
 
@@ -355,7 +367,7 @@ Checks **before** the challenge (failure → `ERROR`, end):
 | Message | Field | Type | Rule |
 |---|---|---|---|
 | `CHALLENGE` | `t`, `c` | `"CHALLENGE"`, b64u 32 B | new random value, valid **10 s**, bound to this connection, deleted after one use, on disconnect and on expiry |
-| `PROOF` | `t`, `op`, `sig` | `"PROOF"`, UUID, b64u 64 B | device signature over `PROOF` string (§4); `op` MUST equal the `AUTH_REQ` `op` |
+| `PROOF` | `t`, `op`, `sig` | `"PROOF"`, UUID, b64u 64 B | device signature over `PROOF` string (§4); `op` MUST equal the `AUTH_REQ` `op`, otherwise `BAD_MESSAGE` |
 
 Verification key: `dpk` from the ticket (CHECK_IN); the device key saved with the loan (CHECK_OUT) or with the operation (QUERY). For QUERY, the `PROOF` string uses `act = QUERY`, `bid` of the saved operation and `jti = -`.
 
@@ -434,7 +446,7 @@ Every `ERROR` ends the connection (terminal disconnects after 2 s). `final` tell
 
 - Whole connection max **60 s**.
 - Decryption failure in any state → disconnect immediately, no answer.
-- **Rate limit:** 5 `TICKET_*`/`PROOF_INVALID`/`BAD_MESSAGE` errors within 60 s → refuse connections for 60 s. Connections in this period get `RATE_LIMITED` after `HELLO_ACK`.
+- **Rate limit:** 5 `TICKET_*`/`PROOF_INVALID`/`BAD_MESSAGE` errors within 60 s → block for 60 s. During the block the terminal still accepts the connection and answers `HELLO` with `HELLO_ACK` (so the app can verify it), then answers the **first message after `HELLO_ACK`** with `RATE_LIMITED` and disconnects.
 - Only one connection at a time. All BLE callbacks only enqueue events; the main loop processes them (T-016 design).
 
 ### 10.2 Ticket verification (CHECK_IN)
@@ -495,8 +507,9 @@ Events `≤ ack` are deleted from the queue but stay in the op log until it is p
 - UNTRUSTED: CHECK_IN refused (`TIME_UNTRUSTED`), loans never overdue. CHECK_OUT and QUERY work; their receipts carry `tq = U`.
 - Terminal update with valid signature, own `tid` and `iat ≥` last accepted `iat`:
   - apply `ack = max(ack, update.ack)`;
-  - if UNTRUSTED or `iat > now`: set clock to `iat`, → TRUSTED;
-  - if `iat < now − 60`: move back by at most 60 s per update (a held-back update cannot turn the clock back by hours);
+  - if UNTRUSTED: set the clock to `iat`, → TRUSTED;
+  - if TRUSTED and `iat > now`: set the clock forward to `iat`;
+  - a TRUSTED clock is **never moved backwards** by an update. Updates are usually minutes or hours old when they arrive, so they cannot correct a clock that runs fast; the DS3231 drift (±2 ppm, about 1 min per year) does not need it;
   - store `iat`.
 
 ### 10.7 Hardware behaviour and feedback
@@ -780,7 +793,7 @@ Pricing rules (rounding, no-show fee, overtime) belong to the billing contract (
    ```json
    { "terminalId": 7, "resourceId": 3,
      "backendKeys": [ { "kid": "tk-2026-11", "publicKey": "<b64u>" } ],
-     "time": 1764162000 }
+     "time": 1795698000 }
    ```
 4. `{"cmd":"provision","bundle":{…}}` → `{"ok":true}`. Restart without the button. LED alive blink.
 
