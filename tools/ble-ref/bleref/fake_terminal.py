@@ -5,6 +5,9 @@ with these limits (see README):
 
 * A macOS peripheral cannot disconnect a central. "Disconnect" here means the
   session is dropped and later writes are ignored until the app disconnects.
+* Advertises the service UUID and a neutral Local Name (default "Lending
+  Station", never the tid). CoreBluetooth decides how UUID and name are split
+  between advertisement and scan response and may truncate the name.
 * Advertising is not stopped per connection, and CoreBluetooth does not report
   connections, only notification subscriptions; a new session starts when the
   app subscribes to TX.
@@ -24,7 +27,7 @@ from .terminal import Terminal, TerminalSession
 log = logging.getLogger("fake-terminal")
 
 
-async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 20) -> None:
+async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 20, name: str = "Lending Station") -> None:
     try:
         from bless import (  # type: ignore
             BlessServer,
@@ -35,7 +38,8 @@ async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 2
         raise SystemExit("fake-terminal needs 'bless': pip install -r requirements-peripheral.txt") from exc
 
     loop = asyncio.get_running_loop()
-    server = BlessServer(name=f"BLEBK-{terminal.tid}", loop=loop)
+    # Neutral display name, no tid (§7.1, D-S13); the terminal is identified only by HELLO_ACK.
+    server = BlessServer(name=name, loop=loop)
     state: dict = {"session": None, "rx": Reassembler(), "subscribed": 0}
     outbox: asyncio.Queue = asyncio.Queue()
 
@@ -79,8 +83,10 @@ async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 2
     await server.add_new_characteristic(
         SERVICE_UUID, TX_UUID, GATTCharacteristicProperties.notify, None, GATTAttributePermissions.readable
     )
-    await server.start()
-    print(f"fake-terminal BLEBK-{terminal.tid} advertising; public key {terminal.public_key_b64u}")
+    # bless drops the service UUID from the advertisement for names > 10 chars unless told otherwise.
+    await server.start(prioritize_local_name=False)
+    print(f"fake-terminal advertising service {SERVICE_UUID} as {name!r} (tid {terminal.tid}, rid {terminal.rid})")
+    print(f"terminal public key {terminal.public_key_b64u}")
     print("TEST-ONLY. Ctrl-C to stop.")
 
     tx = server.get_characteristic(TX_UUID)

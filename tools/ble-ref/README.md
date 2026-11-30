@@ -15,7 +15,8 @@ Python 3 reference implementation of the [BLE Access Protocol v1](../../docs/api
 | `bleref/terminal.py` | terminal state machine, ticket checks, op log, loans, `AUTO_END`, clock, rate limit (§8–§10) |
 | `bleref/app.py` | app side: handshake and terminal verification, SYNC, CHECK_IN, CHECK_OUT, QUERY (§8, §9, §11) |
 | `bleref/memlink.py` | in-memory link app ↔ terminal (with framing) for the simulation |
-| `bleref/ble_client.py` | bleak transport (central) |
+| `bleref/discovery.py` | terminal selection: candidates by RSSI, keep the first verified `HELLO_ACK` (§7.2) |
+| `bleref/ble_client.py` | bleak transport (central), service-UUID scan |
 | `bleref/fake_terminal.py` | bless transport (peripheral), experimental |
 | `bleref/testkeys.py` | the fixed TEST-ONLY keys and scenario values |
 | `bleref/vectors.py`, `generate_vectors.py` | build and write the vector file |
@@ -64,12 +65,23 @@ Run as `.venv/bin/python -m bleref <command>`. Keys are given as `test:<name>` (
 | `checkin --tid --rid --terminal-key --ticket [--op] [--update] [--device-key]` | check in at a real terminal over BLE |
 | `checkout --tid --rid --terminal-key --bid [--op] [--update] [--device-key]` | check out at a real terminal |
 | `query --tid --rid --terminal-key --op --bid --act` | ask for the saved receipt of an operation (§11.3) |
-| `fake-terminal [--tid] [--rid] [--identity-key] [--backend-key]` | act as a terminal (experimental, see below) |
+| `fake-terminal [--tid] [--rid] [--identity-key] [--backend-key] [--name]` | act as a terminal (experimental, see below) |
 | `attack <replay\|reuse-ticket\|wrong-device\|wrong-terminal\|clock-rollback\|tamper>` | **structure only**; prints "not implemented" and exits 2. Logic follows in T-116. |
 
-Common BLE options: `--update <jws or @file>` (sent in `SYNC`), `--no-sync`, `--plaintext` (only for `BLE_PLAINTEXT_DEV` firmware), `--chunk-size`, `-v` (print decrypted messages). `--ticket` also accepts `@file`.
+Common BLE options: `--scan-timeout` (default 10 s), `--update <jws or @file>` (sent in `SYNC`), `--no-sync`, `--plaintext` (only for `BLE_PLAINTEXT_DEV` firmware), `--chunk-size`, `-v` (print decrypted messages). `--ticket` also accepts `@file`.
 
-Exit codes: `0` success (prints the verified receipt as JSON), `2` the terminal answered `ERROR` (prints `code` and `final`), `3` verification failure or lost connection (result unknown: run `query` with the same `op`).
+Exit codes: `0` success (prints the verified receipt as JSON), `2` the terminal answered `ERROR` (prints `code` and `final`), `3` no verified terminal found, verification failure or lost connection (if the connection was lost after `PROOF`, the result is unknown: run `query` with the same `op`).
+
+### Finding the terminal
+
+Discovery follows [`docs/ble-advertising-and-discovery.md`](../../docs/ble-advertising-and-discovery.md) and §7.1/§7.2. Terminals advertise only the BLE Booking Service UUID `fd698d10-c5c7-429b-9fb3-18a41dd73998` (plus an optional neutral display name); the advertisement contains no terminal ID. The client therefore:
+
+1. scans for `--scan-timeout` seconds, filtered by the service UUID (and checks the UUID again in code);
+2. sorts the candidates by RSSI, strongest first (a hint, not a distance);
+3. connects to each in turn and sends `HELLO`; it keeps the first candidate whose `HELLO_ACK` reports the expected `--tid`/`--rid` **and** carries a valid signature by `--terminal-key`;
+4. disconnects from every other candidate right after `HELLO_ACK` (it has received nothing but `HELLO`) and tries the next one. A plain `ERROR` from an unverified device also moves on.
+
+`--tid` and `--rid` are the expected terminal, checked in the signed `HELLO_ACK`; they are not scan filters. The displayed name is never used for a decision. An error **after** the terminal was verified is final for this run and is never retried on another candidate.
 
 Example against a terminal provisioned with the test backend key:
 
@@ -85,7 +97,7 @@ The terminal must have been provisioned with `backendKeys: [{"kid":"tk-test","pu
 
 ### fake-terminal on macOS
 
-Feasible with [`bless`](https://github.com/kevincar/bless) (CoreBluetooth `CBPeripheralManager`), but **experimental and not yet tested against a real phone**. macOS limits:
+Feasible with [`bless`](https://github.com/kevincar/bless) (CoreBluetooth `CBPeripheralManager`), but **experimental and not yet tested against a real phone**. It advertises the service UUID with a neutral Local Name (`--name`, default `Lending Station`, plain ASCII ≤ 20 characters, never the terminal ID). macOS limits:
 
 - A peripheral cannot disconnect a central. When the contract says "disconnect", the fake terminal drops the session and ignores further writes; the app must disconnect itself.
 - CoreBluetooth reports subscriptions, not connections, and advertising is not stopped while a central is connected (§7.1 says it should be).

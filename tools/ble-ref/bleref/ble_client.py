@@ -8,26 +8,31 @@ import time
 from bleak import BleakClient, BleakScanner
 
 from .app import ConnectionLost
+from .discovery import Candidate, order_by_rssi
 from .framing import FramingError, Reassembler, chunk_message
 
-SERVICE_UUID = "9c537b4d-1395-4a13-854f-6d7b421731db"
+# BLE Booking Service UUID (docs/ble-advertising-and-discovery.md §4). RX/TX are unchanged.
+SERVICE_UUID = "fd698d10-c5c7-429b-9fb3-18a41dd73998"
 RX_UUID = "8b0ed43e-09c3-46a3-8bb1-9ffd97e2eab8"  # app -> terminal, write with response
 TX_UUID = "d576b251-4d71-41a3-8270-a62cd9d79769"  # terminal -> app, notify
 SCAN_TIMEOUT = 10.0
 CONNECT_TIMEOUT = 10.0
 
 
-async def find_terminal(tid: int, timeout: float = SCAN_TIMEOUT):
-    """Scan for the service UUID and pick ``BLEBK-<tid>`` (§7.2 step 1). Advertising is never trusted."""
-    name = f"BLEBK-{tid}"
+async def scan_candidates(timeout: float = SCAN_TIMEOUT) -> list[Candidate]:
+    """Scan filtered by the service UUID only and return candidates, strongest RSSI first.
 
-    def match(device, adv):
-        return SERVICE_UUID in [u.lower() for u in adv.service_uuids] and (adv.local_name or device.name) == name
-
-    device = await BleakScanner.find_device_by_filter(match, timeout=timeout)
-    if device is None:
-        raise ConnectionLost(f"Locker not found ({name})")
-    return device
+    The service UUID is checked again in code (the OS filter alone is not
+    relied on). Name and RSSI are hints; the terminal is identified only by
+    the signed ``HELLO_ACK`` after connecting (§7.2).
+    """
+    found = await BleakScanner.discover(timeout=timeout, return_adv=True, service_uuids=[SERVICE_UUID])
+    candidates = []
+    for device, adv in found.values():
+        if SERVICE_UUID not in [u.lower() for u in adv.service_uuids]:
+            continue
+        candidates.append(Candidate(handle=device, rssi=adv.rssi, name=adv.local_name or device.name))
+    return order_by_rssi(candidates)
 
 
 class BleTransport:
@@ -66,7 +71,14 @@ class BleTransport:
         return max(20, min(self.client.mtu_size - 3, 512))
 
     async def __aenter__(self):
-        await self.client.connect()
+        return await self.open()
+
+    async def open(self):
+        """Connect, check the service and characteristics, enable notifications (§7.2 steps 2-5)."""
+        try:
+            await self.client.connect()
+        except Exception as exc:  # noqa: BLE001 - bleak raises platform-specific errors
+            raise ConnectionLost(f"connect failed: {exc}") from exc
         if self.client.services.get_characteristic(RX_UUID) is None or self.client.services.get_characteristic(TX_UUID) is None:
             await self.client.disconnect()
             raise ConnectionLost("terminal service or characteristics missing")

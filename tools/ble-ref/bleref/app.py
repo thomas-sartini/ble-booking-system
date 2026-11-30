@@ -73,6 +73,19 @@ class VerificationError(Exception):
     """The app refuses to continue (fake terminal, bad receipt, protocol violation)."""
 
 
+class HandshakeRejected(VerificationError):
+    """The peer is not the expected terminal, or did not complete a valid handshake.
+
+    Raised before the app has sent anything but ``HELLO``, so trying the next
+    discovery candidate is safe (§7.2). ``code`` is set when an unverified
+    peer answered ``HELLO`` with a plain ``ERROR``.
+    """
+
+    def __init__(self, message: str, code: str | None = None):
+        super().__init__(message)
+        self.code = code
+
+
 class AppRng:
     deterministic_signatures = False
 
@@ -157,26 +170,27 @@ class AppSession:
         eph = self.rng.ephemeral_key()
         hello = {"t": "HELLO", "v": PROTOCOL_VERSION, "epk": public_b64u(eph), "n": b64u_encode(self.rng.nonce())}
         self.log.append(("->", hello))
-        await self.transport.send(json_bytes(hello))
-        ack = await self._recv_plain()
-        if ack.get("t") == "ERROR":
-            raise TerminalError(str(ack.get("code")))
         try:
+            await self.transport.send(json_bytes(hello))
+            ack = await self._recv_plain()
+            if ack.get("t") == "ERROR":
+                # Not verified yet: the answer may come from any device.
+                raise HandshakeRejected(f"unverified peer answered ERROR {ack.get('code')}", code=str(ack.get("code")))
             if ack.get("t") != "HELLO_ACK" or ack.get("v") != PROTOCOL_VERSION:
-                raise VerificationError("expected HELLO_ACK v1")
+                raise HandshakeRejected("expected HELLO_ACK v1")
             if ack.get("tid") != self.tid or ack.get("rid") != self.rid:
-                raise VerificationError("terminal reports unexpected tid/rid")
+                raise HandshakeRejected(f"terminal reports tid {ack.get('tid')}/rid {ack.get('rid')}, expected {self.tid}/{self.rid}")
             term_epk = load_public_key_b64u(ack.get("epk"))
             b64u_decode(ack.get("n"), 16)
             tr = transcript(hello["epk"], ack["epk"], hello["n"], ack["n"], self.tid, self.rid)
             if not verify_b64u(self.terminal_key, tr.hs, ack.get("sig")):
-                raise VerificationError("HELLO_ACK signature invalid: not the expected terminal")
-        except (CryptoError, EncodingError, TypeError) as exc:
-            await self.transport.close()
-            raise VerificationError(f"invalid HELLO_ACK: {exc}") from exc
-        except VerificationError:
+                raise HandshakeRejected("HELLO_ACK signature invalid: not the expected terminal")
+        except HandshakeRejected:
             await self.transport.close()
             raise
+        except (CryptoError, EncodingError, TypeError, ConnectionLost) as exc:
+            await self.transport.close()
+            raise HandshakeRejected(f"invalid or missing HELLO_ACK: {exc}") from exc
         z = ecdh(eph, term_epk)
         k_a2t, k_t2a = session_keys(z, tr.th)
         del eph, z

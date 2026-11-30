@@ -346,11 +346,10 @@ The app uploads the received receipts like its own (§11.4). Any app carries any
 | `ticket` | JWS | required | – | – |
 | `bid` | int | – | required | – |
 
-**Retry of a known operation (idempotency).** If `op` is already in the op log, the terminal does **not** run the checks of the table below:
-- It compares the request with the saved operation: `act`, `bid` (CHECK_IN: from the ticket; CHECK_OUT: the `bid` field) and, for CHECK_IN, `dkid(dpk)` of the ticket.
-  - Different → `OP_CONFLICT`.
-- For CHECK_IN the ticket must still pass §10.2 steps 1–3 and 6 (signature, `kid`, `typ`, `act`, own `tid`/`rid`, valid `dpk`). Its time window and `jti` are **not** checked: a retry may carry the old (expired or used) ticket or a new one.
-- Equal → `CHALLENGE`. The `PROOF` is verified with the device key saved with the operation; then §10.3 step 1 returns the saved receipt.
+**Retry of a known operation (idempotency).** Applies to CHECK_IN and CHECK_OUT only (QUERY never changes anything and is not a retry). If `op` is already in the op log, the terminal does **not** run the checks of the table below. Instead, in this order:
+1. CHECK_IN only: the ticket must pass §10.2 steps 1–3 and 6 (signature, `kid`, `typ`, `act`, own `tid`/`rid`, valid `dpk`), so the comparison never relies on unverified claims. A forged ticket therefore gets `TICKET_INVALID`, not `OP_CONFLICT`. Its time window and `jti` are **not** checked: a retry may carry the old (expired or used) ticket or a new one.
+2. Compare the request with the saved operation: `act`, `bid` (CHECK_IN: from the ticket; CHECK_OUT: the `bid` field) and, for CHECK_IN, `dkid(dpk)` of the ticket. Different → `OP_CONFLICT`.
+3. Equal → `CHALLENGE`. The `PROOF` is verified with the device key saved with the operation (its `jti` field is the `jti` of the ticket sent in **this** `AUTH_REQ`, which may be a new ticket); then §10.3 step 1 returns the saved receipt and any saved `related` receipts.
 
 This makes "retry with the same `op`" (§9.7: `TICKET_EXPIRED`, `CHALLENGE_EXPIRED`, `DOOR_OPEN`, `STORAGE_ERROR` …) return the saved receipt instead of `TICKET_USED`, `ALREADY_STARTED` or `NO_ACTIVE_LOAN`.
 

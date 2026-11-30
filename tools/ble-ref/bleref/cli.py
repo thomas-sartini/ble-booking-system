@@ -59,6 +59,13 @@ def uuid_arg(value: str) -> str:
     return value
 
 
+def local_name_arg(value: str) -> str:
+    """Local Name rules (discovery doc §5.2): display label only, plain ASCII, at most 20 characters."""
+    if not value or len(value) > 20 or not value.isascii() or not value.isprintable():
+        raise argparse.ArgumentTypeError("name must be 1-20 printable ASCII characters")
+    return value
+
+
 def kid_arg(value: str) -> str:
     if not is_kid(value):
         raise argparse.ArgumentTypeError("kid must match [a-z0-9-]{1,32}")
@@ -102,25 +109,36 @@ def cmd_keys(a) -> int:
 
 
 async def _ble_session(a, action):
+    """§7.2: scan by service UUID, try candidates by RSSI, keep the one whose HELLO_ACK verifies."""
     from .app import AppSession
-    from .ble_client import BleTransport, find_terminal
+    from .ble_client import BleTransport, scan_candidates
+    from .discovery import run_on_verified_terminal
 
-    device = await find_terminal(a.tid)
-    async with BleTransport(device, chunk_size=a.chunk_size, verbose=a.verbose) as transport:
-        session = AppSession(
-            transport,
-            tid=a.tid,
-            rid=a.rid,
-            terminal_public_key=public_key_arg(a.terminal_key),
-            device_key=load_key(a.device_key),
-            plaintext=a.plaintext,
-        )
-        try:
-            return await action(session)
-        finally:
-            if a.verbose:
-                for direction, msg in session.log:
-                    print(f"{direction} {json.dumps(msg)}")
+    terminal_key = public_key_arg(a.terminal_key)
+    device_key = load_key(a.device_key)
+    candidates = await scan_candidates(a.scan_timeout)
+    if a.verbose:
+        for c in candidates:
+            print(f"[scan] {c.handle.address} rssi {c.rssi} name {c.name!r}")
+    sessions = []
+
+    async def open_transport(cand):
+        return await BleTransport(cand.handle, chunk_size=a.chunk_size, verbose=a.verbose).open()
+
+    def make_session(transport):
+        session = AppSession(transport, tid=a.tid, rid=a.rid, terminal_public_key=terminal_key, device_key=device_key, plaintext=a.plaintext)
+        sessions.append(session)
+        return session
+
+    def on_reject(cand, exc):
+        warn(f"candidate {cand.handle.address} (rssi {cand.rssi}) rejected: {exc}")
+
+    try:
+        return await run_on_verified_terminal(candidates, open_transport, make_session, action, on_reject)
+    finally:
+        if a.verbose and sessions:
+            for direction, msg in sessions[-1].log:
+                print(f"{direction} {json.dumps(msg)}")
 
 
 def _run_ble(a, action) -> int:
@@ -180,7 +198,7 @@ def cmd_fake_terminal(a) -> int:
         clock=Clock(trusted=not a.untrusted_clock),
     )
     try:
-        asyncio.run(serve(terminal, plaintext=a.plaintext, chunk_size=a.chunk_size))
+        asyncio.run(serve(terminal, plaintext=a.plaintext, chunk_size=a.chunk_size, name=a.name))
     except KeyboardInterrupt:
         pass
     return 0
@@ -196,8 +214,9 @@ def cmd_attack(a) -> int:
 
 
 def _ble_args(p, need_ticket=False):
-    p.add_argument("--tid", type=int, required=True, help="expected terminal ID (scans for BLEBK-<tid>)")
-    p.add_argument("--rid", type=int, required=True, help="expected resource ID")
+    p.add_argument("--tid", type=int, required=True, help="expected terminal ID, verified in the signed HELLO_ACK (not a scan filter)")
+    p.add_argument("--rid", type=int, required=True, help="expected resource ID, verified in the signed HELLO_ACK")
+    p.add_argument("--scan-timeout", type=float, default=10.0, help="scan duration in seconds (default 10)")
     p.add_argument("--terminal-key", required=True, help="terminal public key (b64u) or test:terminal")
     p.add_argument("--device-key", default="test:device", help="device private key: PEM file or test:<name> (default test:device)")
     p.add_argument("--update", help="terminal update JWS to send in SYNC (or @file)")
@@ -264,6 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plaintext", action="store_true")
     p.add_argument("--untrusted-clock", action="store_true", help="start with an UNTRUSTED clock")
     p.add_argument("--chunk-size", type=int, default=20)
+    p.add_argument("--name", type=local_name_arg, default="Lending Station", help="neutral display name in the advertisement (ASCII, max 20 chars, no IDs)")
     p.set_defaults(func=cmd_fake_terminal)
 
     p = sub.add_parser("attack", help="ER-13 attack demonstrations (structure only, T-116)")
