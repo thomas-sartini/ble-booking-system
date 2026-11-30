@@ -51,6 +51,8 @@ services:
       BLE_TICKET_KID: ${BLE_TICKET_KID:-}
       BLE_TICKET_NEXT_PRIVATE_KEY: ${BLE_TICKET_NEXT_PRIVATE_KEY:-}
       BLE_TICKET_NEXT_KID: ${BLE_TICKET_NEXT_KID:-}
+      # Local only: dev seed adds a terminal with the PUBLIC test-vector key (never set on Railway)
+      APP_BLE_SEED_TEST_TERMINAL: "true"
     ports:
       - "8080:8080"
 

@@ -1,11 +1,14 @@
 package ch.hslu.blebooking.backend.resource.internal;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -14,10 +17,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ch.hslu.blebooking.backend.resource.ResourceStatus;
 import ch.hslu.blebooking.backend.resource.ResourceType;
+import ch.hslu.blebooking.backend.resource.TerminalStatus;
 
 /**
  * Creates demo resources with weekly windows (docs/api/booking-api.md, §5 "Dev seed data").
  * Only active in the "dev" profile. Idempotent: a resource is created only if none with the same name exists.
+ * <p>
+ * Optionally an ACTIVE BLE terminal for the "Nintendo Game Boy" with the test-vector terminal key
+ * (docs/api/ble-protocol.md §17), so the check-in can be tried end to end with {@code bleref fake-terminal}. Its
+ * private key is public, so this needs the separate flag {@code app.ble.seed-test-terminal}
+ * ({@code APP_BLE_SEED_TEST_TERMINAL}, default {@code false}) in addition to the dev profile: Railway runs the dev
+ * profile too and must never get this terminal. Created only if the resource has no ACTIVE or INACTIVE terminal.
  * A {@code @Service} because only services may use repositories (ArchitectureIT).
  */
 @Service
@@ -34,15 +44,31 @@ class DevResourceInitializer implements ApplicationRunner {
 	private static final List<Integer> SATURDAY = List.of(5);
 	private static final List<Integer> EVERY_DAY = List.of(0, 1, 2, 3, 4, 5, 6);
 
+	/** Resource that gets the dev terminal. */
+	static final String TERMINAL_RESOURCE = "Nintendo Game Boy";
+
+	/**
+	 * Public key of the test-vector terminal ({@code keys.terminal.public_b64u} in docs/api/ble-test-vectors.json).
+	 * Its private key is public test data, so this terminal is only ever seeded in the dev profile.
+	 */
+	static final String TEST_VECTOR_TERMINAL_PUBLIC_KEY =
+			"BOd05HH_mqDOFj1SCeVrnpPJjxAoQEORRlixpcYDoZKKViNzGCoIgQwOcQLEUDAEJb_SkS94LGioqFH_OwVVlQs";
+
 	private record Window(List<Integer> days, LocalTime start, LocalTime end, List<String> roles) {
 	}
 
 	private final ResourceRepository resourceRepository;
 	private final AvailabilityRepository availabilityRepository;
+	private final TerminalRepository terminalRepository;
+	private final boolean seedTestTerminal;
 
-	DevResourceInitializer(ResourceRepository resourceRepository, AvailabilityRepository availabilityRepository) {
+	DevResourceInitializer(ResourceRepository resourceRepository, AvailabilityRepository availabilityRepository,
+			TerminalRepository terminalRepository,
+			@Value("${app.ble.seed-test-terminal:false}") boolean seedTestTerminal) {
 		this.resourceRepository = resourceRepository;
 		this.availabilityRepository = availabilityRepository;
+		this.terminalRepository = terminalRepository;
+		this.seedTestTerminal = seedTestTerminal;
 	}
 
 	@Override
@@ -63,6 +89,24 @@ class DevResourceInitializer implements ApplicationRunner {
 		create("Nintendo Game Boy", "Classic handheld game console for breaks and demos", "1.00",
 				ResourceStatus.ACTIVE, ResourceType.MOBILE, "Building A, media lending desk",
 				List.of(new Window(EVERY_DAY, LocalTime.of(7, 0), LocalTime.of(19, 0), STUDENT_AND_STAFF)));
+		if (seedTestTerminal) {
+			createTerminal(TERMINAL_RESOURCE, TEST_VECTOR_TERMINAL_PUBLIC_KEY);
+		}
+	}
+
+	private void createTerminal(String resourceName, String publicKey) {
+		Resource resource = resourceRepository.findByName(resourceName).orElse(null);
+		if (resource == null) {
+			return;
+		}
+		if (terminalRepository.existsByResourceIdAndStatusNot(resource.getId(), TerminalStatus.REMOVED)) {
+			log.info("Dev terminal already exists for: {}", resourceName);
+			return;
+		}
+		Terminal terminal = terminalRepository.save(new Terminal(resource.getId(), publicKey, TerminalStatus.ACTIVE,
+				Instant.now().truncatedTo(ChronoUnit.MICROS)));
+		log.warn("Created test terminal {} for: {} with the PUBLIC test-vector key (app.ble.seed-test-terminal=true). "
+				+ "Never enable this outside local development.", terminal.getId(), resourceName);
 	}
 
 	private void create(String name, String description, String price, ResourceStatus status, ResourceType type,

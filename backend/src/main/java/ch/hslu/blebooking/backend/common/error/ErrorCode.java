@@ -22,6 +22,8 @@ public enum ErrorCode {
 	DEVICE_EXISTS(HttpStatus.CONFLICT),
 	/** The device is unknown, foreign or revoked when a ticket is requested (§12.2). */
 	DEVICE_REVOKED(HttpStatus.CONFLICT),
+	/** The resource already has an ACTIVE or INACTIVE terminal (§12.4, D-S8). */
+	TERMINAL_EXISTS(HttpStatus.CONFLICT),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
