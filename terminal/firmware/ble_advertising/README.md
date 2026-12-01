@@ -30,9 +30,8 @@ The Service UUID must stay identical to the contract and to the mobile apps.
 | FQBN | `arduino:esp32:nano_nora` |
 | BLE library | `BLE` (Bluedroid) included in the board package; no extra library needed |
 
-The firmware stack and BLE library for the terminal have not been formally selected yet.
-This firmware uses the BLE library included in the board package and will be adapted if the
-team selects a different stack.
+This is the stack selected for the terminal, see
+[Selected stack](../../../docs/report/chapters/03-ideas-and-concepts.md#selected-stack).
 
 ## Build and flash
 
@@ -143,6 +142,5 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
   (contract section 6) are added together with the GATT service.
 - **LED and buzzer feedback:** errors are only reported on the serial console. Feedback through
   the LED and buzzer follows once the hardware interfaces are validated.
-- **Firmware stack:** see [Toolchain](#toolchain).
 - **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
   the terminal needs a reset; it does not retry by itself.
