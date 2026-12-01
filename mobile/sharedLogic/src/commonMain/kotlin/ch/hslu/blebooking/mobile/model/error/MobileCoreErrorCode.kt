@@ -24,8 +24,9 @@ enum class MobileCoreErrorCode(
     VALIDATION_ERROR(null, "Validation error"),
     DEVICE_EXISTS(409, "Device key already registered to another user"),
 
-    // Storage errors
-    STORAGE_ERROR(null, "Secure storage failure");
+    // Storage and device key errors
+    STORAGE_ERROR(null, "Secure storage failure"),
+    DEVICE_KEY_ERROR(null, "Device key operation failed");
 
     companion object {
         fun fromHttpStatus(status: Int): MobileCoreErrorCode {
