@@ -18,6 +18,18 @@ public enum ErrorCode {
 	BOOKING_OVERLAP(HttpStatus.CONFLICT),
 	INVALID_STATUS(HttpStatus.CONFLICT),
 	OUTSIDE_AVAILABILITY(HttpStatus.CONFLICT),
+	/** The device key is registered by another user (docs/api/ble-protocol.md §12.1). */
+	DEVICE_EXISTS(HttpStatus.CONFLICT),
+	/** The device is unknown, foreign or revoked when a ticket is requested (§12.2). */
+	DEVICE_REVOKED(HttpStatus.CONFLICT),
+	/** The resource already has an ACTIVE or INACTIVE terminal (§12.4, D-S8). */
+	TERMINAL_EXISTS(HttpStatus.CONFLICT),
+	/** A ticket was requested for a booking that is not BOOKED (§12.2). */
+	BOOKING_NOT_ACTIVE(HttpStatus.CONFLICT),
+	/** A ticket was requested outside start − 10 min … end − 10 min (§12.2, D-S3). */
+	OUTSIDE_CHECKIN_WINDOW(HttpStatus.CONFLICT),
+	/** The booked resource has no ACTIVE terminal (§12.2). */
+	NO_TERMINAL(HttpStatus.CONFLICT),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
