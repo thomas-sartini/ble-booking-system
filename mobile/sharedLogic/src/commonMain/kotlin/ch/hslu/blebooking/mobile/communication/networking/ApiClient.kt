@@ -1,6 +1,7 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
 import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
+import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
 import ch.hslu.blebooking.mobile.communication.dto.request.*
 import ch.hslu.blebooking.mobile.communication.dto.response.*
 
@@ -34,4 +35,10 @@ internal interface ApiClient {
     ): ApiResult<Unit>
 
     suspend fun getUserProfile(): ApiResult<UserProfileResponseDto>
+
+    suspend fun getDevices(): ApiResult<List<DeviceDto>>
+
+    suspend fun registerDevice(
+        request: RegisterDeviceRequestDto
+    ): ApiResult<DeviceDto>
 }

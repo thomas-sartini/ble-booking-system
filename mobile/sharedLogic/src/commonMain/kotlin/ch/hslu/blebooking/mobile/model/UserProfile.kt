@@ -8,5 +8,6 @@ data class UserProfile(
     val lastName: String,
     val username: String,
     val email: String,
-    val role: Role
+    val role: Role,
+    val id: Long? = null
 )

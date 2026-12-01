@@ -22,6 +22,7 @@ enum class MobileCoreErrorCode(
 
     // Logic errors
     VALIDATION_ERROR(null, "Validation error"),
+    DEVICE_EXISTS(409, "Device key already registered to another user"),
 
     // Storage errors
     STORAGE_ERROR(null, "Secure storage failure");

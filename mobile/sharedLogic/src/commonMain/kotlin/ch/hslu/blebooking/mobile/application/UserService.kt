@@ -33,7 +33,8 @@ internal class UserService(
             lastName = lastName,
             username = username,
             email = email,
-            role = mappedRole
+            role = mappedRole,
+            id = id
         )
     }
 

@@ -40,7 +40,8 @@ class UserServiceTest {
             lastName = "Doe",
             username = "testuser",
             email = "user@test.ch",
-            role = Role.STUDENT
+            role = Role.STUDENT,
+            id = 1L
         )
         assertEquals(expected, profile)
         verifySuspend { apiClient.getUserProfile() }
