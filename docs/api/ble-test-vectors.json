@@ -1,0 +1,778 @@
+{
+  "WARNING": "TEST-ONLY - public key material, never use in production",
+  "format": 1,
+  "protocol": "BLEBK1",
+  "contract": "docs/api/ble-protocol.md (v0.4)",
+  "generator": "tools/ble-ref/generate_vectors.py",
+  "notes": [
+    "All keys, nonces and IDs are TEST-ONLY and public.",
+    "ECDSA signatures are RFC 6979 deterministic only to keep this file reproducible. Verify them; never compare signature bytes.",
+    "HKDF and AES-GCM outputs (handshake.Z/kA2T/kT2A, frames.*.ciphertext_tag_hex) must match byte for byte.",
+    "Binary values used on the wire are b64u (no padding); internal byte values are lowercase hex.",
+    "JSON strings in 'plaintext', 'hs', 'string' and 'json' fields are the exact UTF-8 bytes that were signed or encrypted."
+  ],
+  "scenario": {
+    "tid": 7,
+    "rid": 3,
+    "bid": 1234,
+    "deviceId": 12,
+    "booking_start": 1795698000,
+    "booking_end": 1795701600,
+    "checkin_time": 1795698060,
+    "checkout_time": 1795700400
+  },
+  "keys": {
+    "backend": {
+      "label": "backend ticket key tk-test",
+      "private_scalar_hex": "1df1fc3c82ba7b24f36f2da2f827f72e9c278e8cf06a52021224f8c9f701e50e",
+      "private_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgHfH8PIK6eyTzby2i\n+Cf3LpwnjozwalICEiT4yfcB5Q6hRANCAAT+gb2nzEwbC++5mMrDezmdyaJHbqdo\nWEkAXgfW0ju/E8EyjOOxYLUytrC6WcHGDAK2X+ghbtfl2DNj3YTJfXil\n-----END PRIVATE KEY-----\n",
+      "public_b64u": "BP6BvafMTBsL77mYysN7OZ3Jokdup2hYSQBeB9bSO78TwTKM47FgtTK2sLpZwcYMArZf6CFu1-XYM2PdhMl9eKU",
+      "public_hex": "04fe81bda7cc4c1b0befb998cac37b399dc9a2476ea7685849005e07d6d23bbf13c1328ce3b160b532b6b0ba59c1c60c02b65fe8216ed7e5d83363dd84c97d78a5",
+      "kid": "tk-test"
+    },
+    "terminal": {
+      "label": "terminal identity key tid 7",
+      "private_scalar_hex": "5e0d82ef8c5ab77ee7ea94a465d2b8855604bce0662d4a2b4837aa05b0f7b021",
+      "private_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgXg2C74xat37n6pSk\nZdK4hVYEvOBmLUorSDeqBbD3sCGhRANCAATndORx/5qgzhY9Ugnla56TyY8QKEBD\nkUZYsaXGA6GSilYjcxgqCIEMDnECxFAwBCW/0pEveCxoqKhR/zsFVZUL\n-----END PRIVATE KEY-----\n",
+      "public_b64u": "BOd05HH_mqDOFj1SCeVrnpPJjxAoQEORRlixpcYDoZKKViNzGCoIgQwOcQLEUDAEJb_SkS94LGioqFH_OwVVlQs",
+      "public_hex": "04e774e471ff9aa0ce163d5209e56b9e93c98f10284043914658b1a5c603a1928a562373182a08810c0e7102c450300425bfd2912f782c68a8a851ff3b0555950b",
+      "tid": 7
+    },
+    "device": {
+      "label": "device key deviceId 12",
+      "private_scalar_hex": "9f8080ccb524d83d134f4f135d699c3a546e0bbf4f08925e2a6157b7a21b2fe7",
+      "private_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgn4CAzLUk2D0TT08T\nXWmcOlRuC79PCJJeKmFXt6IbL+ehRANCAASMYc93JGRRQnJbd1HGaLUdTfFz1DSe\n790AiKLrZ+svYYjoge2wNjuSuhG3PsBXJKyRFaWs+5W2fTM08fCvzMfg\n-----END PRIVATE KEY-----\n",
+      "public_b64u": "BIxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9hiOiB7bA2O5K6Ebc-wFckrJEVpaz7lbZ9MzTx8K_Mx-A",
+      "public_hex": "048c61cf7724645142725b7751c668b51d4df173d4349eefdd0088a2eb67eb2f6188e881edb0363b92ba11b73ec05724ac9115a5acfb95b67d3334f1f0afccc7e0",
+      "dkid": "6eKELOPC1xF8xKNJWprDIQ"
+    },
+    "app_ephemeral": {
+      "label": "app ephemeral key",
+      "private_scalar_hex": "0e64762fc510002edbc35595b3440dd9363189a9ec5cfd3a4549512aae289b59",
+      "private_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgDmR2L8UQAC7bw1WV\ns0QN2TYxiansXP06RUlRKq4om1mhRANCAAR/aZpRuJR1N+VY1LQeZvChUbTlSJ5O\n1N0esfyKB/JzWxwPN6q6JIqUzTrOoQoICsNb/3NEZjppe/nL8bcPl5E0\n-----END PRIVATE KEY-----\n",
+      "public_b64u": "BH9pmlG4lHU35VjUtB5m8KFRtOVInk7U3R6x_IoH8nNbHA83qrokipTNOs6hCggKw1v_c0RmOml7-cvxtw-XkTQ",
+      "public_hex": "047f699a51b8947537e558d4b41e66f0a151b4e5489e4ed4dd1eb1fc8a07f2735b1c0f37aaba248a94cd3acea10a080ac35bff7344663a697bf9cbf1b70f979134"
+    },
+    "terminal_ephemeral": {
+      "label": "terminal ephemeral key",
+      "private_scalar_hex": "84f7e0eb781ed0e30b7975252f13df6a08ded1303cdc8c451509b8b210701d11",
+      "private_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQghPfg63ge0OMLeXUl\nLxPfagje0TA83IxFFQm4shBwHRGhRANCAASDrpYqPcweSwZk6lKuG9uCSOIsjNZo\nfyUkiR9MKaZM2RsZm3joJLFsKsde1qRlk8CHySYKD4goaGn2W6j9XKnd\n-----END PRIVATE KEY-----\n",
+      "public_b64u": "BIOulio9zB5LBmTqUq4b24JI4iyM1mh_JSSJH0wppkzZGxmbeOgksWwqx17WpGWTwIfJJgoPiChoafZbqP1cqd0",
+      "public_hex": "0483ae962a3dcc1e4b0664ea52ae1bdb8248e22c8cd6687f2524891f4c29a64cd91b199b78e824b16c2ac75ed6a46593c087c9260a0f88286869f65ba8fd5ca9dd"
+    }
+  },
+  "ticket": {
+    "header": {
+      "alg": "ES256",
+      "kid": "tk-test",
+      "typ": "bk-ticket+jwt"
+    },
+    "claims": {
+      "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+      "bid": 1234,
+      "rid": 3,
+      "tid": 7,
+      "act": "CHECK_IN",
+      "dpk": "BIxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9hiOiB7bA2O5K6Ebc-wFckrJEVpaz7lbZ9MzTx8K_Mx-A",
+      "bend": 1795701600,
+      "iat": 1795697700,
+      "nbf": 1795697700,
+      "exp": 1795699500
+    },
+    "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+    "signing_input": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9",
+    "verify_with": "keys.backend",
+    "now": 1795698060,
+    "time_checks": [
+      {
+        "now": 1795697669,
+        "expect": "TICKET_NOT_YET_VALID"
+      },
+      {
+        "now": 1795697670,
+        "expect": "valid"
+      },
+      {
+        "now": 1795699530,
+        "expect": "valid"
+      },
+      {
+        "now": 1795699531,
+        "expect": "TICKET_EXPIRED"
+      }
+    ]
+  },
+  "handshake": {
+    "hello": "{\"t\":\"HELLO\",\"v\":1,\"epk\":\"BH9pmlG4lHU35VjUtB5m8KFRtOVInk7U3R6x_IoH8nNbHA83qrokipTNOs6hCggKw1v_c0RmOml7-cvxtw-XkTQ\",\"n\":\"5KoByOCTuJD2jUzgACKcVw\"}",
+    "hello_ack": "{\"t\":\"HELLO_ACK\",\"v\":1,\"tid\":7,\"rid\":3,\"epk\":\"BIOulio9zB5LBmTqUq4b24JI4iyM1mh_JSSJH0wppkzZGxmbeOgksWwqx17WpGWTwIfJJgoPiChoafZbqP1cqd0\",\"n\":\"GkMnWcefN52zoJpL0Sb8KQ\",\"sig\":\"m7rCpYs1-aN6csb6j4ImLvc2Q1NQPMGEfHT4LpngiH1VaF78NicWQMGVkQIo4Y3VuZYGO9FEP7_cswy6t2fy1g\"}",
+    "app_nonce_b64u": "5KoByOCTuJD2jUzgACKcVw",
+    "terminal_nonce_b64u": "GkMnWcefN52zoJpL0Sb8KQ",
+    "hs": "BLEBK1|HS|BH9pmlG4lHU35VjUtB5m8KFRtOVInk7U3R6x_IoH8nNbHA83qrokipTNOs6hCggKw1v_c0RmOml7-cvxtw-XkTQ|BIOulio9zB5LBmTqUq4b24JI4iyM1mh_JSSJH0wppkzZGxmbeOgksWwqx17WpGWTwIfJJgoPiChoafZbqP1cqd0|5KoByOCTuJD2jUzgACKcVw|GkMnWcefN52zoJpL0Sb8KQ|7|3",
+    "hs_sig_b64u": "m7rCpYs1-aN6csb6j4ImLvc2Q1NQPMGEfHT4LpngiH1VaF78NicWQMGVkQIo4Y3VuZYGO9FEP7_cswy6t2fy1g",
+    "hs_sig_verify_with": "keys.terminal",
+    "th_hex": "06f961607e1f935d153d9b3b91af518e25c348f22037fc0382cfdbd09395e6cd",
+    "th_b64u": "BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0",
+    "Z_hex": "c75151f889d9a757fa5069013ce847ef2f2d7efd17427a46d2f043b5be72014c",
+    "hkdf": {
+      "hash": "SHA-256",
+      "ikm": "Z",
+      "salt": "th (32 raw bytes)",
+      "info_a2t": "BLEBK1 a2t",
+      "info_t2a": "BLEBK1 t2a",
+      "length": 16
+    },
+    "kA2T_hex": "3878a2796157576082291a2ea0b4a926",
+    "kT2A_hex": "cab7af03e80c56c1226b871ede32049f"
+  },
+  "frames": {
+    "description": "A complete encrypted check-in session after the handshake above (AES-128-GCM, empty AAD).",
+    "app_to_terminal": {
+      "key": "kA2T",
+      "messages": [
+        {
+          "counter": 0,
+          "nonce_hex": "000000000000000000000000",
+          "plaintext": "{\"t\":\"SYNC\",\"update\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay11cGRhdGUrand0In0.eyJ0aWQiOjcsImlhdCI6MTc5NTY5ODAzMCwiYWNrIjowfQ.ia27LBKFz1R7lBWyOWfC5wrCTOgwB3OgUl1uNZ73_z2_52NpbASIRoMXXHsTDrbT9fd-hOR7jX9wder6oLYZ5A\"}",
+          "ciphertext_tag_hex": "b240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa561"
+        },
+        {
+          "counter": 1,
+          "nonce_hex": "000000000000000000000001",
+          "plaintext": "{\"t\":\"AUTH_REQ\",\"op\":\"5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f\",\"act\":\"CHECK_IN\",\"ticket\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw\"}",
+          "ciphertext_tag_hex": "4f6519302899369daaf9b87c2c9ad96a3b1c41c0a180f338539c091f160273c54ad0d5a90d1c6aa837a8e8d89c5111fc5f05d35a41c6842849e35e78b57e2953f9d7e7d0d25ee7a578295281831271b171004f2a9aa85b4161563cf9b5bb53b9c04313d83f7be1c5c8eb6325530f0ad87d3e9e535aaa9b672482d9e213270215a287ab1b6b47fec39ed374089fd7ebfdc7b004a53668251989d41b5084b192d533e04e10c3246f429b4e96f4693ec2a2d6805e27a3cb19b73d221a4c71c19e090124af8a3089a11dbbf3cf6244f1ca4af9c980a749767abe03ccefae3e8a3c5bf8bde56ec4d59257c72015b5e3a8423468247e79fa9ad6a25ca3ae2c60b2aed57528bf8583e519a09e558738d36c1f6e24bea352ea0867a83134b02f2895ca4f71dd7ade9b5a7a4e4634aefc2fb835ac6e7fa392ad84308f4739a50ef2a830b9222b0740eef314a7f35f1a1fe70fb330ab36ca32c4021171e6e7d840d566396ca88f19ac6404ce3198ef808f387899a54abcc104a4f08994345be304aae79f48ea416043420d127f5ae2e0070ca33bfa36771765dc246862e24831db4c79e612630a46155d065dcfa58ee3970ab1e97c04c81e06179bf85d6a756b17bbd1521341725aa4b631715b76616c5e61983685461903c5d5b34013227c13078de0f8e3a36510a88428fdc47a350f2ca317c9f035892f8b8115392e9b4eff82ff0d03677e9512e3912403e83b466fb2bde8fa0b3d5f976647294db6c02e0b7851ab4ddea098c38c5216ca63431e2c03895036036ac8bc048ad5c01a3f27551d01e13a118f4f91f0d84e3cc2daaea70bf463e2710f4af18f5a6aa71c02ed4c85"
+        },
+        {
+          "counter": 2,
+          "nonce_hex": "000000000000000000000002",
+          "plaintext": "{\"t\":\"PROOF\",\"op\":\"5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f\",\"sig\":\"4WKRz-eYLGq7uKyi1U8cDZMA2P2UpseCxrpK5LT7vHqcon-atyvQaDwECz3I2V2n2vcc2lIxCemE4c-iU107Og\"}",
+          "ciphertext_tag_hex": "a2b4df80cdf264fd555e035b84612fc6375aefc37eef70b76078bb78094de19c9db75a2b3f86c0bdecb44cc97e2f08ca16da12d7288d0a06fe9132038794527684ecc2cbe6f43508a3118207caf66729274e6da6b267051dd2ab637ea8af1a4a395c1063926015dd7989c89ceabd7e56c54f66e2782b9a41e6cebd8c82818ee00d8fc70332f3153c320cf76c46dbcaf77c7c1ae370bb610cbbff93b4bc583f198109baf75d3b4ebe"
+        }
+      ]
+    },
+    "terminal_to_app": {
+      "key": "kT2A",
+      "messages": [
+        {
+          "counter": 0,
+          "nonce_hex": "000000000000000000000000",
+          "plaintext": "{\"t\":\"SYNC_RESULT\",\"clock\":\"TRUSTED\",\"lastEvent\":0,\"ack\":0,\"receipts\":[]}",
+          "ciphertext_tag_hex": "e707c2f051c89a31529c60c509b4736bf584d49a4d4e9af14da225df540e3ab826f2babce7df00e83075733cf233249b12ac96d4fa010aff0abc3bc4250338d2e6d8ca64e78695d97121ebefa6d4b7b95253978f00f36d33c0"
+        },
+        {
+          "counter": 1,
+          "nonce_hex": "000000000000000000000001",
+          "plaintext": "{\"t\":\"CHALLENGE\",\"c\":\"9bpfvX94AISmufntDwzFgXUyAWp0qpelgmvD_WoukJ0\"}",
+          "ciphertext_tag_hex": "3407c1f87ebd8e9a5b19acdf0d02adf8d9296f42ade106d3e095f1298b82152dbc06a7a4559fd9399a6c983a30f307537e6f8e83d705072ad261a2a0fd351b418aa41929fca5dfda597d18e85333f15d9503a6"
+        },
+        {
+          "counter": 2,
+          "nonce_hex": "000000000000000000000002",
+          "plaintext": "{\"t\":\"RESULT\",\"receipt\":{\"v\":1,\"tid\":7,\"rid\":3,\"en\":1,\"op\":\"5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f\",\"act\":\"CHECK_IN\",\"bid\":1234,\"dkid\":\"6eKELOPC1xF8xKNJWprDIQ\",\"jti\":\"9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34\",\"ts\":1795698060,\"tq\":\"T\",\"sig\":\"udcmHIhOENXj3S1dUU4AMvVt__0nCpB03imY6DrSx8DZRZOMJO6PXeaTFyfEccqzOqP5Xf-jtiYCo33l93ktBA\"}}",
+          "ciphertext_tag_hex": "7e4c9192bd30a6f577acfb2c1a666b57af98e703723a2459a9ec317439ba74dedb9519b1d0130e4a58f2b45bde6715fd30a0fca639b78bf1faf3b9f771c3378102efab1270cc1b4a31f413a1ffd1160b43c895f86af0b4b345b1cb947bb5b8492fdaa9e5f9a4a0601d695f2d150812624ea470f8fd206ca7415d12a85b11d3782d995adf8262129143998af8994a3503f0efa3c06710818ccca3d82dee5bc2a582ee05c8fc728e2d8c02f50ca6610f3d12aaf1dd184fafe86a37d4ecd610778be06a3ad95c51eadf39bc36e37b352af1715ffcbe0aa041b62572af77e48325228ad102f56243a49e7576c994da89d79a013b6fcf92849a77ff139e3c1434f703922779b1eee2899a1815a5a0a46231a8aaea9fb6c112d0cf8985089e97b876bd5947968c4ff34eb6f002da386651c49046f5e09b39055cc8f44706771e09d9968dd768289b9cf987ab5dea54d0e99c38a2b75b9e"
+        }
+      ]
+    }
+  },
+  "proof": {
+    "challenge_b64u": "9bpfvX94AISmufntDwzFgXUyAWp0qpelgmvD_WoukJ0",
+    "th_b64u": "BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0",
+    "string": "BLEBK1|PROOF|BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0|9bpfvX94AISmufntDwzFgXUyAWp0qpelgmvD_WoukJ0|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|CHECK_IN|1234|7|3|9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+    "sig_b64u": "4WKRz-eYLGq7uKyi1U8cDZMA2P2UpseCxrpK5LT7vHqcon-atyvQaDwECz3I2V2n2vcc2lIxCemE4c-iU107Og",
+    "verify_with": "keys.device (= ticket.claims.dpk)",
+    "variants": [
+      {
+        "name": "check_out",
+        "challenge_b64u": "KYDu8eAY0Lt_AdHrKvrtQKneCkCQH5pzUxpGmz3WSP8",
+        "string": "BLEBK1|PROOF|BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0|KYDu8eAY0Lt_AdHrKvrtQKneCkCQH5pzUxpGmz3WSP8|c2d4e6f8-1a3b-4d5e-9f70-8192a3b4c5d6|CHECK_OUT|1234|7|3|-",
+        "sig_b64u": "tRhNV87Oc87b101PziTYauucIJA40q6boJ4Q1tV52EH5F3b7aouPi6P3B7t6jiiXcQoyVkXMK6d4wMKUnzLXJw"
+      },
+      {
+        "name": "query",
+        "challenge_b64u": "fOprUwLodxStTgyigzeGIORn4LwUklUggmimFsOYng4",
+        "string": "BLEBK1|PROOF|BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0|fOprUwLodxStTgyigzeGIORn4LwUklUggmimFsOYng4|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|QUERY|1234|7|3|-",
+        "sig_b64u": "L49ksEr4HyWLMI13QxCV8do6ixavd7rY1xo_U6YcA2LwBJ7-x457D7iJV44zjck6lyMLYAU2oa9sRMt_ApVOCw"
+      }
+    ],
+    "variants_note": "Variants reuse handshake.th_b64u for brevity; in reality each connection has its own th."
+  },
+  "receipt": {
+    "json": {
+      "v": 1,
+      "tid": 7,
+      "rid": 3,
+      "en": 1,
+      "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+      "act": "CHECK_IN",
+      "bid": 1234,
+      "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+      "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+      "ts": 1795698060,
+      "tq": "T",
+      "sig": "udcmHIhOENXj3S1dUU4AMvVt__0nCpB03imY6DrSx8DZRZOMJO6PXeaTFyfEccqzOqP5Xf-jtiYCo33l93ktBA"
+    },
+    "string": "BLEBK1|RCPT|7|3|1|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|CHECK_IN|1234|6eKELOPC1xF8xKNJWprDIQ|9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34|1795698060|T",
+    "verify_with": "keys.terminal",
+    "high_s_variant": {
+      "description": "same receipt with s replaced by n - s; MUST be accepted (§3.3)",
+      "json": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 1,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "udcmHIhOENXj3S1dUU4AMvVt__0nCpB03imY6DrSx8Amumxy2xFwoxls6Ng7jjVMgkMBT6dz6F7xFkzdBOn4TQ"
+      }
+    },
+    "variants": [
+      {
+        "name": "check_out",
+        "json": {
+          "v": 1,
+          "tid": 7,
+          "rid": 3,
+          "en": 2,
+          "op": "c2d4e6f8-1a3b-4d5e-9f70-8192a3b4c5d6",
+          "act": "CHECK_OUT",
+          "bid": 1234,
+          "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+          "jti": "-",
+          "ts": 1795700400,
+          "tq": "T",
+          "sig": "L0CLGBY5zXWPlzwVhaQ58RSFaLrLCUfzEMMZWyAv1JeoQ9FoNddL6z79LlUzLoWQq0VpW2mQ3jI2aZEgmClAOw"
+        },
+        "string": "BLEBK1|RCPT|7|3|2|c2d4e6f8-1a3b-4d5e-9f70-8192a3b4c5d6|CHECK_OUT|1234|6eKELOPC1xF8xKNJWprDIQ|-|1795700400|T"
+      },
+      {
+        "name": "auto_end",
+        "json": {
+          "v": 1,
+          "tid": 7,
+          "rid": 3,
+          "en": 3,
+          "op": "-",
+          "act": "AUTO_END",
+          "bid": 1234,
+          "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+          "jti": "-",
+          "ts": 1795702800,
+          "tq": "T",
+          "sig": "TtxKK8FBIuJIJzjPoaIRzeCz_0RulaThcy4-SSihYluiQHmjsgqEfEi6bmyID-kPqsTNEWf4YTbOevjdEfBv2g"
+        },
+        "string": "BLEBK1|RCPT|7|3|3|-|AUTO_END|1234|6eKELOPC1xF8xKNJWprDIQ|-|1795702800|T"
+      }
+    ]
+  },
+  "update": {
+    "header": {
+      "alg": "ES256",
+      "kid": "tk-test",
+      "typ": "bk-update+jwt"
+    },
+    "claims": {
+      "tid": 7,
+      "iat": 1795698030,
+      "ack": 0
+    },
+    "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay11cGRhdGUrand0In0.eyJ0aWQiOjcsImlhdCI6MTc5NTY5ODAzMCwiYWNrIjowfQ.ia27LBKFz1R7lBWyOWfC5wrCTOgwB3OgUl1uNZ73_z2_52NpbASIRoMXXHsTDrbT9fd-hOR7jX9wder6oLYZ5A",
+    "verify_with": "keys.backend"
+  },
+  "framing": {
+    "description": "Informative (§7.3). handshake.hello split with chunk size 20 (MTU 23) and 244 (MTU 247).",
+    "message_hex": "7b2274223a2248454c4c4f222c2276223a312c2265706b223a22424839706d6c47346c48553335566a557442356d384b4652744f56496e6b3755335236785f496f48386e4e624841383371726f6b6970544e4f7336684367674b7731765f6330526d4f6d6c372d63767874772d586b5451222c226e223a22354b6f42794f4354754a44326a557a6741434b635677227d",
+    "chunk_size_20": [
+      "0100907b2274223a2248454c4c4f222c2276223a",
+      "00312c2265706b223a22424839706d6c47346c48",
+      "00553335566a557442356d384b4652744f56496e",
+      "006b3755335236785f496f48386e4e6248413833",
+      "0071726f6b6970544e4f7336684367674b773176",
+      "005f6330526d4f6d6c372d63767874772d586b54",
+      "0051222c226e223a22354b6f42794f4354754a44",
+      "02326a557a6741434b635677227d"
+    ],
+    "chunk_size_244": [
+      "0300907b2274223a2248454c4c4f222c2276223a312c2265706b223a22424839706d6c47346c48553335566a557442356d384b4652744f56496e6b3755335236785f496f48386e4e624841383371726f6b6970544e4f7336684367674b7731765f6330526d4f6d6c372d63767874772d586b5451222c226e223a22354b6f42794f4354754a44326a557a6741434b635677227d"
+    ]
+  },
+  "negative": [
+    {
+      "id": "pubkey_not_on_curve",
+      "kind": "public_key",
+      "description": "device key with Y+1: not a P-256 point",
+      "public_b64u": "BIxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9hiOiB7bA2O5K6Ebc-wFckrJEVpaz7lbZ9MzTx8K_Mx-E",
+      "expect": "reject"
+    },
+    {
+      "id": "pubkey_all_zero",
+      "kind": "public_key",
+      "description": "0x04 followed by 64 zero bytes",
+      "public_b64u": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expect": "reject"
+    },
+    {
+      "id": "pubkey_compressed",
+      "kind": "public_key",
+      "description": "valid point but SEC1 compressed (33 bytes)",
+      "public_b64u": "Aoxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9h",
+      "expect": "reject"
+    },
+    {
+      "id": "pubkey_bad_prefix",
+      "kind": "public_key",
+      "description": "65 bytes but first byte 0x05",
+      "public_b64u": "BYxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9hiOiB7bA2O5K6Ebc-wFckrJEVpaz7lbZ9MzTx8K_Mx-A",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_padding",
+      "kind": "b64u",
+      "description": "padding '=' present",
+      "input": "5KoByOCTuJD2jUzgACKcVw==",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_plus",
+      "kind": "b64u",
+      "description": "'+' instead of '-'",
+      "input": "+KoByOCTuJD2jUzgACKcVw",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_slash",
+      "kind": "b64u",
+      "description": "'/' instead of '_'",
+      "input": "/KoByOCTuJD2jUzgACKcVw",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_whitespace",
+      "kind": "b64u",
+      "description": "space inside",
+      "input": "5KoByOCTuJ D2jUzgACKcVw",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_newline",
+      "kind": "b64u",
+      "description": "trailing newline",
+      "input": "5KoByOCTuJD2jUzgACKcVw\n",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_non_canonical",
+      "kind": "b64u",
+      "description": "last character has a non-zero unused trailing bit (decodes to the same bytes)",
+      "input": "5KoByOCTuJD2jUzgACKcVx",
+      "expect": "reject"
+    },
+    {
+      "id": "b64u_bad_length",
+      "kind": "b64u",
+      "description": "length mod 4 == 1",
+      "input": "5KoByOCTuJD2jUzgACKcVwAAA",
+      "expect": "reject"
+    },
+    {
+      "id": "jws_alg_none",
+      "kind": "ticket",
+      "description": "alg none, empty signature",
+      "jws": "eyJhbGciOiJub25lIiwia2lkIjoidGstdGVzdCIsInR5cCI6ImJrLXRpY2tldCtqd3QifQ.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_alg_hs256",
+      "kind": "ticket",
+      "description": "alg HS256, HMAC keyed with the backend public key bytes",
+      "jws": "eyJhbGciOiJIUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.4NWbl6xezzaLD0YEkXvSxKGYokZ482iIm2T5q45MFuo",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_alg_es384",
+      "kind": "ticket",
+      "description": "alg ES384 in header, otherwise valid ES256 signature over this header",
+      "jws": "eyJhbGciOiJFUzM4NCIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.oUHWcjEPhjzcxomnyzN8ddD_p5p43yu3oSU547VIUGPLE8mBP8Yqlfr7ZSWjLAPrPyklBIwCHaJ5shIbwfKtKg",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_extra_header_member",
+      "kind": "ticket",
+      "description": "validly signed, header has an extra member 'jwk' (only alg, kid, typ allowed)",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYifX0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.WuJgSZqZ2NkZLq7T6loA75pjdgEtdzxA_BN-TlL2jenE_QWxoLoO7kakH-bJLPxOGtS5VbSzBQrKnB3_gRuJqw",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_wrong_typ",
+      "kind": "ticket",
+      "description": "the valid terminal update presented as a ticket",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay11cGRhdGUrand0In0.eyJ0aWQiOjcsImlhdCI6MTc5NTY5ODAzMCwiYWNrIjowfQ.ia27LBKFz1R7lBWyOWfC5wrCTOgwB3OgUl1uNZ73_z2_52NpbASIRoMXXHsTDrbT9fd-hOR7jX9wder6oLYZ5A",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_unknown_kid",
+      "kind": "ticket",
+      "description": "kid tk-unknown (signed with the test backend key)",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXVua25vd24iLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.hjrpodNjmkqsWRvG405udXXEUYxKdBHVQcyPGaH92DtD3ZTk0amivI2E6ruCVaM_ck7FfAA9uU9Ss15uJOFm-g",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_two_parts",
+      "kind": "ticket",
+      "description": "signature part missing",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_four_parts",
+      "kind": "ticket",
+      "description": "extra part",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_payload_tampered",
+      "kind": "ticket",
+      "description": "bid changed, original signature kept",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzUsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_wrong_key",
+      "kind": "ticket",
+      "description": "signed with the device key instead of the backend key",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.M3H4oz0Kro_XkzTTyros7Y8lYifr6G124BJYuiZDFEp5YgTnWbsWCTlITr-WboRZ6h4B2qRrhCe-QOY5BMa4Qw",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_der_signature",
+      "kind": "ticket",
+      "description": "signature DER-encoded instead of raw r||s",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.MEUCIQDMa_v4v648dRFABfTmuKO4SxQkPN2RiYlgP_0HUWKssgIgec8lYo0B48L-GN4tQw2u_rTCUJ8v4IFH5ho6ZZRywAs",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "jws_padded_signature",
+      "kind": "ticket",
+      "description": "signature part with b64 padding",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw==",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "ticket_act_check_out",
+      "kind": "ticket",
+      "description": "validly signed, act CHECK_OUT",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19PVVQiLCJkcGsiOiJCSXhoejNja1pGRkNjbHQzVWNab3RSMU44WFBVTko3djNRQ0lvdXRuNnk5aGlPaUI3YkEyTzVLNkViYy13RmNrckpFVnBhejdsYlo5TXpUeDhLX014LUEiLCJiZW5kIjoxNzk1NzAxNjAwLCJpYXQiOjE3OTU2OTc3MDAsIm5iZiI6MTc5NTY5NzcwMCwiZXhwIjoxNzk1Njk5NTAwfQ.N60qFMWS-kWL1ugW70QMPM66YjFrjLUqcTk9kSBJ1y_5mjLcxt1aFinBVkYLswFhya45kBeUNAv2MtKha-aJfQ",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "ticket_missing_jti",
+      "kind": "ticket",
+      "description": "validly signed, claim jti missing",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.u7e1NQZi173xy4xxwrkHPbD0ADDlsIxRoAf3GyYNyZNOufwzOYF67bmFFvZ6PwQGD2Sd2wQcMIBmbr0x6NVX0A",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "ticket_bid_string",
+      "kind": "ticket",
+      "description": "validly signed, bid is a string",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOiIxMjM0IiwicmlkIjozLCJ0aWQiOjcsImFjdCI6IkNIRUNLX0lOIiwiZHBrIjoiQkl4aHozY2taRkZDY2x0M1VjWm90UjFOOFhQVU5KN3YzUUNJb3V0bjZ5OWhpT2lCN2JBMk81SzZFYmMtd0Zja3JKRVZwYXo3bGJaOU16VHg4S19NeC1BIiwiYmVuZCI6MTc5NTcwMTYwMCwiaWF0IjoxNzk1Njk3NzAwLCJuYmYiOjE3OTU2OTc3MDAsImV4cCI6MTc5NTY5OTUwMH0.AtkJcoDe-Puo5D12vw-fiZT9IVMWZkAsu4aIVSWaYOY3JlJLbVrQVEMsWgBm4Ul_tFY7I5XW0R0OgEnEo9tF6A",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "ticket_wrong_tid",
+      "kind": "ticket",
+      "description": "validly signed for terminal 8",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo4LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.53JsK0izNQR6h0m_M4Ny-qpY8mjVPoHSRp8jh-ank6EMiuVeDnvz6X5wmOYQxB-EY9dvq4qZLswe9mSEyRDXXw",
+      "expect": "WRONG_TERMINAL"
+    },
+    {
+      "id": "ticket_wrong_rid",
+      "kind": "ticket",
+      "description": "validly signed for resource 4",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6NCwidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.EhaaPH8Kj-N5HopkPzn3LVen3Jnvvs4U5fle5oU_hNJG0gY7j1T4MLUFwWT5cjCxINJX_rd6CwKrcxMrj5KEsg",
+      "expect": "WRONG_TERMINAL"
+    },
+    {
+      "id": "ticket_dpk_invalid_point",
+      "kind": "ticket",
+      "description": "validly signed, dpk not on the curve",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtRSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.DA9QnoXtxFJNbZ-GAxBUfu8TudpGom4WPciaTOXP1Nauicyhw7QOZUDdWqVW3blI5tPRM7M01r-v0TpWNDMTDA",
+      "expect": "TICKET_INVALID"
+    },
+    {
+      "id": "ticket_expired",
+      "kind": "ticket",
+      "description": "now = exp + 31",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+      "now": 1795699531,
+      "expect": "TICKET_EXPIRED"
+    },
+    {
+      "id": "ticket_not_yet_valid",
+      "kind": "ticket",
+      "description": "now = nbf - 31",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+      "now": 1795697669,
+      "expect": "TICKET_NOT_YET_VALID"
+    },
+    {
+      "id": "update_wrong_tid",
+      "kind": "update",
+      "description": "validly signed for terminal 8",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay11cGRhdGUrand0In0.eyJ0aWQiOjgsImlhdCI6MTc5NTY5ODAzMCwiYWNrIjowfQ.Qgt1l2pDEqWTH2AkZG7dvThksdKVpQwBoF0L7Uq-ZluIldO5tQhaYyoAsvh3Qo2ovGqGYeyqXlsBWgAAsxE9Mw",
+      "expect": "ignored"
+    },
+    {
+      "id": "update_wrong_key",
+      "kind": "update",
+      "description": "signed with the other terminal key",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay11cGRhdGUrand0In0.eyJ0aWQiOjcsImlhdCI6MTc5NTY5ODAzMCwiYWNrIjowfQ.rIf0eH288_sukrhNThToE5x2-uvJC5CQf0TH92Ml4qAIzy-8hH3SMS9XwrFuIeizJSYjYcmELM_l7EuhHrmSsw",
+      "expect": "ignored"
+    },
+    {
+      "id": "update_ticket_typ",
+      "kind": "update",
+      "description": "the valid ticket presented as update",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRrLXRlc3QiLCJ0eXAiOiJiay10aWNrZXQrand0In0.eyJqdGkiOiI5YjFlNmMyYS00ZjNkLTRhOGUtOWM3MS0yZDViOGUwZjFhMzQiLCJiaWQiOjEyMzQsInJpZCI6MywidGlkIjo3LCJhY3QiOiJDSEVDS19JTiIsImRwayI6IkJJeGh6M2NrWkZGQ2NsdDNVY1pvdFIxTjhYUFVOSjd2M1FDSW91dG42eTloaU9pQjdiQTJPNUs2RWJjLXdGY2tySkVWcGF6N2xiWjlNelR4OEtfTXgtQSIsImJlbmQiOjE3OTU3MDE2MDAsImlhdCI6MTc5NTY5NzcwMCwibmJmIjoxNzk1Njk3NzAwLCJleHAiOjE3OTU2OTk1MDB9.zGv7-L-uPHURQAX05rijuEsUJDzdkYmJYD_9B1FirLJ5zyVijQHjwv4Y3i1DDa7-tMJQny_ggUfmGjpllHLACw",
+      "expect": "ignored"
+    },
+    {
+      "id": "frame_wrong_counter",
+      "kind": "frame",
+      "description": "a2t frame #1 while counter 0 is expected",
+      "key_hex": "3878a2796157576082291a2ea0b4a926",
+      "expected_counter": 0,
+      "data_hex": "4f6519302899369daaf9b87c2c9ad96a3b1c41c0a180f338539c091f160273c54ad0d5a90d1c6aa837a8e8d89c5111fc5f05d35a41c6842849e35e78b57e2953f9d7e7d0d25ee7a578295281831271b171004f2a9aa85b4161563cf9b5bb53b9c04313d83f7be1c5c8eb6325530f0ad87d3e9e535aaa9b672482d9e213270215a287ab1b6b47fec39ed374089fd7ebfdc7b004a53668251989d41b5084b192d533e04e10c3246f429b4e96f4693ec2a2d6805e27a3cb19b73d221a4c71c19e090124af8a3089a11dbbf3cf6244f1ca4af9c980a749767abe03ccefae3e8a3c5bf8bde56ec4d59257c72015b5e3a8423468247e79fa9ad6a25ca3ae2c60b2aed57528bf8583e519a09e558738d36c1f6e24bea352ea0867a83134b02f2895ca4f71dd7ade9b5a7a4e4634aefc2fb835ac6e7fa392ad84308f4739a50ef2a830b9222b0740eef314a7f35f1a1fe70fb330ab36ca32c4021171e6e7d840d566396ca88f19ac6404ce3198ef808f387899a54abcc104a4f08994345be304aae79f48ea416043420d127f5ae2e0070ca33bfa36771765dc246862e24831db4c79e612630a46155d065dcfa58ee3970ab1e97c04c81e06179bf85d6a756b17bbd1521341725aa4b631715b76616c5e61983685461903c5d5b34013227c13078de0f8e3a36510a88428fdc47a350f2ca317c9f035892f8b8115392e9b4eff82ff0d03677e9512e3912403e83b466fb2bde8fa0b3d5f976647294db6c02e0b7851ab4ddea098c38c5216ca63431e2c03895036036ac8bc048ad5c01a3f27551d01e13a118f4f91f0d84e3cc2daaea70bf463e2710f4af18f5a6aa71c02ed4c85",
+      "expect": "reject"
+    },
+    {
+      "id": "frame_replay",
+      "kind": "frame",
+      "description": "a2t frame #0 replayed when counter 1 is expected",
+      "key_hex": "3878a2796157576082291a2ea0b4a926",
+      "expected_counter": 1,
+      "data_hex": "b240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa561",
+      "expect": "reject"
+    },
+    {
+      "id": "frame_tag_bitflip",
+      "kind": "frame",
+      "description": "a2t frame #0, last tag bit flipped",
+      "key_hex": "3878a2796157576082291a2ea0b4a926",
+      "expected_counter": 0,
+      "data_hex": "b240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa560",
+      "expect": "reject"
+    },
+    {
+      "id": "frame_ciphertext_bitflip",
+      "kind": "frame",
+      "description": "a2t frame #0, first ciphertext byte xor 0x80",
+      "key_hex": "3878a2796157576082291a2ea0b4a926",
+      "expected_counter": 0,
+      "data_hex": "3240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa561",
+      "expect": "reject"
+    },
+    {
+      "id": "frame_wrong_direction_key",
+      "kind": "frame",
+      "description": "a2t frame #0 decrypted with kT2A",
+      "key_hex": "cab7af03e80c56c1226b871ede32049f",
+      "expected_counter": 0,
+      "data_hex": "b240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa561",
+      "expect": "reject"
+    },
+    {
+      "id": "frame_truncated_tag",
+      "kind": "frame",
+      "description": "a2t frame #0 with the last tag byte removed",
+      "key_hex": "3878a2796157576082291a2ea0b4a926",
+      "expected_counter": 0,
+      "data_hex": "b240857dba8224735082a8cf10c6c6741cc3daf0d60dfd1855013aa98968690ea3be11e9e3b2b928a93f9db448cdaea277054d4aa15b406a8c26333629df87c9f31705cf8bad89c20d05ada62708931cac621056b488c86f6a453c1fc0b7f241312a6d3f03d1258581a856ca9d88bffe0bc190a0f070cdea089ff649c8e0ea3c9a08f2e20e81097bb2adbbc1fda5495add5b613773b6fe6bc553d3efd252fe4e30143d5b42126a1d2adb7b6d6056973c88666f0fe6df82ad590d93e306d38961435ab77be0abf6d70ad628ac5276ebba2c106ed8a34377fff3434aedf76448280b01b8cda61f5cc9ac114c8ff7b26d0bef885aa5",
+      "expect": "reject"
+    },
+    {
+      "id": "receipt_tampered",
+      "kind": "receipt",
+      "description": "en changed after signing",
+      "receipt": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 5,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "udcmHIhOENXj3S1dUU4AMvVt__0nCpB03imY6DrSx8DZRZOMJO6PXeaTFyfEccqzOqP5Xf-jtiYCo33l93ktBA"
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "receipt_sig_r_zero",
+      "kind": "receipt",
+      "description": "r = 0",
+      "receipt": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 1,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADZRZOMJO6PXeaTFyfEccqzOqP5Xf-jtiYCo33l93ktBA"
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "receipt_sig_s_eq_n",
+      "kind": "receipt",
+      "description": "s = n",
+      "receipt": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 1,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "udcmHIhOENXj3S1dUU4AMvVt__0nCpB03imY6DrSx8D_____AAAAAP__________vOb6racXnoTzucrC_GMlUQ"
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "receipt_sig_der",
+      "kind": "receipt",
+      "description": "signature DER-encoded instead of raw r||s",
+      "receipt": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 1,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "MEYCIQC51yYciE4Q1ePdLV1RTgAy9W3__ScKkHTeKZjoOtLHwAIhANlFk4wk7o9d5pMXJ8RxyrM6o_ld_6O2JgKjfeX3eS0E"
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "receipt_other_terminal",
+      "kind": "receipt",
+      "description": "valid signature by another terminal key",
+      "receipt": {
+        "v": 1,
+        "tid": 7,
+        "rid": 3,
+        "en": 1,
+        "op": "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f",
+        "act": "CHECK_IN",
+        "bid": 1234,
+        "dkid": "6eKELOPC1xF8xKNJWprDIQ",
+        "jti": "9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+        "ts": 1795698060,
+        "tq": "T",
+        "sig": "1Ex2YO7E8wEPcpTP6itRzXMDQ5QIar-bFBtVjNTe5yXY-nDpEfn3_mkPSO-q0UvoDos6MuxHSlfEG_ClU6PS_w"
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "handshake_fake_terminal",
+      "kind": "handshake",
+      "description": "HS signed by another terminal key: app must disconnect",
+      "hs": "BLEBK1|HS|BH9pmlG4lHU35VjUtB5m8KFRtOVInk7U3R6x_IoH8nNbHA83qrokipTNOs6hCggKw1v_c0RmOml7-cvxtw-XkTQ|BIOulio9zB5LBmTqUq4b24JI4iyM1mh_JSSJH0wppkzZGxmbeOgksWwqx17WpGWTwIfJJgoPiChoafZbqP1cqd0|5KoByOCTuJD2jUzgACKcVw|GkMnWcefN52zoJpL0Sb8KQ|7|3",
+      "sig": "ropB_Ytrg7ROcTQKr6JnPTrfpVJPlaESEVLUrXirXhSKbSBSYnJ4CXiCNsDvGlehqbs1rtp1LoA-JkjaA9Uutg",
+      "expect": "reject"
+    },
+    {
+      "id": "proof_other_session",
+      "kind": "proof",
+      "description": "valid device signature over a PROOF string with another th (replayed proof)",
+      "proof_string": "BLEBK1|PROOF|BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0|9bpfvX94AISmufntDwzFgXUyAWp0qpelgmvD_WoukJ0|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|CHECK_IN|1234|7|3|9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+      "sig": "DdPd8EoXsavLb7vbysMav-vxCBNMvAaQcsZia962ExpNFtZIF4JKJAX7CfXsrjb_ZXRlFuX9ENEfPx1z0bL8-A",
+      "expect": "PROOF_INVALID"
+    },
+    {
+      "id": "proof_other_device",
+      "kind": "proof",
+      "description": "correct PROOF string signed by another device key",
+      "proof_string": "BLEBK1|PROOF|BvlhYH4fk10VPZs7ka9RjiXDSPIgN_wDgs_b0JOV5s0|9bpfvX94AISmufntDwzFgXUyAWp0qpelgmvD_WoukJ0|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|CHECK_IN|1234|7|3|9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34",
+      "sig": "YFJftmt2QjReZ-PSkpLVu1OIQsfBSUouVlDeXjSw1hjsv1hF3HPrDqdnQaAbM-2Gtx49NEPO-uoEDhf8kRNnMg",
+      "expect": "PROOF_INVALID"
+    },
+    {
+      "id": "framing_no_first",
+      "kind": "framing",
+      "description": "first chunk lacks FIRST",
+      "chunks_hex": [
+        "0200027b7d"
+      ],
+      "expect": "reject"
+    },
+    {
+      "id": "framing_length_over_2048",
+      "kind": "framing",
+      "description": "announced length 2049",
+      "chunks_hex": [
+        "0108017b"
+      ],
+      "expect": "reject"
+    },
+    {
+      "id": "framing_reserved_bits",
+      "kind": "framing",
+      "description": "FIRST|LAST plus reserved bit 2 set",
+      "chunks_hex": [
+        "0700027b7d"
+      ],
+      "expect": "reject"
+    },
+    {
+      "id": "framing_first_in_progress",
+      "kind": "framing",
+      "description": "second FIRST chunk while a message is in progress",
+      "chunks_hex": [
+        "0100047b7d",
+        "0100027b7d"
+      ],
+      "expect": "reject"
+    },
+    {
+      "id": "framing_last_short",
+      "kind": "framing",
+      "description": "LAST chunk after 2 of 4 announced bytes",
+      "chunks_hex": [
+        "0300047b7d"
+      ],
+      "expect": "reject"
+    },
+    {
+      "id": "framing_length_exceeded",
+      "kind": "framing",
+      "description": "announced 2 bytes, 3 bytes delivered",
+      "chunks_hex": [
+        "0100027b",
+        "027d7d"
+      ],
+      "expect": "reject"
+    }
+  ]
+}
