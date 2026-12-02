@@ -1,6 +1,6 @@
 # BLE Access Protocol – Contract v1
 
-Status: **Version 0.4** – decisions D-S1…D-S12 accepted on 26.11.2026 · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
+Status: **Version 0.5** – decisions D-S1…D-S12 accepted on 26.11.2026 · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · 0.5 (02.12.2026): discovery aligned with `docs/ble-advertising-and-discovery.md` in §7.1, §7.2, §10.9 (D-S13); setup jumper and no flash/NVS encryption in the prototype in §1, §5, §10.5, §10.8, §10.9, §15.1 (D-S14) · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
 
 This document is the **binding interface** between **Terminal**, **Mobile App**, **Backend** and **Web** for device registration, check-in, check-out, receipts, offline synchronization and terminal administration. Every component is built in parallel against this contract and the shared test vectors (§17). If something does not fit, change the contract first, then the code.
 
@@ -51,7 +51,7 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 
 **Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave or from an encrypted ESP32.
 
-**Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on hardware beyond flash encryption, radio jamming, walk-in access without booking (FR-03.05, separate concept).
+**Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on the terminal hardware (in the prototype the flash is not encrypted, so someone with physical access can read the terminal identity key, §10.8, D-S14), radio jamming, walk-in access without booking (FR-03.05, separate concept).
 
 **No BLE pairing/bonding.** All security is at the application layer, identical on Android and iOS.
 
@@ -153,7 +153,7 @@ Every signature outside JWS is ECDSA-SHA256 over a **signing string**: UTF-8, fi
 |---|---|---|---|
 | Backend ticket key | admin (once, `openssl ecparam -name prime256v1 -genkey`) | Railway secret `BLE_TICKET_PRIVATE_KEY` (PKCS#8 PEM) + `BLE_TICKET_KID` | every terminal at provisioning |
 | Next ticket key (rotation only) | admin | `BLE_TICKET_NEXT_PRIVATE_KEY` + `BLE_TICKET_NEXT_KID` | terminals, before switching |
-| Terminal identity key | terminal, in setup mode | encrypted NVS | backend (admin), then app with each ticket |
+| Terminal identity key | terminal, in setup mode | NVS (not encrypted in the prototype, §10.8) | backend (admin), then app with each ticket |
 | Device key | app, once per installation and user | Android Keystore (StrongBox if available) / iOS Secure Enclave, non-exportable | backend (`POST /devices`), then terminal inside each ticket |
 | Ephemeral session keys | app and terminal, per connection | RAM only, deleted at disconnect | peer, inside the handshake |
 
@@ -205,22 +205,28 @@ No denylist in v1 (§19 D-S6).
 
 ### 7.1 GATT
 
+**Advertising and scanning are defined in [`docs/ble-advertising-and-discovery.md`](../ble-advertising-and-discovery.md)** (the discovery contract). That document is authoritative for everything before the GATT connection: service UUID, advertising packet, Local Name, interval, TX power, app scanning and candidate handling. This contract starts at the GATT connection. The values below repeat the discovery contract for convenience.
+
 | Item | Value |
 |---|---|
-| Service UUID | `9c537b4d-1395-4a13-854f-6d7b421731db` |
+| Service UUID (BLE Booking Service, advertising and primary GATT service) | `fd698d10-c5c7-429b-9fb3-18a41dd73998` (discovery contract §4) |
 | RX characteristic (app → terminal), Write **with** response | `8b0ed43e-09c3-46a3-8bb1-9ffd97e2eab8` |
 | TX characteristic (terminal → app), Notify | `d576b251-4d71-41a3-8270-a62cd9d79769` |
-| Advertising | service UUID + complete local name `BLEBK-<tid>` (e.g. `BLEBK-7`), interval 100–200 ms. Used only for finding; **never trusted**. |
+| Advertising | as in the discovery contract §5–§6: `ADV_IND` with flags and the service UUID only, a neutral display label (Local Name, set at provisioning, §10.9) in the scan response, interval 100–250 ms, TX power −24 dBm. **No terminal ID in the advertisement.** Used only to find candidates; **never trusted**. |
 | Advertising while a central is connected | stopped (one connection at a time) |
 
 ### 7.2 Connection sequence (app)
 
-1. Scan with filter on the service UUID; pick the device whose name is `BLEBK-<expected tid>`. Scan timeout 10 s → "Locker not found".
-2. Connect (timeout 10 s).
+1. Scan as in the discovery contract §7: filter on the service UUID, deduplicate, drop stale candidates, sort by smoothed RSSI. Scan timeout 15 s.
+2. Connect to the strongest candidate, or to the one the user picks (timeout 10 s).
 3. Android: request MTU 247. iOS: use `maximumWriteValueLength(for: .withResponse)`. Chunk size = negotiated MTU − 3 (iOS: the reported value).
 4. Discover the service and both characteristics. Missing → abort.
 5. Enable notifications on TX (write CCCD) and wait for confirmation.
 6. Send `HELLO` (§8).
+7. **Select the right terminal by `HELLO_ACK`:** the advertisement carries no terminal ID, so the app identifies the terminal only here.
+   - `tid`/`rid` differ from the expected terminal → disconnect without sending anything else and try the next candidate.
+   - `tid`/`rid` match but the signature does not verify with the expected terminal public key → disconnect, never send the ticket, try the next candidate and log a possible fake terminal.
+   - No candidate left → "Locker not found".
 
 The terminal sends only in response to app messages. It uses `MTU − 3` as its notification chunk size.
 
@@ -493,8 +499,8 @@ In this order, first failure wins:
 
 | Data | Where | Rule |
 |---|---|---|
-| Identity key, backend keys, `tid`, `rid`, provisioned flag | encrypted NVS | written only in setup mode |
-| Loan, event log with receipts, op log, used `jti`s | LittleFS on encrypted flash | atomic: write temp file, `fsync`, rename |
+| Identity key, backend keys, `tid`, `rid`, label, provisioned flag | NVS (encrypted only in production, §10.8) | written only in setup mode |
+| Loan, event log with receipts, op log, used `jti`s | LittleFS (on encrypted flash only in production, §10.8) | atomic: write temp file, `fsync`, rename |
 | `lastSeenTime`, last update `iat`, `ack` | NVS | `lastSeenTime` every 60 s and with every event |
 
 Events `≤ ack` are deleted from the queue but stay in the op log until it is pruned (§3.4).
@@ -527,18 +533,21 @@ The door contact alone never starts or ends a loan.
 
 ### 10.8 Hardening
 
-- Flash encryption and NVS encryption in **development mode** (release mode burns eFuses permanently; not for the prototype).
+- **No flash encryption and no NVS encryption in the prototype** (D-S14). The SDK of the board package does not enable them, and enabling them changes eFuses irreversibly.
+  - **Known limit:** someone who opens the box and connects a USB cable can read the flash, including the terminal identity key. With it they could impersonate this terminal: sign handshakes and forge receipts for its resource.
+  - **Mitigations in the prototype:** the terminal sits inside the locked box; the backend rejects receipts that do not fit the booking (§13.2 conflicts) and audits rejected signatures; an admin sets a suspected terminal to `REMOVED` (§15.2), after which all its receipts are rejected, and provisions a new key.
+  - **Production:** enable flash encryption and NVS encryption in release mode together with secure boot, on a board configuration that supports it.
 - Never log keys, tickets, proofs, challenges, session keys or signatures. Serial output in normal mode: state changes and error codes only.
 
 ### 10.9 Provisioning over USB serial
 
-Setup mode: hold the setup button during boot (pin per terminal hardware doc). Serial 115200 baud, one JSON object per line.
+Setup mode is selected during boot by the **setup input**: a setup button held down, or in the prototype (the box has no button) a **jumper wire from D4 to GND**. Without it the terminal boots normally; the input is only read at boot. Both need physical access inside the box. Serial 115200 baud, one JSON object per line.
 
 | Command | Allowed when | Answer |
 |---|---|---|
-| `{"cmd":"status"}` | always | `{"provisioned":bool,"tid":int\|null,"rid":int\|null,"lastEvent":int,"ack":int,"unacked":int,"clock":"TRUSTED"\|"UNTRUSTED","fw":"x.y.z","proto":1}` |
+| `{"cmd":"status"}` | always | `{"provisioned":bool,"tid":int\|null,"rid":int\|null,"label":string,"lastEvent":int,"ack":int,"unacked":int,"clock":"TRUSTED"\|"UNTRUSTED","fw":"x.y.z","proto":1}` |
 | `{"cmd":"keygen"}` | setup mode, not provisioned | `{"publicKey":"<b64u>"}` (creates the key if none exists, otherwise returns the existing one) |
-| `{"cmd":"provision","bundle":{…}}` | setup mode; if already provisioned, only with the same `terminalId` (backend key update, §15.3) | `{"ok":true}` or `{"ok":false,"error":"<reason>"}` |
+| `{"cmd":"provision","bundle":{…},"label":"Box 01"}` | setup mode; if already provisioned, only with the same `terminalId` (backend key update, §15.3) | `{"ok":true}` or `{"ok":false,"error":"<reason>"}`. `label` is optional: the Local Name for the scan response (plain ASCII, 1–20 chars, neutral, discovery contract §5.2); without it the current label stays (factory default `Lending Station`). |
 | `{"cmd":"factoryReset","confirm":"ERASE"}` | setup mode | wipes keys, config, event log; `{"ok":true}` |
 
 ---
@@ -786,7 +795,7 @@ Pricing rules (rounding, no-show fee, overtime) belong to the billing contract (
 
 ### 15.1 Register and provision a terminal
 
-1. Flash firmware, hold the setup button, connect USB.
+1. Flash firmware, set the setup jumper (D4 to GND) or hold the setup button, connect USB.
 2. `{"cmd":"keygen"}` → copy `publicKey`.
 3. Web: Admin → Terminals → Register (resource + public key) → copy the provisioning bundle:
    ```json
@@ -794,7 +803,7 @@ Pricing rules (rounding, no-show fee, overtime) belong to the billing contract (
      "backendKeys": [ { "kid": "tk-2026-11", "publicKey": "<b64u>" } ],
      "time": 1795698000 }
    ```
-4. `{"cmd":"provision","bundle":{…}}` → `{"ok":true}`. Restart without the button. LED alive blink.
+4. `{"cmd":"provision","bundle":{…},"label":"Box 01"}` → `{"ok":true}`. Remove the jumper (or release the button) and restart. LED alive blink.
 
 ### 15.2 Take a terminal out of service (FR-05.06)
 
@@ -907,3 +916,5 @@ Accepted in the team on 26.11.2026.
 | D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). | out of scope |
 | D-S11 | Max 3 active devices; registering a 4th revokes the oldest | accepted |
 | D-S12 | Android first, iOS with the same protocol afterwards | accepted |
+| D-S13 | Discovery follows the existing `docs/ble-advertising-and-discovery.md` (T-070): service UUID `fd698d10-c5c7-429b-9fb3-18a41dd73998` (already used by the prototypes), no terminal ID in the advertisement (privacy), neutral Local Name. The app identifies the terminal by the signed `tid` in `HELLO_ACK` and tries the next candidate on a mismatch. This replaces the advertising rules of draft 0.2–0.3 (`BLEBK-<tid>`, own UUID). The GATT idle timeout is 15 s (§10.1); the discovery contract leaves it to this contract. | accepted 02.12.2026 (aligns with the accepted T-070 document) |
+| D-S14 | Prototype terminal: setup mode by a jumper from D4 to GND (no button in the box); **no flash or NVS encryption** (board SDK does not enable it, eFuse changes are irreversible). Documented as a known limit with mitigations in §10.8; required for production. | accepted 02.12.2026 |
