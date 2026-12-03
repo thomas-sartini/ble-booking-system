@@ -1,4 +1,3 @@
-
 package ch.hslu.blebooking.mobile.application
 
 import ch.hslu.blebooking.mobile.communication.networking.ApiClient

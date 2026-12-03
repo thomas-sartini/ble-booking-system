@@ -3,7 +3,6 @@ package ch.hslu.blebooking.mobile.application
 
 import ch.hslu.blebooking.mobile.communication.networking.ApiClient
 import ch.hslu.blebooking.mobile.communication.networking.ApiResult
-import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
 import ch.hslu.blebooking.mobile.communication.dto.response.ResourceAccessResponseDto
 import dev.mokkery.matcher.any
 import io.ktor.http.HttpStatusCode

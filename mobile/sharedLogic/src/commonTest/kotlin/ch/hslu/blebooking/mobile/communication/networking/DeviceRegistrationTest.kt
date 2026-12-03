@@ -1,6 +1,6 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
-import ch.hslu.blebooking.mobile.application.DeviceService
+import ch.hslu.blebooking.mobile.device.deviceServiceForTest
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.token.TokenStorage
@@ -53,7 +53,7 @@ class DeviceRegistrationTest {
         }, "https://mock.test/", storage)
 
         try {
-            val registered = DeviceService(BackendApiClient(client))
+            val registered = deviceServiceForTest(BackendApiClient(client))
                 .registerDevice("Pixel 8", validPublicKey)
             assertEquals(12L, registered.id)
             assertEquals("Qm9iX3Rlc3Rfa2V5XzEyMw", registered.keyId)
@@ -82,7 +82,7 @@ class DeviceRegistrationTest {
         }, "https://mock.test/", storage)
 
         try {
-            val devices = DeviceService(BackendApiClient(client)).getDevices()
+            val devices = deviceServiceForTest(BackendApiClient(client)).getDevices()
             assertEquals(2, devices.size)
             assertFalse(devices[0].isRevoked)
             assertTrue(devices[1].isRevoked)
@@ -104,7 +104,7 @@ class DeviceRegistrationTest {
 
         try {
             val ex = assertFailsWith<MobileCoreException> {
-                DeviceService(BackendApiClient(client))
+                deviceServiceForTest(BackendApiClient(client))
                     .registerDevice("Pixel 8", validPublicKey)
             }
             assertEquals(MobileCoreErrorCode.DEVICE_EXISTS, ex.code)

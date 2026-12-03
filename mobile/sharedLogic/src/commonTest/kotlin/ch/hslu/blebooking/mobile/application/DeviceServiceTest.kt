@@ -1,5 +1,6 @@
 package ch.hslu.blebooking.mobile.application
 
+import ch.hslu.blebooking.mobile.device.deviceServiceForTest
 import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
 import ch.hslu.blebooking.mobile.communication.dto.request.RegisterDeviceRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.ApiClient
@@ -48,7 +49,7 @@ class DeviceServiceTest {
             listOf(activeDto, revokedDto)
         )
 
-        val devices = DeviceService(api).getDevices()
+        val devices = deviceServiceForTest(api).getDevices()
 
         assertEquals(2, devices.size)
         val active = devices[0]
@@ -72,7 +73,7 @@ class DeviceServiceTest {
             api.registerDevice(RegisterDeviceRequestDto("Pixel 8", validPublicKey))
         } returns ApiResult.Success(HttpStatusCode.Created, activeDto)
 
-        val registered = DeviceService(api).registerDevice("  Pixel 8  ", validPublicKey)
+        val registered = deviceServiceForTest(api).registerDevice("  Pixel 8  ", validPublicKey)
 
         assertEquals(12L, registered.id)
         assertEquals("Qm9iX3Rlc3Rfa2V5XzEyMw", registered.keyId)
@@ -82,7 +83,7 @@ class DeviceServiceTest {
     @Test
     fun registerDeviceRejectsInvalidInputsLocally() = runTest {
         val api = mock<ApiClient>()
-        val service = DeviceService(api)
+        val service = deviceServiceForTest(api)
 
         val invalidNames = listOf("", "   ", "A".repeat(65))
         for (badName in invalidNames) {
@@ -113,6 +114,7 @@ class DeviceServiceTest {
     @Test
     fun malformedDeviceResponseThrowsUnknownError() = runTest {
         for (bad in listOf(
+            activeDto.copy(id = 0),
             activeDto.copy(createdAt = "not-a-timestamp"),
             activeDto.copy(revokedAt = "not-a-timestamp"),
             activeDto.copy(keyId = "  "),
@@ -120,7 +122,7 @@ class DeviceServiceTest {
         )) {
             val api = mock<ApiClient>()
             everySuspend { api.getDevices() } returns ApiResult.Success(HttpStatusCode.OK, listOf(bad))
-            val ex = assertFailsWith<MobileCoreException> { DeviceService(api).getDevices() }
+            val ex = assertFailsWith<MobileCoreException> { deviceServiceForTest(api).getDevices() }
             assertEquals(MobileCoreErrorCode.UNKNOWN_ERROR, ex.code)
         }
     }
@@ -143,7 +145,7 @@ class DeviceServiceTest {
             val api = mock<ApiClient>()
             everySuspend { api.registerDevice(any()) } returns error
             val ex = assertFailsWith<MobileCoreException> {
-                DeviceService(api).registerDevice("Pixel 8", validPublicKey)
+                deviceServiceForTest(api).registerDevice("Pixel 8", validPublicKey)
             }
             assertEquals(expectedCode, ex.code)
         }

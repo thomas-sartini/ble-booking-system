@@ -1,9 +1,10 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
+import ch.hslu.blebooking.mobile.application.AuthService
+import ch.hslu.blebooking.mobile.application.ServiceFacade
 import ch.hslu.blebooking.mobile.token.TokenStorage
 import io.ktor.client.engine.mock.*
 import io.ktor.client.request.*
-import io.ktor.client.statement.*
 import io.ktor.http.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -18,7 +19,7 @@ class HttpClientTokenAuthTest {
         val storage = FakeTokenStorage()
         val client = HttpClientFactory.create(MockEngine { error("Unexpected request") }, "https://mock.test/", storage)
         try {
-            val core = ch.hslu.blebooking.mobile.application.ServiceFacade(storage, BackendApiClient(client))
+            val core = ServiceFacade(storage, BackendApiClient(client))
             assertEquals(ch.hslu.blebooking.mobile.model.SessionRestoreResult.Unauthenticated, core.restoreSession())
         } finally {
             client.close()
@@ -51,7 +52,7 @@ class HttpClientTokenAuthTest {
             }
             val client = HttpClientFactory.create(engine, "https://mock.test/", storage)
             try {
-                val core = ch.hslu.blebooking.mobile.application.ServiceFacade(storage, BackendApiClient(client))
+                val core = ServiceFacade(storage, BackendApiClient(client))
                 if (failure == "cancelled") {
                     assertFailsWith<kotlinx.coroutines.CancellationException> { core.restoreSession() }
                 } else {
@@ -76,7 +77,7 @@ class HttpClientTokenAuthTest {
             respond("Unauthorized", HttpStatusCode.Unauthorized)
         }, "https://mock.test/", storage)
         try {
-            val core = ch.hslu.blebooking.mobile.application.ServiceFacade(storage, BackendApiClient(client))
+            val core = ServiceFacade(storage, BackendApiClient(client))
             assertEquals(ch.hslu.blebooking.mobile.model.SessionRestoreResult.Unauthenticated, core.restoreSession())
             assertNull(storage.getRefreshToken())
             assertNull(storage.getAccessToken())
@@ -106,7 +107,7 @@ class HttpClientTokenAuthTest {
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val client = HttpClientFactory.create(engine, "https://mock.test/", storage)
-        val auth = ch.hslu.blebooking.mobile.application.AuthService(storage, BackendApiClient(client))
+        val auth = AuthService(storage, BackendApiClient(client))
         try {
             auth.login("a@example.com", "password")
             client.get("users/me")

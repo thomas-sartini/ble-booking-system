@@ -2,7 +2,6 @@ package ch.hslu.blebooking.mobile.communication.networking
 
 import ch.hslu.blebooking.mobile.application.ServiceFacade
 import ch.hslu.blebooking.mobile.token.TokenStorage
-import ch.hslu.blebooking.mobile.model.error.*
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import kotlinx.coroutines.test.runTest
