@@ -1,6 +1,9 @@
 package ch.hslu.blebooking.mobile.di
 
 import android.content.Context
+import android.os.Build
+import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.device.AndroidDeviceKeyProvider
 import ch.hslu.blebooking.mobile.api.MobileCoreApi
 import ch.hslu.blebooking.mobile.api.MobileCoreFactory
 import ch.hslu.blebooking.mobile.storage.AndroidSecureStorage
@@ -25,9 +28,15 @@ class MobileCoreModule {
 
     @Provides
     @Singleton
+    fun provideDeviceKeyProvider(@ApplicationContext context: Context): DeviceKeyProvider =
+        AndroidDeviceKeyProvider(context)
+
+    @Provides
+    @Singleton
     fun provideMobileCoreApi(
-        storage: AndroidSecureStorage
+        storage: AndroidSecureStorage,
+        deviceKeyProvider: DeviceKeyProvider
     ): MobileCoreApi {
-        return MobileCoreFactory.create(storage)
+        return MobileCoreFactory.create(storage, deviceKeyProvider, "${Build.MANUFACTURER} ${Build.MODEL}")
     }
 }
