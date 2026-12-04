@@ -2,6 +2,8 @@
 
 Dieses Dokument erklärt, wie App, Terminal und Backend einander vertrauen, welche Keys es gibt und warum ein Angreifer scheitert. Es verwendet die gleichen Begriffe wie der technische Vertrag `ble-protocol.md`, in dem alle verbindlichen Details stehen.
 
+**Projektumfang (Version 0.5):** Das Smartphone muss für Check-in, Check-out und Synchronisation online sein. Nur das Terminal arbeitet ohne eigene Internetverbindung. Die App speichert keine Tickets im Voraus und verwendet keine persistente Offline-Receipt-Outbox. Sie behält lediglich Gerätemetadaten und die für BLE-Fehlerwiederherstellung notwendige Operation ID geschützt.
+
 **Ablauf auf einen Blick**
 
 ![BLE-Sicherheit auf einen Blick](assets/ble-security-overview.png)
@@ -16,7 +18,7 @@ Der vollständige Ablauf mit allen 34 Schritten: [assets/ble-security-flow.png](
 
 ## 1. Die Ausgangslage
 
-Lena hat den Game Boy für Mittwoch 14:00–16:00 gebucht (Booking 1234). Er liegt in **Locker 7**, also bei **Terminal 7** im Untergeschoss. Dort gibt es **kein Internet**: Das Terminal kann das Backend nie fragen, ob Lena wirklich gebucht hat. Es muss allein entscheiden, nur mit dem, was es schon weiss.
+Lena hat den Game Boy für Mittwoch 14:00–16:00 gebucht (Booking 1234). Er liegt in **Locker 7**, also bei **Terminal 7** im Untergeschoss. Das **Terminal hat keine Internetverbindung**: Es kann das Backend nicht fragen, ob Lena wirklich gebucht hat. **Lenas Smartphone benötigt dagegen Internet** für Check-in, Check-out und die Synchronisation. Das Terminal entscheidet selbstständig anhand der signierten Berechtigung.
 
 Max ist ein anderer Student. Er hat einen BLE-Sniffer (ca. CHF 30), seine eigene App und viel Zeit. Er will den Game Boy gratis oder auf Lenas Kosten.
 
@@ -78,7 +80,7 @@ Darum machen wir **beides**: Alles Wichtige ist signiert, und die ganze BLE-Verb
 
 ## 5. Der Check-in Schritt für Schritt
 
-### Schritt 1 – Ticket holen (13:52, Bibliothek, online)
+### Schritt 1 – Ticket holen (13:58, am Locker, Smartphone online)
 
 Um 13:50 öffnet das Check-in-Fenster.
 
@@ -89,9 +91,9 @@ Die App ruft `POST /bookings/1234/tickets` auf. Das Backend prüft:
 
 Dann **signiert** es mit dem Backend Ticket Key ein **Ticket**: *«Booking 1234, Terminal 7, CHECK_IN, nur für den Device Public Key `dpk`, gültig bis zum Ende des Check-in-Fensters (höchstens 30 Minuten), Ticket-ID `jti`.»*
 
-Weil es im Untergeschoss kein Netz gibt, holt die App das Ticket automatisch, sobald das Check-in-Fenster offen ist (10 Minuten vor Start) und das Handy online ist. Dazu liefert es den **Public Key von Terminal 7**.
+Lena tippt am Locker auf «Check-in». Ihr **Smartphone muss dabei online sein** und fordert erst jetzt ein frisches Ticket an. Die App hält das Ticket nur für diesen Vorgang im Arbeitsspeicher und bekommt dazu den **Public Key von Terminal 7**. Es gibt keinen Ticket-Prefetch und keine Offline-Ticket-Datenbank in der App.
 
-### Schritt 2 – Handshake: «Bist du wirklich Terminal 7?» (13:58, Untergeschoss, offline)
+### Schritt 2 – Handshake: «Bist du wirklich Terminal 7?» (13:59, Terminal offline)
 
 Die App verbindet sich per BLE. Bevor sie irgendetwas verrät, muss sich das Terminal ausweisen:
 - **HELLO:** Die App schickt einen **Ephemeral Public Key** und eine **Nonce** (Zufallszahl).
@@ -135,11 +137,11 @@ Es erstellt einen **Receipt** und **signiert** ihn mit dem **Terminal Key**. Die
 
 Speichern vor dem Öffnen heisst: Selbst bei einem Stromausfall in genau diesem Moment gibt es nie einen offenen Riegel ohne gespeichertes Event.
 
-### Schritt 6 – Receipt hochladen (14:05, oben, online)
+### Schritt 6 – Receipt sofort hochladen (14:00, Smartphone online)
 
-Sobald die App Netz hat, lädt sie den Receipt hoch (`POST /terminal-receipts`). Das Backend verifiziert die Signatur mit dem Public Key von Terminal 7, speichert Event #42 **genau einmal** und setzt das Booking auf `CHECKED_IN`.
+Die App übermittelt den Receipt **sofort über die bestehende Internetverbindung** (`POST /terminal-receipts`). Das Backend verifiziert die Signatur mit dem Public Key von Terminal 7, speichert Event #42 **genau einmal** und setzt das Booking auf `CHECKED_IN`. Wenn Internet nach der Türöffnung ausfällt, bleibt der Receipt sicher auf dem Terminal gespeichert; ein späteres online verbundenes Smartphone kann ihn übertragen. Das physische Check-in ist nicht mit dem Backend-Sync-Status zu verwechseln.
 
-Zurück kommt ein vom Backend signiertes **Terminal Update**: *«Ack bis #42, aktuelle Zeit.»* Die App bringt es beim nächsten Besuch zum Terminal (Nachricht `SYNC`). Das Terminal markiert dann die Events bis #42 als synchronisiert und kontrolliert seine Uhr.
+Zurück kommt ein vom Backend signiertes **Terminal Update**: *«Ack bis #42, aktuelle Zeit.»* Die App kann dieses Update in einer **neuen verschlüsselten BLE-Verbindung** mit `SYNC` zum Terminal bringen (pro BLE-Verbindung ist nur ein `SYNC` erlaubt). Das Terminal markiert die bestätigten Events als synchronisiert und kontrolliert seine Uhr.
 
 ---
 
@@ -153,7 +155,7 @@ Lena bringt den Game Boy um 15:47 zurück, schliesst die Türe und tippt «Check
 - Dann speichert es Event #43, verriegelt und gibt einen signierten Receipt #43.
 - Online setzt das Backend das Booking auf `COMPLETED`, danach kann die Rechnung erstellt werden.
 
-Der Check-out funktioniert also **komplett offline**.
+Das **Terminal** kann den Check-out ohne eigene Internetverbindung prüfen. **Lenas Smartphone muss zum Start des Check-outs online sein.** Ein neues Check-out-Ticket wird trotzdem nicht benötigt. Der Receipt wird sofort online hochgeladen; bei einer nachträglichen Unterbrechung bleibt das Event auf dem Terminal erhalten.
 
 ---
 
@@ -197,9 +199,9 @@ Der Check-out funktioniert also **komplett offline**.
 ## 9. Wenn etwas schiefgeht
 
 - **Die Verbindung bricht genau beim Öffnen ab.** Die App weiss nicht, ob das Event gespeichert wurde. Sie schickt beim nächsten Verbinden ein `QUERY` mit **derselben Operation ID**. Das Terminal gibt den gespeicherten Receipt nochmals heraus oder antwortet `NOT_FOUND`, also «nichts passiert». Ein doppelter Check-in ist so ausgeschlossen.
-- **Lenas Handy geht kaputt, bevor es den Receipt hochlädt.** Das Terminal behält jeden Receipt, bis ein Ack vom Backend kommt. Die nächste App, die sich verbindet, nimmt ihn im `SYNC_RESULT` mit und lädt ihn hoch, egal wem sie gehört. Das geht, weil Receipts signiert sind.
+- **Lenas Handy geht kaputt oder verliert Internet nach dem Check-in.** Das Terminal behält jeden Receipt, bis ein signiertes Ack vom Backend kommt. Ein anderes **online verbundenes** Handy kann die offenen Receipts aus `SYNC_RESULT` sofort hochladen. Die App benötigt dazu keine eigene persistente Receipt-Datenbank.
 - **Lena vergisst den Check-out.** 15 Minuten nach Booking-Ende gilt der Loan als überfällig. Bei der nächsten gültigen Check-in mit geschlossener Türe erstellt das Terminal ein `AUTO_END`-Event für Lena und meldet den Fall dem Admin.
-- **Lenas Handy wird gestohlen.** Sie sperrt das Device im Web. Danach bekommt es keine Tickets mehr. Ein schon ausgestelltes Ticket läuft nach spätestens 30 Minuten ab. Den Check-out eines laufenden Loans kann das gesperrte Handy trotzdem noch machen, damit der Gegenstand zurückgegeben werden kann.
+- **Lenas Handy wird gestohlen.** Sie sperrt das Device im Web. Danach bekommt es keine neuen Tickets. Ein bereits ausgestelltes Ticket bleibt bis zu seinem Ablauf höchstens 30 Minuten gültig. Das Terminal kann einen laufenden Loan weiterhin mit dem ursprünglich registrierten Device Key auschecken; die App benötigt dafür dennoch Internet zum Start.
 
 ---
 
