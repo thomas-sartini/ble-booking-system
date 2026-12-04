@@ -1,6 +1,6 @@
 # BLE Access Protocol – Contract v1
 
-Status: **Version 0.4** – decisions D-S1…D-S12 accepted on 26.11.2026 · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
+Status: **Version 0.5** – D-S1…D-S12 accepted 26.11.2026; v0.4 (30.11.2026) reference tool clarifications; v0.5 (04.12.2026) Mobile-online / Terminal-offline project scope update D-S13. Owner: Nicola · Implements T-003.
 
 This document is the **binding interface** between **Terminal**, **Mobile App**, **Backend** and **Web** for device registration, check-in, check-out, receipts, offline synchronization and terminal administration. Every component is built in parallel against this contract and the shared test vectors (§17). If something does not fit, change the contract first, then the code.
 
@@ -51,7 +51,7 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 
 **Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave or from an encrypted ESP32.
 
-**Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on hardware beyond flash encryption, radio jamming, walk-in access without booking (FR-03.05, separate concept).
+**Out of scope (known limits).** Mobile operation without Internet (offline check-in/out, ticket prefetch, Mobile receipt outbox and background uploads), relay attacks, physical attacks beyond flash encryption, radio jamming, and walk-in access without booking (FR-03.05). The terminal never has a direct backend connection.
 
 **No BLE pairing/bonding.** All security is at the application layer, identical on Android and iOS.
 
@@ -63,12 +63,12 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 
 | | Terminal (ESP32-S3) | Mobile App | Backend | Web |
 |---|---|---|---|---|
-| Keys | Own identity key (generated on device). Backend ticket public key(s). | Device key in Keystore / Secure Enclave. Cached terminal public keys. | Ticket signing key(s). Terminal and device public keys. | none |
+| Keys | Own identity key (generated on device). Backend ticket public key(s). | Device key in Keystore / Secure Enclave; trusted booking-bound terminal public key retained for ticketless checkout. | Ticket signing key(s). Terminal and device public keys. | none |
 | Decides | Local access: ticket, proof, loan state, door, time | nothing security-relevant | Who gets a ticket; what a receipt means for booking and billing | nothing |
-| Stores | Loan, event log + receipts, op log, used ticket IDs, trusted time | Pending operations, receipt outbox, terminal updates, terminal cache | Devices, terminals, receipts, bookings, audit log | nothing |
+| Stores | Loan, event log + receipts, op log, used ticket IDs, trusted time | Device identity and minimal pending-operation / booking-bound terminal key metadata; tickets and relay data in memory only | Devices, terminals, receipts, bookings, audit log | nothing |
 | Talks to | App (BLE), USB serial for provisioning | Backend (HTTPS), terminal (BLE) | App, Web (HTTPS) | Backend (HTTPS) |
 
-The app is a **courier**: everything it carries between backend and terminal is signed by the sender. A modified app cannot forge anything.
+The app is an **online-only courier**: it MUST have Internet access before initiating check-in, check-out or synchronization. Backend and terminal objects remain signed by their issuers. If the phone loses connectivity after a terminal action, the terminal keeps its signed unacknowledged event for a later online courier.
 
 ---
 
@@ -545,57 +545,48 @@ Setup mode: hold the setup button during boot (pin per terminal hardware doc). S
 
 ## 11. App behaviour
 
+**Mobile connectivity (D-S13).** Android and iOS MUST be online when starting CHECK_IN, CHECK_OUT or a new synchronization session. The terminal has no backend Internet connection and MUST keep offline authorization, durable events and signed ACK verification. Mobile offline access, advance ticket prefetch, persistent ticket cache, Mobile receipt database/outbox and background upload jobs are out of scope. Loss of connectivity after terminal commitment cannot undo the physical action; the terminal retains the event for later online recovery.
+
 ### 11.1 Check-in flow
 
-1. Create `op`, save pending operation (`state = CREATED`).
-2. Ticket: use the stored ticket if it is valid for at least 2 more minutes, otherwise `POST /bookings/{id}/tickets` (needs network) → save ticket, terminal public key, terminal update.
-3. Connection sequence (§7.2), handshake (§8), verify terminal.
-4. `SYNC` with update → upload any carried receipts later.
-5. `AUTH_REQ` → `CHALLENGE` → set `state = PROOF_SENT` **before** sending `PROOF`.
-6. `RESULT` → verify receipt (§9.6) → save to outbox → `state = DONE` → show success → upload (§11.4).
-7. `ERROR` → act per §9.7; final error → `state = FAILED`.
+1. Verify authenticated Backend connectivity. Create a unique `op` and save minimal recovery metadata (`op`, booking, terminal, action, state) using existing protected key-value storage.
+2. Request a **fresh** ticket using `POST /bookings/{id}/tickets`. Keep the ticket, expiry, terminal identity and signed update **in memory** for this attempt. Save the trusted terminal public key bound to the booking as minimal metadata for ticketless CHECK_OUT.
+3. Connect over BLE and verify the terminal identity using the Backend-provided public key before sending the ticket.
+4. Run `SYNC` at most once before `AUTH_REQ` on this encrypted connection; verify and upload any relayed receipts immediately online (§11.4).
+5. Send CHECK_IN `AUTH_REQ` with the ticket and original `op`; receive `CHALLENGE`, persist `PROOF_SENT` and send device-key `PROOF`.
+6. Verify the signed `RESULT` and operation/booking/terminal binding before showing **physical check-in success**; immediately submit the verified receipt online (§11.4). Display backend synchronization independently.
+7. Forward an updated signed ACK through a **new authenticated BLE connection and SYNC** when SYNC on the current connection was already used. Handle `ERROR` according to §9.7.
 
-**Ticket prefetch (required, because terminals are often in places without network):**
-- As soon as the check-in window opens (`start − 10 min`) and the phone is online, the app fetches a ticket automatically (app start, booking list refresh, background job every 15 min during the window, booking detail screen).
-- If the stored ticket has less than 10 min left and the phone is online, the app fetches a new one.
-- Tickets are stored in the app database together with the booking and deleted after use or expiry.
-- If the user taps "Check in" offline without a valid ticket, the app shows `ble.error.ticket_offline` ("Go online once to prepare your check-in").
+Tickets are requested **online on demand**, not prefetched. An offline phone cannot start CHECK_IN. No ticket is persisted in a Mobile database.
 
 ### 11.2 Check-out flow
 
-Same as check-in without step 2. It needs the cached terminal public key of the booking. `AUTH_REQ` carries `bid` instead of a ticket.
+The phone MUST have Internet access to **start** CHECK_OUT, but the terminal requires **no new ticket**: it checks its locally stored active loan and device key. The app uses the verified terminal public key saved with the booking, an authenticated encrypted BLE session and stable `op`; `AUTH_REQ` carries `bid`. Verify its receipt and upload it online, distinguishing terminal completion from backend synchronization. The terminal continues to work without its own Internet connection.
 
 ### 11.3 Unknown results
 
-`state = PROOF_SENT` without a verified receipt or a final error (lost connection, timeout, `STORAGE_ERROR`) is **unknown**. The app MUST:
-- keep `op`;
-- show "Result unknown – tap to retry at the locker";
-- run `QUERY` with the same `op` at the next connection.
-
-`NOT_FOUND` is final: the action did not happen. The app MUST NOT create a new `op` to get around an unknown result.
+If `PROOF_SENT` has neither a verified receipt nor a final error, the result is **unknown**. Keep the original `op` and minimal operation metadata across app restarts; show a result-unknown state and run authenticated `QUERY` in a later online Mobile BLE session. A final `NOT_FOUND` settles the attempt; never invent a new operation ID to bypass uncertainty.
 
 ### 11.4 Synchronization
 
-| Trigger | Action |
-|---|---|
-| App start (logged in), network regained, after every BLE session, pull-to-refresh on bookings | upload outbox |
-| Pending receipts exist | Android WorkManager / iOS BGTask every 15 min with network |
-
-- Upload in batches of ≤ 20 (`POST /terminal-receipts`).
-- Remove a receipt from the outbox on `ACCEPTED`, `DUPLICATE` or `REJECTED` (rejected ones are logged, never retried).
-- Save each returned terminal update per `tid`; keep only the one with the highest `iat`.
-- Receipts carried for other users are uploaded the same way and are never shown in the UI.
+- Any authenticated **online** phone may relay any terminal's signed receipts without showing other users' booking data.
+- `SYNC_RESULT` supplies up to three oldest unacknowledged signed receipts; verify them and upload immediately in batches of 1–20 using `POST /terminal-receipts`.
+- Process per-receipt `ACCEPTED`, `DUPLICATE`, `REJECTED` and temporary upload errors. The Backend returns signed terminal updates acknowledging only contiguously recorded events.
+- Forward Backend-signed terminal updates through a subsequent valid `SYNC`. Because only one `SYNC` is allowed per BLE connection, establish a fresh encrypted BLE session after uploading when necessary.
+- On HTTP failure or BLE disconnect before ACK delivery, do **not** advance terminal acknowledgement or claim Backend synchronization. The terminal retains signed events until another online phone relays and acknowledges them; Backend deduplication makes repeats safe.
+- No Mobile persistent outbox, local receipt database, stored terminal update cache, network-restored upload jobs, WorkManager or BGTask synchronization is implemented.
 
 ### 11.5 Local storage
 
-| Data | Store | Deleted when |
+| Data | Store | Retained until |
 |---|---|---|
-| Device key | Keystore / Secure Enclave | app uninstall |
-| `deviceId`, `dkid` | app storage | revoked |
-| Pending operations (`op`, `bid`, `act`, `tid`, `state`, `createdAt`) | app database | `DONE`/`FAILED` and older than 7 days |
-| Receipt outbox | app database | after upload result |
-| Terminal cache (`tid`, `rid`, public key) | app database | booking completed or cancelled |
-| Terminal updates (per `tid`) | app database | replaced by a newer one |
+| Device key | Android Keystore / iOS Secure Enclave | Native key lifecycle |
+| `deviceId`, `dkid`, per-user key reference | Existing SecureStorage | Identity removed/revoked |
+| Pending operation (`op`, `bid`, `act`, `tid`, state) | Existing protected key-value storage | Result settled / QUERY recovery completed |
+| Trusted booking-bound terminal public key | Existing protected key-value storage | Booking finished and recovery settled |
+| Ticket, signed terminal update and relay receipts | Operation-scoped memory only | Current operation/session ends |
+
+The terminal's durable event queue—not an offline Mobile database—is the source of truth for unacknowledged receipts.
 
 ---
 
@@ -895,8 +886,8 @@ Accepted in the team on 26.11.2026.
 
 | ID | Decision | Status |
 |---|---|---|
-| D-S1 | Check-out needs no ticket: the terminal authorizes it from its own loan state and a proof with the same device key that checked in. Works fully offline. *Rejected:* a separate check-out ticket (T-003 draft), which would require the phone to be online between check-in and check-out. T-003 text is updated accordingly. | accepted |
-| D-S2 | Ticket lifetime: until the end of the check-in window, at most 30 min (`exp = min(iat + 1800, end − 10 min)`); clock skew ±30 s; the app prefetches tickets while online (§11.1). *Reason:* terminals are in places without network; a 5-min ticket would expire on the way. Copy protection does not depend on the lifetime (device-bound, single-use `jti`); only the offline revocation delay grows to ≤ 30.5 min. | accepted |
+| D-S1 | Check-out needs no ticket: the terminal authorizes it using its active loan and proof from the original device key. The **terminal** is offline-capable; Mobile connectivity is required under D-S13. A separate check-out ticket remains rejected. | accepted; clarified by D-S13 |
+| D-S2 | Ticket lifetime remains until the end of the check-in window, at most 30 min (`exp = min(iat + 1800, end − 10 min)`) with ±30 s skew. Ticket prefetch from the original decision is superseded by D-S13: request online at check-in. Terminal-side revocation delay remains bounded to 30.5 min. | accepted; prefetch superseded by D-S13 |
 | D-S3 | Check-in window: `start − 10 min` to `end − 10 min`. Late arrivals can still check in. | accepted |
 | D-S4 | JSON messages, max 2048 bytes | accepted |
 | D-S5 | No biometric requirement on the device key in v1 (login protects the app) | accepted |
@@ -907,3 +898,4 @@ Accepted in the team on 26.11.2026.
 | D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). | out of scope |
 | D-S11 | Max 3 active devices; registering a 4th revokes the oldest | accepted |
 | D-S12 | Android first, iOS with the same protocol afterwards | accepted |
+| D-S13 | Scope update (04.12.2026): Android/iOS require Internet to initiate CHECK_IN, CHECK_OUT and synchronization. Fetch tickets online on demand; Mobile offline access, ticket prefetch, persistent receipt/ticket databases and background retries are out of scope. Preserve terminal offline authorization, durable events, QUERY, Backend deduplication and signed ACK relay. | project scope update |
