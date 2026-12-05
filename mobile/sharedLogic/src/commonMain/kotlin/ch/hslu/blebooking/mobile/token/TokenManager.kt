@@ -1,6 +1,6 @@
 package ch.hslu.blebooking.mobile.token
 
-import ch.hslu.blebooking.mobile.api.SecureStorage
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 

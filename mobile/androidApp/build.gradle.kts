@@ -13,7 +13,9 @@ kotlin {
     }
 }
 dependencies {
+    implementation(libs.bouncycastle)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.coroutines.test)
     implementation(libs.androidx.runtime)
     implementation(libs.dagger.hilt)
@@ -32,6 +34,9 @@ dependencies {
 }
 
 android {
+    testOptions.unitTests.all {
+        it.systemProperty("ble.testVectors", rootProject.file("../docs/api/ble-test-vectors.json").absolutePath)
+    }
     namespace = "ch.hslu.blebooking.mobile"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 

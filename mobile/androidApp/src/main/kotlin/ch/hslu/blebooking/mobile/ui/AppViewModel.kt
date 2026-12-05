@@ -2,15 +2,15 @@ package ch.hslu.blebooking.mobile.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.hslu.blebooking.mobile.api.MobileCoreApi
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
 import ch.hslu.blebooking.mobile.model.SessionRestoreResult
-import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed interface AuthInitialState {
     data object Loading : AuthInitialState

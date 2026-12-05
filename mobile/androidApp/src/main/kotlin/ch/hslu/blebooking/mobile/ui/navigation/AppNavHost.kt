@@ -32,20 +32,25 @@ fun AppNavHost(
         startDestination = startDestination,
         modifier = modifier,
     ) {
-        composable(AppScreens.SCANNING.name) {
+        composable(
+            "${AppScreens.SCANNING.name}?bookingId={bookingId}",
+            arguments = listOf(navArgument("bookingId") { type = NavType.StringType }),
+        ) { entry ->
+            val bookingId = requireNotNull(entry.arguments?.getString("bookingId"))
             val scanner: ScanningViewModel = hiltViewModel()
             ScanningView(
                 onTerminalSelected = { terminal ->
                     val route = "${AppScreens.TERMINAL.name}/${Uri.encode(terminal.address)}?rssi=${terminal.rssi}" +
-                        (terminal.name?.let { "&name=${Uri.encode(it)}" } ?: "")
+                        (terminal.name?.let { "&name=${Uri.encode(it)}" } ?: "") + "&bookingId=${Uri.encode(bookingId)}"
                     navController.navigate(route) { launchSingleTop = true }
                 },
                 onBack = { navController.popBackStack() }, viewModel = scanner,
             )
         }
         composable(
-            route = "${AppScreens.TERMINAL.name}/{address}?rssi={rssi}&name={name}",
+            route = "${AppScreens.TERMINAL.name}/{address}?rssi={rssi}&name={name}&bookingId={bookingId}",
             arguments = listOf(
+                navArgument("bookingId") { type = NavType.StringType },
                 navArgument("address") { type = NavType.StringType },
                 navArgument("rssi") { type = NavType.IntType },
                 navArgument("name") { type = NavType.StringType; nullable = true; defaultValue = null },
@@ -60,6 +65,9 @@ fun AppNavHost(
             BookingView(
                 onBack = { navController.popBackStack() },
                 viewModel = hiltViewModel(homeEntry),
+                onFindTerminal = { bookingId ->
+                    navController.navigate("${AppScreens.SCANNING.name}?bookingId=${Uri.encode(bookingId)}") { launchSingleTop = true }
+                },
             )
         }
         composable(

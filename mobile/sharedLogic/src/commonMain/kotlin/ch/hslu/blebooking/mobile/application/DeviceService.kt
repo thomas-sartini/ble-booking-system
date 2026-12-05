@@ -9,10 +9,10 @@ import ch.hslu.blebooking.mobile.model.DeviceIdentity
 import ch.hslu.blebooking.mobile.model.RegisteredDevice
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Coordinates device registration and backend communication, delegating local key work to the manager. */
 internal class DeviceService(
@@ -21,6 +21,11 @@ internal class DeviceService(
     private val deviceName: String
 ) {
     private val mutex = Mutex()
+
+    /** Uses T-082 identity without silently rotating/re-registering a revoked device at check-in. */
+    suspend fun requireRegisteredIdentity(userId: Long): DeviceIdentity =
+        keyManager.getStoredIdentity(userId)
+            ?: throw MobileCoreException(MobileCoreErrorCode.DEVICE_KEY_ERROR, "No registered device identity")
 
     /**
      * Prepares the user's registered device identity using local key operations and backend data.

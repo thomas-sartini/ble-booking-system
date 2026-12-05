@@ -2,16 +2,16 @@ package ch.hslu.blebooking.mobile.ui.screens.bookings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.hslu.blebooking.mobile.api.MobileCoreApi
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
 import ch.hslu.blebooking.mobile.model.Booking
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
+import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed interface BookingsState {
     data object Loading : BookingsState

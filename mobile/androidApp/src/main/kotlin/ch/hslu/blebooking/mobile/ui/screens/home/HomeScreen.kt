@@ -65,10 +65,10 @@ fun HomeScreen(
         userProfile = userProfile,
         bluetoothAvailability = bluetooth.availability,
         onResolveBluetooth = bluetooth.resolve,
-        onScan = {
+        onFindTerminal = { bookingId ->
             if (bluetooth.availability == BleAvailability.READY) {
-                navController.navigate(AppScreens.SCANNING.name) { launchSingleTop = true }
-            }
+                navController.navigate("${AppScreens.SCANNING.name}?bookingId=${Uri.encode(bookingId)}") { launchSingleTop = true }
+            } else bluetooth.resolve()
         },
         bookingsState = bookingsState,
         onRetryBookings = bookingsViewModel::loadBookings,
@@ -98,7 +98,7 @@ private fun HomeContent(
     onLogout: () -> Unit = {},
     bluetoothAvailability: BleAvailability = BleAvailability.UNSUPPORTED,
     onResolveBluetooth: () -> Unit = {},
-    onScan: () -> Unit = {},
+    onFindTerminal: (String) -> Unit = {},
     bookingsState: BookingsState = BookingsState.Loading,
     onRetryBookings: () -> Unit = {},
     onSeeAllBookings: () -> Unit = {},
@@ -210,7 +210,7 @@ private fun HomeContent(
                 val bookings = (bookingsState as? BookingsState.Ready)?.bookings.orEmpty()
                 val featured = bookings.firstOrNull { it.status == BookingStatus.CHECKED_IN }
                     ?: bookings.firstOrNull()
-                featured?.let { BookingCard(it) }
+                featured?.let { booking -> BookingCard(booking, onFindTerminal = { onFindTerminal(booking.id) }) }
                 TextButton(onClick = onSeeAllBookings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.bookings_see_all), textDecoration = TextDecoration.Underline)
                 }
@@ -258,10 +258,7 @@ private fun HomeContent(
                 if (bluetoothAvailability == BleAvailability.UNSUPPORTED) {
                     Text(stringResource(R.string.ble_unsupported), style = MaterialTheme.typography.bodySmall)
                 }
-                Button(onClick = onScan, enabled = bluetoothReady && !isLoading,
-                    modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(12.dp)) {
-                    Text(stringResource(R.string.home_connect_terminal), style = MaterialTheme.typography.titleMedium)
-                }
+
             }
         }
     }

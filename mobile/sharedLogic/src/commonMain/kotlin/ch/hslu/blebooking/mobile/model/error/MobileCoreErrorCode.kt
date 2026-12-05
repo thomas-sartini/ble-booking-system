@@ -1,5 +1,7 @@
 package ch.hslu.blebooking.mobile.model.error
 
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
+
 /**
  * Platform-independent error codes exposed by MobileCoreApi.
  */

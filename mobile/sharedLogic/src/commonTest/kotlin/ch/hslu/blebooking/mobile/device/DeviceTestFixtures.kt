@@ -1,11 +1,11 @@
 package ch.hslu.blebooking.mobile.device
 
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
-import ch.hslu.blebooking.mobile.api.SecureStorage
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import ch.hslu.blebooking.mobile.application.DeviceService
 import ch.hslu.blebooking.mobile.communication.networking.ApiClient
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 
 internal fun deviceServiceForTest(api: ApiClient) = DeviceService(
     api,

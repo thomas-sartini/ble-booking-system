@@ -1,15 +1,8 @@
-package ch.hslu.blebooking.mobile.api
+package ch.hslu.blebooking.mobile.storage
 
-class NativeStorageResult(
-    val value: String?,
-    val errorMessage: String?
-)
-
-interface NativeStorageDelegate {
-    fun save(key: String, value: String): NativeStorageResult
-    fun get(key: String): NativeStorageResult
-    fun remove(key: String): NativeStorageResult
-}
+import ch.hslu.blebooking.mobile.api.storage.NativeStorageDelegate
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
+import ch.hslu.blebooking.mobile.model.NativeStorageResult
 
 class NativeSecureStorageAdapter(
     private val delegate: NativeStorageDelegate

@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import ch.hslu.blebooking.mobile.ui.helpers.BookingDateFormatter
 
 @Composable
-fun BookingCard(booking: Booking, modifier: Modifier = Modifier) {
+fun BookingCard(booking: Booking, modifier: Modifier = Modifier, onFindTerminal: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
     val status = when (booking.status) {
@@ -54,6 +54,11 @@ fun BookingCard(booking: Booking, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.home_booking_location_label),
                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 Text(position, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (onFindTerminal != null && booking.status == BookingStatus.BOOKED) {
+                Button(onClick = onFindTerminal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.booking_find_terminal))
+                }
             }
         }
     }

@@ -1,4 +1,4 @@
-package ch.hslu.blebooking.mobile.api
+package ch.hslu.blebooking.mobile.api.storage
 
 /**
  * Platform-independent abstraction for secure, persistent storage.

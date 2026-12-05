@@ -1,14 +1,15 @@
 package ch.hslu.blebooking.mobile.device
 
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.crypto.DeviceKeyEncoding
 import ch.hslu.blebooking.mobile.model.DeviceIdentity
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Owns local user-bound keys, their encoding, persisted identity references and signing.

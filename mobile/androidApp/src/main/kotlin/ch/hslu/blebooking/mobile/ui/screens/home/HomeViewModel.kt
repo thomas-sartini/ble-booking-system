@@ -7,17 +7,17 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.hslu.blebooking.mobile.R
-import ch.hslu.blebooking.mobile.api.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
 import ch.hslu.blebooking.mobile.model.UserProfile
+import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(

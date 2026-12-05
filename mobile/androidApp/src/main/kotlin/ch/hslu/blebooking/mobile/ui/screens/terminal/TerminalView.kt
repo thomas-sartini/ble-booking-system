@@ -29,6 +29,7 @@ import ch.hslu.blebooking.mobile.ui.theme.BleTheme
 @Composable
 fun TerminalView(onBack: () -> Unit, viewModel: TerminalViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val ticketState by viewModel.checkInState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -44,6 +45,9 @@ fun TerminalView(onBack: () -> Unit, viewModel: TerminalViewModel = hiltViewMode
         isRefreshingSignal = state.isRefreshingSignal,
         signalNotDetected = state.signalNotDetected,
         signalRefreshFailed = state.signalRefreshFailed,
+        ticketState = ticketState,
+        onConnect = viewModel::previewTicket,
+        onReloadBooking = viewModel::reloadBooking,
     )
 }
 
@@ -55,6 +59,9 @@ private fun TerminalContent(
     isRefreshingSignal: Boolean = false,
     signalNotDetected: Boolean = false,
     signalRefreshFailed: Boolean = false,
+    ticketState: CheckInUiState = CheckInUiState(),
+    onConnect: () -> Unit = {},
+    onReloadBooking: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     var detailsExpanded by rememberSaveable(terminal?.address) { mutableStateOf(false) }
@@ -62,9 +69,10 @@ private fun TerminalContent(
         Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
             AppTopBar(title = stringResource(R.string.terminal_title), onBack = onBack,
                 onRefresh = if (terminal != null) onRefreshSignal else null,
-                refreshEnabled = !isRefreshingSignal)
+                refreshEnabled = !isRefreshingSignal && !ticketState.running)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                TicketPreviewCard(ticketState, onReloadBooking)
                 if (terminal == null) {
                     Text(stringResource(R.string.terminal_missing))
                 } else {
@@ -133,15 +141,78 @@ private fun TerminalContent(
             }
             if (terminal != null) {
                 Button(
-                    onClick = {},
+                    onClick = onConnect,
+                    enabled = ticketState.booking != null && !ticketState.loading && !ticketState.running,
                     modifier = Modifier.fillMaxWidth().height(60.dp),
                     shape = MaterialTheme.shapes.medium,
                 ) {
-                    Text(stringResource(R.string.terminal_connect))
+                    if (ticketState.running) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(stringResource(if (ticketState.running) R.string.ticket_preview_loading else R.string.terminal_connect))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun TicketPreviewCard(state: CheckInUiState, onReloadBooking: () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    val success = state.message == CheckInMessage.TICKET_READY
+    val error = state.message != null && !success
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = when {
+            success -> colors.primaryContainer
+            error -> colors.errorContainer
+            else -> colors.surfaceVariant
+        }),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.ticket_preview_title), style = MaterialTheme.typography.titleMedium)
+            state.booking?.let { booking ->
+                Text(stringResource(R.string.ticket_preview_booking, booking.id,
+                    booking.resourceName ?: booking.resourceId))
+            }
+            Text(stringResource(R.string.ticket_preview_hint), style = MaterialTheme.typography.bodySmall)
+            if (state.loading) CircularProgressIndicator(Modifier.size(24.dp))
+            state.message?.let { Text(stringResource(it.resourceId()), fontWeight = FontWeight.Medium) }
+            if (!state.loading && state.booking == null && state.message != CheckInMessage.CHOOSE_BOOKING) {
+                TextButton(onClick = onReloadBooking) { Text(stringResource(R.string.session_restore_retry)) }
+            }
+        }
+    }
+}
+
+private fun CheckInMessage.resourceId(): Int = when (this) {
+    CheckInMessage.TICKET_READY -> R.string.ticket_preview_ready
+    CheckInMessage.CHOOSE_BOOKING -> R.string.ticket_choose_booking
+    CheckInMessage.BOOKING_UNAVAILABLE -> R.string.ticket_booking_unavailable
+    CheckInMessage.NETWORK -> R.string.ticket_network
+    CheckInMessage.SESSION_EXPIRED -> R.string.bookings_session_expired
+    CheckInMessage.FORBIDDEN -> R.string.ticket_forbidden
+    CheckInMessage.DEVICE -> R.string.ticket_device
+    CheckInMessage.OUTSIDE_WINDOW -> R.string.ticket_outside_window
+    CheckInMessage.NO_TERMINAL -> R.string.ticket_no_terminal
+    CheckInMessage.EXPIRED -> R.string.ticket_expired
+    CheckInMessage.INVALID_RESPONSE -> R.string.ticket_invalid_response
+    CheckInMessage.UNAVAILABLE -> R.string.ticket_unavailable
+    CheckInMessage.FAILED -> R.string.ticket_failed
+    CheckInMessage.COMPLETED, CheckInMessage.UNKNOWN -> R.string.ticket_failed
+}
+
+@Preview(name = "Ticket accepted", showBackground = true)
+@Composable
+private fun TicketAcceptedPreview() {
+    BleTheme { TicketPreviewCard(CheckInUiState(message = CheckInMessage.TICKET_READY)) }
+}
+
+@Preview(name = "Ticket rejected", showBackground = true)
+@Composable
+private fun TicketRejectedPreview() {
+    BleTheme { TicketPreviewCard(CheckInUiState(message = CheckInMessage.OUTSIDE_WINDOW)) }
 }
 
 @Composable

@@ -1,16 +1,16 @@
 package ch.hslu.blebooking.mobile.application
 
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
-import ch.hslu.blebooking.mobile.device.DeviceKeyManager
-import ch.hslu.blebooking.mobile.device.DeviceIdentityStorage
-import ch.hslu.blebooking.mobile.device.DeviceKeyEncoding
-import ch.hslu.blebooking.mobile.device.FakeKeyProvider
-import ch.hslu.blebooking.mobile.device.MemorySecureStorage
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
 import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
 import ch.hslu.blebooking.mobile.communication.networking.ApiClient
 import ch.hslu.blebooking.mobile.communication.networking.ApiResult
+import ch.hslu.blebooking.mobile.crypto.DeviceKeyEncoding
+import ch.hslu.blebooking.mobile.device.DeviceIdentityStorage
+import ch.hslu.blebooking.mobile.device.DeviceKeyManager
+import ch.hslu.blebooking.mobile.device.FakeKeyProvider
+import ch.hslu.blebooking.mobile.device.MemorySecureStorage
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.token.TokenManager
@@ -21,7 +21,6 @@ import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -30,6 +29,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlinx.coroutines.test.runTest
 
 class DeviceLifecycleTest {
     @Test

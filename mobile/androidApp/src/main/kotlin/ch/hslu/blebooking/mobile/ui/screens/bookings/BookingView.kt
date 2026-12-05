@@ -16,7 +16,7 @@ import ch.hslu.blebooking.mobile.ui.components.BookingCard
 import ch.hslu.blebooking.mobile.ui.components.BookingsFeedback
 
 @Composable
-fun BookingView(onBack: () -> Unit, viewModel: BookingsViewModel = hiltViewModel()) {
+fun BookingView(onBack: () -> Unit, viewModel: BookingsViewModel = hiltViewModel(), onFindTerminal: (String) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -33,7 +33,9 @@ fun BookingView(onBack: () -> Unit, viewModel: BookingsViewModel = hiltViewModel
             ) {
                 item { BookingsFeedback(state) }
                 val ready = state as? BookingsState.Ready
-                items(ready?.bookings.orEmpty(), key = { it.id }) { BookingCard(it) }
+                items(ready?.bookings.orEmpty(), key = { it.id }) { booking ->
+                    BookingCard(booking, onFindTerminal = { onFindTerminal(booking.id) })
+                }
             }
         }
     }

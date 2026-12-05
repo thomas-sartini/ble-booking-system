@@ -1,4 +1,22 @@
 <resources>
+    <string name="booking_find_terminal">Find terminal</string>
+    <string name="ticket_preview_title">Online ticket preview</string>
+    <string name="ticket_preview_booking">Booking #%1$s  %2$s</string>
+    <string name="ticket_preview_hint">Connect only requests a ticket from the server. No Bluetooth connection or check-in will be performed.</string>
+    <string name="ticket_preview_loading">Checking ticket</string>
+    <string name="ticket_preview_ready">Ticket obtained. Response and expiry checks passed. The terminal has not been authenticated.</string>
+    <string name="ticket_choose_booking">Choose a booking before finding its terminal.</string>
+    <string name="ticket_booking_unavailable">This booking is no longer available for check-in.</string>
+    <string name="ticket_network">Unable to reach the server. Check your Internet connection and retry.</string>
+    <string name="ticket_forbidden">The server denied this request.</string>
+    <string name="ticket_device">Device authorization is unavailable. Sign in again to restore registration.</string>
+    <string name="ticket_outside_window">The server rejected the request: outside the check-in time window.</string>
+    <string name="ticket_no_terminal">The server reports no active terminal for this resource.</string>
+    <string name="ticket_expired">The ticket returned by the server has expired.</string>
+    <string name="ticket_invalid_response">The ticket response failed validation.</string>
+    <string name="ticket_unavailable">Ticket preview is unavailable.</string>
+    <string name="ticket_failed">Unable to obtain a valid ticket. Please retry.</string>
+
     <string name="app_name">BLE Access</string>
     <string name="login_brand">BLE Access</string>
     <string name="login_title">Your space.\nUnlocked.</string>

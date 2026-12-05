@@ -1,20 +1,20 @@
 package ch.hslu.blebooking.mobile.ui.screens.login
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.hslu.blebooking.mobile.api.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.R
-import dagger.hilt.android.qualifiers.ApplicationContext
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
+import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import android.util.Log
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
