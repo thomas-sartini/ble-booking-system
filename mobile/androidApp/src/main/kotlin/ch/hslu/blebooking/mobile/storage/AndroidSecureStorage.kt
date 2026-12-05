@@ -4,7 +4,7 @@ package ch.hslu.blebooking.mobile.storage
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import ch.hslu.blebooking.mobile.api.SecureStorage
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File

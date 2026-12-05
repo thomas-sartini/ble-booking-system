@@ -1,39 +1,7 @@
-package ch.hslu.blebooking.mobile.api
+package ch.hslu.blebooking.mobile.api.crypto
 
-/**
- * Reasons a native [DeviceKeyProvider] operation can fail without exposing key material.
- */
-enum class DeviceKeyErrorReason {
-    /** No key pair exists for the requested alias. */
-    KEY_NOT_FOUND,
-
-    /** Key generation failed in the platform keystore or secure enclave. */
-    KEY_GENERATION_FAILED,
-
-    /** Stored or returned key material does not match the EC P-256 / SEC1 contract. */
-    INVALID_KEY,
-
-    /** Signing with the private key failed or produced an invalid signature. */
-    SIGNING_FAILED,
-
-    /** Deleting the key pair from platform key storage failed. */
-    DELETION_FAILED,
-
-    /** Platform key storage hardware or OS security service is unavailable. */
-    HARDWARE_UNAVAILABLE,
-
-    /** Any other unexpected key provider failure. */
-    UNKNOWN
-}
-
-/**
- * Secret-free exception thrown by [DeviceKeyProvider] implementations when a key operation fails.
- */
-class DeviceKeyException(
-    val reason: DeviceKeyErrorReason,
-    message: String? = null,
-    cause: Throwable? = null
-) : Exception(message, cause)
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 
 /**
  * Platform-independent contract for managing user-bound, non-exportable ECDSA P-256

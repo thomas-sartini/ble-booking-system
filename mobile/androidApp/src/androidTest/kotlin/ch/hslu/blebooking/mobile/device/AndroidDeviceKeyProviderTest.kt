@@ -4,9 +4,14 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.util.UUID
 import org.bouncycastle.asn1.x9.ECNamedCurveTable
 import org.bouncycastle.crypto.signers.PlainDSAEncoding
 import org.bouncycastle.crypto.signers.StandardDSAEncoding
@@ -14,11 +19,6 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.security.KeyStore
-import java.security.Signature
-import java.security.spec.ECGenParameterSpec
-import java.security.KeyPairGenerator
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class AndroidDeviceKeyProviderTest {

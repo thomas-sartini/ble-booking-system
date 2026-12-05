@@ -2,12 +2,12 @@ package ch.hslu.blebooking.mobile.storage
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class AndroidSecureStorageTest {
@@ -59,6 +59,5 @@ class AndroidSecureStorageTest {
         storage.save(key, "token")
         assertEquals("token", AndroidSecureStorage(context).get(key))
     }
-
 
 }

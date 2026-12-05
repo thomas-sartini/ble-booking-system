@@ -1,13 +1,14 @@
 package ch.hslu.blebooking.mobile.application
 
+import ch.hslu.blebooking.mobile.model.DeviceIdentity
 import ch.hslu.blebooking.mobile.model.SessionRestoreResult
 import ch.hslu.blebooking.mobile.model.UserProfile
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.token.TokenStorage
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.coroutines.cancellation.CancellationException
 
 /** Coordinates authentication and device identity preparation for the authenticated account. */
 internal class SessionService(
@@ -18,6 +19,18 @@ internal class SessionService(
 ) {
     // Account changes must not replace the credentials used by an in-flight registration.
     private val mutex = Mutex()
+
+    /** Serializes an access attempt with login/logout/restore so it cannot cross account identities. */
+    suspend fun <T> withRegisteredDevice(action: suspend (DeviceIdentity) -> T): T = mutex.withLock {
+        if (storage.getAccessToken().isNullOrBlank()) {
+            throw MobileCoreException(MobileCoreErrorCode.UNAUTHORIZED, "Restore the authenticated session first")
+        }
+        val service = devices
+            ?: throw MobileCoreException(MobileCoreErrorCode.DEVICE_KEY_ERROR, "Device signing support is required")
+        val userId = users.getUserProfile().id?.takeIf { it > 0 }
+            ?: throw MobileCoreException(MobileCoreErrorCode.UNKNOWN_ERROR, "Missing authenticated user ID")
+        action(service.requireRegisteredIdentity(userId))
+    }
 
     suspend fun login(identifier: String, password: String) = mutex.withLock {
         auth.login(identifier, password)

@@ -47,25 +47,29 @@ final class PreviewMobileCoreApi: NSObject, MobileCoreApi {
         ], nil)
     }
 
-    func requestAccess(
-        request: ResourceAccessRequest,
-        completionHandler: @escaping (ResourceAccessResponse?, Error?) -> Void
+    func checkIn(
+        booking: Booking,
+        terminal: Terminal,
+        completionHandler: @escaping (BleAccessResult?, Error?) -> Void
     ) {
         completionHandler(nil, unsupportedOperation)
     }
 
-    func confirmAccess(
-        confirmation: AccessConfirmation,
+    func previewCheckInTicket(
+        booking: Booking,
+        terminal: Terminal,
         completionHandler: @escaping (Error?) -> Void
     ) {
-        completionHandler(unsupportedOperation)
+        completionHandler(NSError(domain: "Preview", code: 1,
+            userInfo: [NSLocalizedDescriptionKey: "Ticket preview requires a real backend."]))
     }
 
     func checkOut(
-        resourceId: String,
-        completionHandler: @escaping (Error?) -> Void
+        booking: Booking,
+        terminal: Terminal,
+        completionHandler: @escaping (BleAccessResult?, Error?) -> Void
     ) {
-        completionHandler(unsupportedOperation)
+        completionHandler(nil, unsupportedOperation)
     }
 
     func getUserProfile(

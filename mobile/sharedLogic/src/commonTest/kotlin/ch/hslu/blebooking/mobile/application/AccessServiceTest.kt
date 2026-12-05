@@ -1,226 +1,268 @@
-
 package ch.hslu.blebooking.mobile.application
 
-import ch.hslu.blebooking.mobile.communication.networking.ApiClient
-import ch.hslu.blebooking.mobile.communication.networking.ApiResult
-import ch.hslu.blebooking.mobile.communication.dto.response.ResourceAccessResponseDto
-import dev.mokkery.matcher.any
-import io.ktor.http.HttpStatusCode
-import ch.hslu.blebooking.mobile.model.AccessConfirmation
-import ch.hslu.blebooking.mobile.model.ResourceAccessRequest
-import ch.hslu.blebooking.mobile.model.ResourceAccessResponse
+import ch.hslu.blebooking.mobile.api.main.MobileCoreFactory
+import ch.hslu.blebooking.mobile.ble.*
+import ch.hslu.blebooking.mobile.model.BleAccessStatus
+import ch.hslu.blebooking.mobile.model.error.BleAccessError
+import ch.hslu.blebooking.mobile.model.error.BleAccessException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
-import dev.mokkery.answering.returns
-import dev.mokkery.answering.throws
-import dev.mokkery.everySuspend
-import dev.mokkery.mock
-import dev.mokkery.verifySuspend
-import dev.mokkery.verify.VerifyMode
-import kotlinx.coroutines.test.runTest
-import kotlin.test.Ignore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import ch.hslu.blebooking.mobile.ticket.TicketTestFixture
+import ch.hslu.blebooking.mobile.ticket.TicketTestFixture.Companion.jws
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.http.HttpStatusCode
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.*
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
 
-class
-AccessServiceTest {
-
+class AccessServiceTest {
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testRequestAccessReturnsResponse() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
-
-        val request = ResourceAccessRequest(
-            resourceId = "resource-123",
-            bookingId = "booking-456",
-            deviceId = "device-789"
-        )
-
-        val expectedResponse = ResourceAccessResponse(
-            ticket = "signed-ticket",
-            expiresAt = Instant.parse(
-                "2026-10-16T12:00:00Z"
-            )
-        )
-
-        everySuspend {
-            apiClient.requestAccess(any())
-        } returns ApiResult.Success(HttpStatusCode.OK, ResourceAccessResponseDto(1))
-
-        val service = AccessService(apiClient)
-
-        // Act
-        val result = service.requestAccess(request)
-
-        // Assert
-        assertEquals(expectedResponse, result)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.requestAccess(any())
-        }
+    fun previewFetchesFreshTicketsWithoutProtocolBleOrStorage() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            val stored = f.storage.entries.toMap()
+            repeat(2) { f.service.previewCheckInTicket(f.booking, f.target) }
+            assertEquals(2, f.paths.count { it.endsWith("/tickets") })
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+            assertEquals(stored, f.storage.entries)
+        } finally { f.close() }
     }
 
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testRequestAccessThrowsOnApiClientError() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
+    fun previewRejectsBackendDenialMalformedAndExpiredTicketsWithoutBle() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            f.status = HttpStatusCode.Conflict
+            f.body = """{"code":"OUTSIDE_CHECKIN_WINDOW"}"""
+            assertEquals(BleAccessError.OUTSIDE_CHECKIN_WINDOW, assertFailsWith<BleAccessException> {
+                f.service.previewCheckInTicket(f.booking, f.target)
+            }.reason)
+            f.status = HttpStatusCode.OK
+            f.body = "{}"
+            assertEquals(BleAccessError.INVALID_TICKET_RESPONSE, assertFailsWith<BleAccessException> {
+                f.service.previewCheckInTicket(f.booking, f.target)
+            }.reason)
+            f.body = Json.encodeToString(f.response)
+            f.currentTime = Instant.parse(f.response.expiresAt)
+            assertEquals(BleAccessError.TICKET_EXPIRED, assertFailsWith<BleAccessException> {
+                f.service.previewCheckInTicket(f.booking, f.target)
+            }.reason)
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+        } finally { f.close() }
+    }
 
-        val request = ResourceAccessRequest(
-            resourceId = "resource-123",
-            bookingId = "booking-456",
-            deviceId = "device-789"
-        )
+    @Test
+    fun handsCompleteUnchangedCredentialsToProtocolWithoutPersistingOrCaching() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            val stored = f.storage.entries.toMap()
+            assertEquals(BleAccessStatus.COMPLETED, f.service.checkIn(f.booking, f.target).status)
+            val first = f.attempts.single()
+            assertEquals(f.response.ticket, first.ticket)
+            assertEquals(f.response.terminalUpdate, first.terminalUpdate)
+            assertEquals(Instant.parse(f.response.expiresAt), first.expiresAt)
+            assertEquals(42L, first.bookingId)
+            assertEquals(12L, first.identity.deviceId)
+            assertEquals(7L, first.terminalId)
+            assertEquals(3L, first.resourceId)
+            assertEquals(f.publicKey, first.terminalPublicKey)
+            assertEquals(f.target, first.target)
+            assertFalse(first.toString().contains(first.ticket))
+            val fresh = f.response.copy(ticket = jws(f.claims().replace("123456789abc", "123456789abd")))
+            f.body = Json.encodeToString(fresh)
+            f.service.checkIn(f.booking, f.target)
+            assertEquals(fresh.ticket, f.attempts.last().ticket)
+            assertEquals(2, f.paths.count { it.endsWith("/tickets") })
+            assertEquals(stored, f.storage.entries)
+            assertEquals(0, f.connections)
+        } finally { f.close() }
+    }
 
-        val expectedException = MobileCoreException(
-            code = MobileCoreErrorCode.FORBIDDEN,
-            message = "Access denied"
-        )
-
-        everySuspend {
-            apiClient.requestAccess(any())
-        } throws expectedException
-
-        val service = AccessService(apiClient)
-
-        // Act & Assert
-        val actualException =
-            assertFailsWith<MobileCoreException> {
-                service.requestAccess(request)
+    @Test
+    fun rejectsInvalidInputBeforeHttp() = runTest {
+        val f = TicketTestFixture()
+        try {
+            for (booking in listOf(f.booking.copy(id = "0"), f.booking.copy(id = "abc"), f.booking.copy(resourceId = "-1"))) {
+                assertEquals(MobileCoreErrorCode.VALIDATION_ERROR, assertFailsWith<MobileCoreException> {
+                    f.service.checkIn(booking, f.target)
+                }.code)
             }
-        assertSame(expectedException, actualException)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.requestAccess(any())
-        }
+            assertFailsWith<MobileCoreException> { f.service.checkIn(f.booking, f.target.copy(deviceRef = "")) }
+            assertTrue(f.paths.isEmpty())
+        } finally { f.close() }
     }
 
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testConfirmAccessSuccess() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
-
-        val confirmation = AccessConfirmation(
-            bookingId = "booking-123",
-            signedReceipt = "signed-receipt"
-        )
-
-        everySuspend {
-            apiClient.confirmAccess(any())
-        } returns ApiResult.Success(HttpStatusCode.OK, Unit)
-
-        val service = AccessService(apiClient)
-
-        // Act
-        val result = runCatching {
-            service.confirmAccess(confirmation)
-        }
-
-        // Assert
-        assertTrue(result.isSuccess)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.confirmAccess(any())
-        }
+    fun requiresCurrentUsersRegisteredIdentityWithoutRegisteringOrRotatingKeys() = runTest {
+        val f = TicketTestFixture()
+        try {
+            assertEquals(MobileCoreErrorCode.DEVICE_KEY_ERROR, assertFailsWith<MobileCoreException> {
+                f.service.checkIn(f.booking, f.target)
+            }.code)
+            f.prepareIdentity()
+            f.userId = 2
+            assertEquals(MobileCoreErrorCode.DEVICE_KEY_ERROR, assertFailsWith<MobileCoreException> {
+                f.service.checkIn(f.booking, f.target)
+            }.code)
+            f.tokens.clearTokens()
+            assertEquals(MobileCoreErrorCode.UNAUTHORIZED, assertFailsWith<MobileCoreException> {
+                f.service.checkIn(f.booking, f.target)
+            }.code)
+            assertTrue(f.paths.all { it == "/users/me" })
+            assertEquals(1, f.provider.generated)
+            assertTrue(f.attempts.isEmpty())
+        } finally { f.close() }
     }
 
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testConfirmAccessThrowsOnApiClientError() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
-
-        val confirmation = AccessConfirmation(
-            bookingId = "booking-123",
-            signedReceipt = "invalid-receipt"
-        )
-
-        val expectedException = MobileCoreException(
-            code = MobileCoreErrorCode.VALIDATION_ERROR,
-            message = "Invalid access receipt"
-        )
-
-        everySuspend {
-            apiClient.confirmAccess(any())
-        } throws expectedException
-
-        val service = AccessService(apiClient)
-
-        // Act & Assert
-        val actualException = assertFailsWith<MobileCoreException> {
-            service.confirmAccess(confirmation)
-        }
-        assertSame(expectedException, actualException)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.confirmAccess(any())
-        }
+    fun eligibilityFailuresNeverReachProtocolOrNativeBle() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            f.status = HttpStatusCode.Conflict
+            for (reason in listOf(BleAccessError.DEVICE_REVOKED, BleAccessError.BOOKING_NOT_ACTIVE,
+                BleAccessError.OUTSIDE_CHECKIN_WINDOW, BleAccessError.NO_TERMINAL)) {
+                f.body = """{"code":"${reason.name}","detail":"secret-payload"}"""
+                val error = assertFailsWith<BleAccessException> { f.service.checkIn(f.booking, f.target) }
+                assertEquals(reason, error.reason)
+                assertFalse(error.toString().contains("secret-payload"))
+            }
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+            assertEquals(1, f.provider.generated)
+            assertTrue(f.provider.deleted.isEmpty())
+        } finally { f.close() }
     }
 
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testCheckOutSuccess() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
-        val resourceId = "resource-123"
-
-        everySuspend {
-            apiClient.checkOut(any())
-        } returns ApiResult.Success(HttpStatusCode.OK, Unit)
-
-        val service = AccessService(apiClient)
-
-        // Act
-        val result = runCatching {
-            service.checkOut(resourceId)
-        }
-
-        // Assert
-        assertTrue(result.isSuccess)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.checkOut(any())
-        }
+    fun httpAndNetworkFailuresNeverReachProtocol() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            for ((status, code) in listOf(HttpStatusCode.Unauthorized to MobileCoreErrorCode.UNAUTHORIZED,
+                HttpStatusCode.Forbidden to MobileCoreErrorCode.FORBIDDEN,
+                HttpStatusCode.NotFound to MobileCoreErrorCode.NOT_FOUND,
+                HttpStatusCode.Conflict to MobileCoreErrorCode.CONFLICT,
+                HttpStatusCode.TooManyRequests to MobileCoreErrorCode.TOO_MANY_REQUESTS,
+                HttpStatusCode.ServiceUnavailable to MobileCoreErrorCode.SERVER_ERROR)) {
+                f.status = status
+                f.body = "{}"
+                assertEquals(code, assertFailsWith<MobileCoreException> { f.service.checkIn(f.booking, f.target) }.code)
+            }
+            for (failure in listOf(SocketTimeoutException("timeout"), IOException("Connection reset"))) {
+                f.ticketFailure = failure
+                assertEquals(MobileCoreErrorCode.NETWORK_ERROR, assertFailsWith<MobileCoreException> {
+                    f.service.checkIn(f.booking, f.target)
+                }.code)
+            }
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+        } finally { f.close() }
     }
 
     @Test
-    @Ignore // AccessService not implemented yet
-    fun testCheckOutThrowsOnApiClientError() = runTest {
-        // Arrange (DTO fixtures remain provisional until this operation is implemented.)
-        val apiClient = mock<ApiClient>()
-        val resourceId = "resource-123"
+    fun rejectsMalformedResponseAndExpiryIncludingTimeSpentWaitingForHttp() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            for (body in listOf("{}", "not-json", Json.encodeToString(f.response).replace("\"id\":7", "\"id\":\"oops\""))) {
+                f.body = body
+                assertEquals(BleAccessError.INVALID_TICKET_RESPONSE, assertFailsWith<BleAccessException> {
+                    f.service.checkIn(f.booking, f.target)
+                }.reason)
+            }
+            f.body = Json.encodeToString(f.response)
+            f.entered = CompletableDeferred()
+            f.release = CompletableDeferred()
+            val request = async { runCatching { f.service.checkIn(f.booking, f.target) } }
+            f.entered!!.await()
+            f.currentTime = Instant.parse(f.response.expiresAt)
+            f.release!!.complete(Unit)
+            assertEquals(BleAccessError.TICKET_EXPIRED, (request.await().exceptionOrNull() as BleAccessException).reason)
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+        } finally { f.close() }
+    }
 
-        val expectedException = MobileCoreException(
-            code = MobileCoreErrorCode.NETWORK_ERROR,
-            message = "Backend unavailable"
-        )
+    @Test
+    fun authenticatedTicketRequestUsesExistingRefreshMechanism() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            f.unauthorizedOnce = true
+            f.service.checkIn(f.booking, f.target)
+            assertTrue(f.refreshed)
+            assertEquals(2, f.paths.count { it.endsWith("/tickets") })
+            assertEquals(1, f.attempts.size)
+        } finally { f.close() }
+    }
 
-        everySuspend {
-            apiClient.checkOut(any())
-        } throws expectedException
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun logoutWaitsForTicketAttemptAndCancellationReleasesSession() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            f.entered = CompletableDeferred()
+            f.release = CompletableDeferred()
+            val request = async { f.service.checkIn(f.booking, f.target) }
+            f.entered!!.await()
+            val logout = async { f.session.logout() }
+            runCurrent()
+            assertFalse(logout.isCompleted)
+            request.cancel()
+            assertFailsWith<CancellationException> { request.await() }
+            logout.await()
+            assertTrue(f.attempts.isEmpty())
+            assertEquals(0, f.connections)
+            assertNull(f.tokens.getAccessToken())
+        } finally { f.close() }
+    }
 
-        val service = AccessService(apiClient)
+    @Test
+    fun productionFactoryPreparesTicketButCannotReportSuccessWithoutSecureProtocol() = runTest {
+        val f = TicketTestFixture()
+        try {
+            f.prepareIdentity()
+            val core = MobileCoreFactory.create(f.storage, f.provider, "Phone", f.transport, f.engine)
+            core.login("user@example.com", "password")
+            f.paths.clear()
+            assertEquals(BleAccessError.NOT_IMPLEMENTED, assertFailsWith<BleAccessException> {
+                core.checkIn(f.booking, f.target)
+            }.reason)
+            assertEquals(listOf("/users/me", "/bookings/42/tickets"), f.paths)
+            assertEquals(0, f.connections)
+            val requests = f.paths.size
+            assertEquals(BleAccessError.NOT_IMPLEMENTED, assertFailsWith<BleAccessException> {
+                core.checkOut(f.booking, f.target)
+            }.reason)
+            assertEquals(requests, f.paths.size)
+        } finally { f.close() }
+    }
 
-        // Act & Assert
-        val actualException = assertFailsWith<MobileCoreException> {
-            service.checkOut(resourceId)
-        }
-        assertSame(expectedException, actualException)
-
-        // Verify that the apiClient method was called
-        verifySuspend(VerifyMode.exactly(1)) {
-            apiClient.checkOut(any())
-        }
+    @Test
+    fun missingNativeTransportFailsBeforeAnyHttp() = runTest {
+        val f = TicketTestFixture()
+        try {
+            val core = MobileCoreFactory.create(f.storage, f.provider, "Phone", f.engine)
+            assertEquals(BleAccessError.NOT_CONFIGURED, assertFailsWith<BleAccessException> {
+                core.checkIn(f.booking, f.target)
+            }.reason)
+            assertEquals(BleAccessError.NOT_CONFIGURED, assertFailsWith<BleAccessException> {
+                core.checkOut(f.booking, f.target)
+            }.reason)
+            assertTrue(f.paths.isEmpty())
+        } finally { f.close() }
     }
 }

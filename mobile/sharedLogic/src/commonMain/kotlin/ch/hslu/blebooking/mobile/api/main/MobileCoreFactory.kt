@@ -1,7 +1,11 @@
-package ch.hslu.blebooking.mobile.api
+package ch.hslu.blebooking.mobile.api.main
 
+import ch.hslu.blebooking.mobile.api.ble.BleManager
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import ch.hslu.blebooking.mobile.application.DeviceService
 import ch.hslu.blebooking.mobile.application.ServiceFacade
+import ch.hslu.blebooking.mobile.communication.networking.ApiConfig
 import ch.hslu.blebooking.mobile.communication.networking.BackendApiClient
 import ch.hslu.blebooking.mobile.communication.networking.HttpClientFactory
 import ch.hslu.blebooking.mobile.device.DeviceIdentityStorage
@@ -58,6 +62,7 @@ object MobileCoreFactory {
     private fun createCore(
         secureStorage: SecureStorage,
         httpClientEngine: HttpClientEngine?,
+        bleManager: BleManager? = null,
         createDeviceService: (BackendApiClient) -> DeviceService?
     ): MobileCoreApi {
         val tokenManager = TokenManager(secureStorage)
@@ -71,7 +76,26 @@ object MobileCoreFactory {
         return ServiceFacade(
             tokenStorage = tokenManager,
             apiClient = backendApiClient,
-            deviceService = createDeviceService(backendApiClient)
+            deviceService = createDeviceService(backendApiClient),
+            bleManager = bleManager
         )
+    }
+
+    /**
+     * Creates a core with native device keys and BLE packet transport. The core owns the
+     * access protocol; [bleManager] only connects, writes packets and delivers notifications.
+     * Existing overloads remain available until each native app supplies its transport.
+     * Check-in prepares its ticket online, then reports NOT_IMPLEMENTED until the secure protocol
+     * is available. Check-out still reports NOT_IMPLEMENTED without opening BLE.
+     */
+    fun create(
+        secureStorage: SecureStorage,
+        deviceKeyProvider: DeviceKeyProvider,
+        deviceName: String,
+        bleManager: BleManager,
+        httpClientEngine: HttpClientEngine? = null
+    ): MobileCoreApi = createCore(secureStorage, httpClientEngine, bleManager) { backend ->
+        val keyManager = DeviceKeyManager(deviceKeyProvider, DeviceIdentityStorage(secureStorage))
+        DeviceService(backend, keyManager, deviceName)
     }
 }

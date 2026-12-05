@@ -2,10 +2,12 @@ package ch.hslu.blebooking.mobile.di
 
 import android.content.Context
 import android.os.Build
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.ble.BleManager
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
+import ch.hslu.blebooking.mobile.api.main.MobileCoreFactory
+import ch.hslu.blebooking.mobile.ble.connection.AndroidBleManager
 import ch.hslu.blebooking.mobile.device.AndroidDeviceKeyProvider
-import ch.hslu.blebooking.mobile.api.MobileCoreApi
-import ch.hslu.blebooking.mobile.api.MobileCoreFactory
 import ch.hslu.blebooking.mobile.storage.AndroidSecureStorage
 import dagger.Module
 import dagger.Provides
@@ -17,6 +19,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 class MobileCoreModule {
+    @Provides
+    @Singleton
+    fun provideBleManager(@ApplicationContext context: Context): BleManager = AndroidBleManager(context)
 
     @Provides
     @Singleton
@@ -35,8 +40,9 @@ class MobileCoreModule {
     @Singleton
     fun provideMobileCoreApi(
         storage: AndroidSecureStorage,
-        deviceKeyProvider: DeviceKeyProvider
+        deviceKeyProvider: DeviceKeyProvider,
+        bleManager: BleManager
     ): MobileCoreApi {
-        return MobileCoreFactory.create(storage, deviceKeyProvider, "${Build.MANUFACTURER} ${Build.MODEL}")
+        return MobileCoreFactory.create(storage, deviceKeyProvider, "${Build.MANUFACTURER} ${Build.MODEL}", bleManager)
     }
 }

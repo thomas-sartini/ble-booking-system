@@ -1,13 +1,12 @@
+package ch.hslu.blebooking.mobile.api.main
 
-package ch.hslu.blebooking.mobile.api
-
-import ch.hslu.blebooking.mobile.model.AccessConfirmation
+import ch.hslu.blebooking.mobile.ble.Terminal
+import ch.hslu.blebooking.mobile.model.BleAccessResult
 import ch.hslu.blebooking.mobile.model.Booking
-import ch.hslu.blebooking.mobile.model.ResourceAccessRequest
-import ch.hslu.blebooking.mobile.model.ResourceAccessResponse
-import ch.hslu.blebooking.mobile.model.UserProfile
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import ch.hslu.blebooking.mobile.model.SessionRestoreResult
+import ch.hslu.blebooking.mobile.model.UserProfile
+import ch.hslu.blebooking.mobile.model.error.BleAccessException
+import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -20,7 +19,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Backend communication, session management, and token
  * handling are encapsulated within the Mobile Core.
  *
- * BLE communication is managed by the native applications.
+ * BLE protocol orchestration belongs to the core; native apps provide packet transport.
  *
  * Operations complete normally on success and throw
  * [MobileCoreException] on expected application or
@@ -34,7 +33,6 @@ interface MobileCoreApi {
      */
     @Throws(CancellationException::class)
     suspend fun restoreSession(): SessionRestoreResult
-
 
     /**
      * Authenticates a user using the provided credentials.
@@ -78,41 +76,33 @@ interface MobileCoreApi {
     suspend fun getActiveBookings(): List<Booking>
 
     /**
-     * Requests authorization to access a resource.
+     * Performs check-in for a booking at the selected scan candidate.
+     * Ticket retrieval, terminal authentication and the encrypted protocol stay inside core.
+     * Booking data and advertised names are not authorization evidence.
      *
-     * @param request The resource-access request.
-     * @return The resource-access response.
-     * @throws MobileCoreException If the request is
-     * rejected or a communication error occurs.
+     * Fetches fresh online credentials using the session's T-082 identity, validates them and
+     * passes them to the internal protocol. Tickets are never persisted or exposed to the UI.
+     * The secure protocol is still unimplemented: successful online preparation currently reports
+     * BleAccessException(NOT_IMPLEMENTED), without opening BLE or reporting check-in success.
+     * Missing transport reports NOT_CONFIGURED before any HTTP request.
      */
-    @Throws(MobileCoreException::class, CancellationException::class)
-    suspend fun requestAccess(
-        request: ResourceAccessRequest
-    ): ResourceAccessResponse
+    @Throws(BleAccessException::class, MobileCoreException::class, CancellationException::class)
+    suspend fun checkIn(booking: Booking, terminal: Terminal): BleAccessResult
 
     /**
-     * Confirms the outcome of a resource-access operation.
-     *
-     * @param confirmation The access confirmation data.
-     * @throws MobileCoreException If the confirmation
-     * is rejected or cannot be completed.
+     * Requests and validates a fresh online ticket, then discards it. No BLE connection, terminal
+     * authentication or physical check-in is performed. No ticket is returned or cached.
      */
-    @Throws(MobileCoreException::class, CancellationException::class)
-    suspend fun confirmAccess(
-        confirmation: AccessConfirmation
-    )
+    @Throws(BleAccessException::class, MobileCoreException::class, CancellationException::class)
+    suspend fun previewCheckInTicket(booking: Booking, terminal: Terminal)
 
     /**
-     * Performs check-out for the specified resource.
-     *
-     * @param resourceId The identifier of the resource.
-     * @throws MobileCoreException If check-out is
-     * rejected or cannot be completed.
+     * Performs check-out using the booking and selected terminal, without a check-in ticket.
+     * The core authenticates the terminal, proves the device identity and verifies the receipt.
+     * Scaffold: currently reports NOT_IMPLEMENTED or NOT_CONFIGURED, just like checkIn.
      */
-    @Throws(MobileCoreException::class, CancellationException::class)
-    suspend fun checkOut(
-        resourceId: String
-    )
+    @Throws(BleAccessException::class, MobileCoreException::class, CancellationException::class)
+    suspend fun checkOut(booking: Booking, terminal: Terminal): BleAccessResult
 
     /**
      * Retrieves the profile of the currently authenticated user.

@@ -1,6 +1,8 @@
 package ch.hslu.blebooking.mobile.ble.common
 
-/** Demo UUIDs defined in docs/ble-demo-protocol.md; shared by all project terminals. */
+import ch.hslu.blebooking.mobile.ble.BleGattProfile
+
+/** Secure access protocol UUID shared with the Core and terminal firmware. */
 object BleProtocolConstants {
-    const val SERVICE_UUID = "fd698d10-c5c7-429b-9fb3-18a41dd73998"
+    const val SERVICE_UUID = BleGattProfile.SERVICE_UUID
 }

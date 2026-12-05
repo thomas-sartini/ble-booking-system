@@ -1,14 +1,14 @@
 package ch.hslu.blebooking.mobile.device
 
-import ch.hslu.blebooking.mobile.api.SecureStorage
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import ch.hslu.blebooking.mobile.model.DeviceIdentity
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlin.coroutines.cancellation.CancellationException
 
 @Serializable
 private data class StoredDeviceIdentityPayload(

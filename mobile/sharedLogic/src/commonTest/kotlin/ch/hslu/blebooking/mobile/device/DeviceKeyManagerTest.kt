@@ -1,10 +1,9 @@
 package ch.hslu.blebooking.mobile.device
 
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
-import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -13,6 +12,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlinx.coroutines.test.runTest
 
 class DeviceKeyManagerTest {
     @Test

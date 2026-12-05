@@ -8,9 +8,9 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
-import ch.hslu.blebooking.mobile.api.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.api.DeviceKeyException
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore

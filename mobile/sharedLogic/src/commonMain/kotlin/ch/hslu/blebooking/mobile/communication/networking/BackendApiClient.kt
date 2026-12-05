@@ -1,17 +1,19 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
-import ch.hslu.blebooking.mobile.communication.dto.request.AccessConfirmationRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
 import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
+import ch.hslu.blebooking.mobile.communication.dto.request.AccessConfirmationRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.request.CheckOutRequestDto
+import ch.hslu.blebooking.mobile.communication.dto.request.IssueTicketRequest
 import ch.hslu.blebooking.mobile.communication.dto.request.LoginRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.request.LogoutRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.response.LoginResponseDto
 import ch.hslu.blebooking.mobile.communication.dto.request.RefreshTokenRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.request.RegisterDeviceRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.response.RefreshTokenResponseDto
 import ch.hslu.blebooking.mobile.communication.dto.request.ResourceAccessRequestDto
+import ch.hslu.blebooking.mobile.communication.dto.response.LoginResponseDto
+import ch.hslu.blebooking.mobile.communication.dto.response.RefreshTokenResponseDto
 import ch.hslu.blebooking.mobile.communication.dto.response.ResourceAccessResponseDto
+import ch.hslu.blebooking.mobile.communication.dto.response.TicketResponse
 import ch.hslu.blebooking.mobile.communication.dto.response.UserProfileResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
@@ -30,12 +32,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.ContentConvertException
 import io.ktor.util.network.UnresolvedAddressException
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  *
@@ -45,6 +48,15 @@ internal class BackendApiClient(
     private val httpClient: HttpClient
 ) : ApiClient {
 
+    override suspend fun issueCheckInTicket(
+        bookingId: Long,
+        request: IssueTicketRequest
+    ): ApiResult<TicketResponse> = executeRequest {
+        httpClient.post("bookings/$bookingId/tickets") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+    }
 
     override suspend fun login(
         request: LoginRequestDto
@@ -54,7 +66,6 @@ internal class BackendApiClient(
             setBody(request)
         }
     }
-
 
     override suspend fun refresh(
         request: RefreshTokenRequestDto
@@ -117,7 +128,6 @@ internal class BackendApiClient(
         }
     }
 
-
     private suspend inline fun <reified T> executeRequest(
         crossinline request: suspend () -> HttpResponse
     ): ApiResult<T> {
@@ -142,12 +152,12 @@ internal class BackendApiClient(
                 is SerializationException,
                 is NoTransformationFoundException -> ApiResult.DecodingError(e)
 
+                is IOException -> ApiResult.NetworkError(e)
+
                 else -> ApiResult.UnexpectedError(e)
             }
         }
     }
-
-
 
     private suspend inline fun <reified T> parseResponse(
         response: HttpResponse

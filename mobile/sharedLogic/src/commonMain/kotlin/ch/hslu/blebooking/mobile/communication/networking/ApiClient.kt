@@ -3,9 +3,13 @@ package ch.hslu.blebooking.mobile.communication.networking
 import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
 import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
 import ch.hslu.blebooking.mobile.communication.dto.request.*
+import ch.hslu.blebooking.mobile.communication.dto.request.IssueTicketRequest
 import ch.hslu.blebooking.mobile.communication.dto.response.*
+import ch.hslu.blebooking.mobile.communication.dto.response.TicketResponse
 
 internal interface ApiClient {
+
+    suspend fun issueCheckInTicket(bookingId: Long, request: IssueTicketRequest): ApiResult<TicketResponse>
 
     suspend fun login(
         request: LoginRequestDto

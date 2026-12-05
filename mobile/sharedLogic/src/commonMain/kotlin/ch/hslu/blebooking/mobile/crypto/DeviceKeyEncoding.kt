@@ -1,11 +1,10 @@
+package ch.hslu.blebooking.mobile.crypto
 
-package ch.hslu.blebooking.mobile.device
-
-import ch.hslu.blebooking.mobile.api.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
-import okio.ByteString.Companion.toByteString
 import kotlin.io.encoding.Base64
+import okio.ByteString.Companion.toByteString
 
 /**
  * Converts device keys and signatures into the wire

@@ -1,5 +1,6 @@
-package ch.hslu.blebooking.mobile.device
+package ch.hslu.blebooking.mobile.crypto
 
+import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import kotlin.test.Test
