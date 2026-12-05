@@ -49,7 +49,7 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 | Clock cannot be turned back | DS3231 + persisted last seen time + backend-signed time | §10.6 |
 | A forgotten check-out does not block the locker forever | Overdue loans end automatically at the next valid check-in | §10.4 |
 
-**Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave or from an encrypted ESP32.
+**Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave, or from a production terminal with flash encryption. In the prototype the terminal flash is not encrypted (§10.8, D-S15).
 
 **Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on the terminal hardware (in the prototype the flash is not encrypted, so someone with physical access can read the terminal identity key, §10.8, D-S15), radio jamming, walk-in access without booking (FR-03.05, separate concept).
 
@@ -541,7 +541,7 @@ The door contact alone never starts or ends a loan.
 
 ### 10.9 Provisioning over USB serial
 
-Setup mode is selected during boot by the **setup input**: a setup button held down, or in the prototype (the box has no button) a **jumper wire from D4 to GND**. Without it the terminal boots normally; the input is only read at boot. Both need physical access inside the box. Serial 115200 baud, one JSON object per line.
+Setup mode is selected during boot by the **setup input**: a setup button held down, or in the prototype (the box has no button) a **jumper wire from the setup pin to GND** (planned: D4; the pin is fixed in the terminal wiring documentation). Without it the terminal boots normally; the input is only read at boot. Both need physical access inside the box. Serial 115200 baud, one JSON object per line.
 
 | Command | Allowed when | Answer |
 |---|---|---|
@@ -795,7 +795,7 @@ Pricing rules (rounding, no-show fee, overtime) belong to the billing contract (
 
 ### 15.1 Register and provision a terminal
 
-1. Flash firmware, set the setup jumper (D4 to GND) or hold the setup button, connect USB.
+1. Flash firmware, set the setup jumper (setup pin to GND, see §10.9) or hold the setup button, connect USB.
 2. `{"cmd":"keygen"}` → copy `publicKey`.
 3. Web: Admin → Terminals → Register (resource + public key) → copy the provisioning bundle:
    ```json
@@ -917,4 +917,4 @@ Accepted in the team on 26.11.2026.
 | D-S11 | Max 3 active devices; registering a 4th revokes the oldest | accepted |
 | D-S12 | Android first, iOS with the same protocol afterwards | accepted |
 | D-S14 | Discovery follows the existing `docs/ble-advertising-and-discovery.md` (T-070): service UUID `fd698d10-c5c7-429b-9fb3-18a41dd73998` (already used by the prototypes), no terminal ID in the advertisement (privacy), neutral Local Name. The app identifies the terminal by the signed `tid` in `HELLO_ACK` and tries the next candidate on a mismatch. This replaces the advertising rules of draft 0.2–0.3 (`BLEBK-<tid>`, own UUID). The GATT idle timeout is 15 s (§10.1); the discovery contract leaves it to this contract. | accepted 02.12.2026 (aligns with the accepted T-070 document) |
-| D-S15 | Prototype terminal: setup mode by a jumper from D4 to GND (no button in the box); **no flash or NVS encryption** (board SDK does not enable it, eFuse changes are irreversible). Documented as a known limit with mitigations in §10.8; required for production. | accepted 02.12.2026 |
+| D-S15 | Prototype terminal: setup mode by a jumper from the setup pin to GND (planned D4, fixed in the wiring documentation; no button in the box); **no flash or NVS encryption** (board SDK does not enable it, eFuse changes are irreversible). Documented as a known limit with mitigations in §10.8; required for production. | accepted 02.12.2026 |
