@@ -666,7 +666,7 @@ Checks in this order:
 
 ### 12.3 Receipts
 
-**`POST /terminal-receipts`** – any authenticated user may upload any receipt (courier principle). Rate limit: 30 requests/min per user.
+**`POST /terminal-receipts`** – any authenticated user may upload any receipt (courier principle). Rate limit: 30 requests/min per user; more → `429 TOO_MANY_REQUESTS`.
 
 Request: `{ "receipts": [ <receipt as §9.6>, … ] }` (1–20)
 
@@ -706,7 +706,7 @@ Response `200`:
 
 ### 12.5 New `ErrorCode` values
 
-`DEVICE_EXISTS`, `DEVICE_REVOKED`, `BOOKING_NOT_ACTIVE`, `OUTSIDE_CHECKIN_WINDOW`, `NO_TERMINAL`, `TERMINAL_EXISTS` (all `409`).
+`DEVICE_EXISTS`, `DEVICE_REVOKED`, `BOOKING_NOT_ACTIVE`, `OUTSIDE_CHECKIN_WINDOW`, `NO_TERMINAL`, `TERMINAL_EXISTS` (all `409`), `TOO_MANY_REQUESTS` (`429`, receipt upload rate limit).
 
 ---
 
@@ -739,6 +739,8 @@ BOOKED ──CHECK_IN receipt──▶ CHECKED_IN ──CHECK_OUT / AUTO_END rec
 | AUTO_END | `CHECKED_IN` | `COMPLETED`, `actual_end = ts`, `end_reason = AUTO_END` | `AUTO_END` (always, for admin review) |
 | CHECK_OUT / AUTO_END | `BOOKED`/`NO_SHOW` (check-in receipt still missing) | stored, applied when the CHECK_IN arrives | `OUT_OF_ORDER` until then |
 | CHECK_OUT / AUTO_END | `COMPLETED` (`MISSING_CHECKOUT`) | unchanged | `LATE_CHECKOUT` |
+| CHECK_OUT / AUTO_END | `COMPLETED` (ended by an earlier receipt) | unchanged | `ALREADY_ENDED` |
+| CHECK_OUT / AUTO_END | `CANCELLED` | unchanged | `BOOKING_CANCELLED` |
 | any | `dkid` not a device of the booking owner | unchanged | `WRONG_DEVICE` |
 | any | `tq = U` | applied | `UNTRUSTED_TIME` |
 
