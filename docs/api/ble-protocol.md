@@ -1,6 +1,6 @@
 # BLE Access Protocol – Contract v1
 
-Status: **Version 0.5** – decisions D-S1…D-S12 accepted on 26.11.2026 · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · 0.5 (02.12.2026): discovery aligned with `docs/ble-advertising-and-discovery.md` in §7.1, §7.2, §10.9 (D-S13); setup jumper and no flash/NVS encryption in the prototype in §1, §5, §10.5, §10.8, §10.9, §15.1 (D-S14) · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
+Status: **Version 0.5** – decisions D-S1…D-S12 accepted on 26.11.2026 (D-S13 is reserved for the Mobile connectivity scope decision, PR #208) · 0.4 (30.11.2026): clarifications found by the reference implementation (T-109) in §3.2, §3.3, §7.3, §9.3, §9.4, §10.1, §10.6, §15.1 · 0.5 (02.12.2026): discovery aligned with `docs/ble-advertising-and-discovery.md` in §7.1, §7.2, §10.9 (D-S14); setup jumper and no flash/NVS encryption in the prototype in §1, §5, §10.5, §10.8, §10.9, §15.1 (D-S15) · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
 
 This document is the **binding interface** between **Terminal**, **Mobile App**, **Backend** and **Web** for device registration, check-in, check-out, receipts, offline synchronization and terminal administration. Every component is built in parallel against this contract and the shared test vectors (§17). If something does not fit, change the contract first, then the code.
 
@@ -51,7 +51,7 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 
 **Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave or from an encrypted ESP32.
 
-**Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on the terminal hardware (in the prototype the flash is not encrypted, so someone with physical access can read the terminal identity key, §10.8, D-S14), radio jamming, walk-in access without booking (FR-03.05, separate concept).
+**Out of scope (known limits).** Relay attacks (live forwarding between a victim's phone and the terminal, also not prevented by encryption), physical attacks on the terminal hardware (in the prototype the flash is not encrypted, so someone with physical access can read the terminal identity key, §10.8, D-S15), radio jamming, walk-in access without booking (FR-03.05, separate concept).
 
 **No BLE pairing/bonding.** All security is at the application layer, identical on Android and iOS.
 
@@ -533,7 +533,7 @@ The door contact alone never starts or ends a loan.
 
 ### 10.8 Hardening
 
-- **No flash encryption and no NVS encryption in the prototype** (D-S14). The SDK of the board package does not enable them, and enabling them changes eFuses irreversibly.
+- **No flash encryption and no NVS encryption in the prototype** (D-S15). The SDK of the board package does not enable them, and enabling them changes eFuses irreversibly.
   - **Known limit:** someone who opens the box and connects a USB cable can read the flash, including the terminal identity key. With it they could impersonate this terminal: sign handshakes and forge receipts for its resource.
   - **Mitigations in the prototype:** the terminal sits inside the locked box; the backend rejects receipts that do not fit the booking (§13.2 conflicts) and audits rejected signatures; an admin sets a suspected terminal to `REMOVED` (§15.2), after which all its receipts are rejected, and provisions a new key.
   - **Production:** enable flash encryption and NVS encryption in release mode together with secure boot, on a board configuration that supports it.
@@ -916,5 +916,5 @@ Accepted in the team on 26.11.2026.
 | D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). | out of scope |
 | D-S11 | Max 3 active devices; registering a 4th revokes the oldest | accepted |
 | D-S12 | Android first, iOS with the same protocol afterwards | accepted |
-| D-S13 | Discovery follows the existing `docs/ble-advertising-and-discovery.md` (T-070): service UUID `fd698d10-c5c7-429b-9fb3-18a41dd73998` (already used by the prototypes), no terminal ID in the advertisement (privacy), neutral Local Name. The app identifies the terminal by the signed `tid` in `HELLO_ACK` and tries the next candidate on a mismatch. This replaces the advertising rules of draft 0.2–0.3 (`BLEBK-<tid>`, own UUID). The GATT idle timeout is 15 s (§10.1); the discovery contract leaves it to this contract. | accepted 02.12.2026 (aligns with the accepted T-070 document) |
-| D-S14 | Prototype terminal: setup mode by a jumper from D4 to GND (no button in the box); **no flash or NVS encryption** (board SDK does not enable it, eFuse changes are irreversible). Documented as a known limit with mitigations in §10.8; required for production. | accepted 02.12.2026 |
+| D-S14 | Discovery follows the existing `docs/ble-advertising-and-discovery.md` (T-070): service UUID `fd698d10-c5c7-429b-9fb3-18a41dd73998` (already used by the prototypes), no terminal ID in the advertisement (privacy), neutral Local Name. The app identifies the terminal by the signed `tid` in `HELLO_ACK` and tries the next candidate on a mismatch. This replaces the advertising rules of draft 0.2–0.3 (`BLEBK-<tid>`, own UUID). The GATT idle timeout is 15 s (§10.1); the discovery contract leaves it to this contract. | accepted 02.12.2026 (aligns with the accepted T-070 document) |
+| D-S15 | Prototype terminal: setup mode by a jumper from D4 to GND (no button in the box); **no flash or NVS encryption** (board SDK does not enable it, eFuse changes are irreversible). Documented as a known limit with mitigations in §10.8; required for production. | accepted 02.12.2026 |
