@@ -154,7 +154,7 @@ export function BookingsPage() {
                                                             <Link to={`/resources/${b.resource.id}`} className="font-semibold underline-offset-4 hover:underline">
                                                                 {b.resource.name}
                                                             </Link>
-                                                            <p className="text-xs text-muted-foreground">#{b.id}</p>
+                                                            <Link to={`/bookings/${b.id}`} aria-label={`Details of booking #${b.id}`} className="text-xs text-muted-foreground underline-offset-4 hover:underline">#{b.id}</Link>
                                                         </div>
                                                         <BookingStatusBadge status={b.status} />
                                                     </div>
@@ -193,7 +193,9 @@ export function BookingsPage() {
                                         <TableBody>
                                             {state.data.map((b) => (
                                                 <TableRow key={b.id} className="h-16">
-                                                    <TableCell className="px-4 text-muted-foreground tabular-nums">#{b.id}</TableCell>
+                                                    <TableCell className="px-4 text-muted-foreground tabular-nums">
+                                                        <Link to={`/bookings/${b.id}`} aria-label={`Details of booking #${b.id}`} className="underline-offset-4 hover:underline">#{b.id}</Link>
+                                                    </TableCell>
                                                     <TableCell>
                                                         <Link to={`/resources/${b.resource.id}`} className="font-medium underline-offset-4 hover:underline">
                                                             {b.resource.name}

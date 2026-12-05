@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus } from '../services/types'
+import type { Booking, BookingEndReason, BookingStatus } from '../services/types'
 import { priceFor } from '../utils/price'
 import { addDays, todayIn } from '../utils/week'
 import { resourceDetails } from './fixtures'
@@ -19,6 +19,10 @@ interface StoredBooking {
   createdMs: number
   /** Server refuses cancellation although the client was told it is cancellable. */
   locked: boolean
+  /** From terminal receipts (ble-protocol.md §13.2). */
+  actualStartMs: number | null
+  actualEndMs: number | null
+  endReason: BookingEndReason | null
 }
 
 let bookings: StoredBooking[] = []
@@ -46,7 +50,7 @@ export function createStored(
   const booking: StoredBooking = {
     id: nextId++, resourceId, startMs, endMs,
     status: options.status ?? 'BOOKED', owner: options.owner ?? 'me',
-    createdMs: Date.now(), locked: false,
+    createdMs: Date.now(), locked: false, actualStartMs: null, actualEndMs: null, endReason: null,
   }
   bookings.push(booking)
   return booking
@@ -78,6 +82,9 @@ export function toDto(b: StoredBooking): Booking {
     // D12. `locked` is deliberately not part of this, see lockBooking().
     cancellable: b.status === 'BOOKED' && b.startMs > Date.now(),
     createdAt: toZoneIso(b.createdMs, resource.timeZone),
+    actualStart: b.actualStartMs === null ? null : toZoneIso(b.actualStartMs, resource.timeZone),
+    actualEnd: b.actualEndMs === null ? null : toZoneIso(b.actualEndMs, resource.timeZone),
+    endReason: b.endReason,
   }
 }
 
@@ -96,11 +103,19 @@ interface SeedOptions {
   start: string
   end: string
   status?: BookingStatus
+  /** ISO-8601, as set by a terminal receipt. */
+  actualStart?: string
+  actualEnd?: string
+  endReason?: BookingEndReason
 }
 
 /** Adds a booking of the mock user. Returns its id. */
-export function seedBooking({ resourceId, start, end, status }: SeedOptions): number {
-  return createStored(resourceId, Date.parse(start), Date.parse(end), { status }).id
+export function seedBooking({ resourceId, start, end, status, actualStart, actualEnd, endReason }: SeedOptions): number {
+  const stored = createStored(resourceId, Date.parse(start), Date.parse(end), { status })
+  stored.actualStartMs = actualStart ? Date.parse(actualStart) : null
+  stored.actualEndMs = actualEnd ? Date.parse(actualEnd) : null
+  stored.endReason = endReason ?? null
+  return stored.id
 }
 
 /** Adds a booking of someone else. Seed it after a page loaded to provoke 409 BOOKING_OVERLAP. */
@@ -131,6 +146,9 @@ export function seedDemoBookings(now = new Date()): void {
   const next = weekday(addDays(today, 1), 1)
   const last = weekday(addDays(today, -2), -1)
   seedBooking({ resourceId: 2, start: iso(next, '10:00'), end: iso(next, '11:30') })
-  seedBooking({ resourceId: 1, start: iso(last, '09:00'), end: iso(last, '10:00'), status: 'COMPLETED' })
+  seedBooking({
+    resourceId: 1, start: iso(last, '09:00'), end: iso(last, '10:00'), status: 'COMPLETED',
+    actualStart: iso(last, '09:03'), actualEnd: iso(last, '09:52'), endReason: 'CHECK_OUT',
+  })
   addForeignBooking(2, iso(next, '14:00'), iso(next, '16:00'))
 }

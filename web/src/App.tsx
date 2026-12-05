@@ -7,6 +7,11 @@ import { LoginPage } from './pages/LoginPage';
 import { ResourceCatalogPage } from './pages/ResourceCatalogPage';
 import { ResourceDetailsPage } from './pages/ResourceDetailsPage';
 import { BookingsPage } from './pages/BookingsPage';
+import { BookingDetailPage } from './pages/BookingDetailPage';
+import { DevicesPage } from './pages/DevicesPage';
+import { TerminalsPage } from './pages/TerminalsPage';
+import { ReceiptConflictsPage } from './pages/ReceiptConflictsPage';
+import { AdminRoute } from './components/AdminRoute';
 
 export const AppRoutes: React.FC = () => (
     <Routes>
@@ -17,6 +22,12 @@ export const AppRoutes: React.FC = () => (
                 <Route path="/resources" element={<ResourceCatalogPage />} />
                 <Route path="/resources/:id" element={<ResourceDetailsPage />} />
                 <Route path="/bookings" element={<BookingsPage />} />
+                <Route path="/bookings/:id" element={<BookingDetailPage />} />
+                <Route path="/account/devices" element={<DevicesPage />} />
+                <Route element={<AdminRoute />}>
+                    <Route path="/admin/terminals" element={<TerminalsPage />} />
+                    <Route path="/admin/receipt-conflicts" element={<ReceiptConflictsPage />} />
+                </Route>
                 <Route path="/dashboard" element={<Navigate to="/resources" replace />} />
             </Route>
         </Route>

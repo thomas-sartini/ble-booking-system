@@ -11,7 +11,13 @@ interface Crumb { label: string; to?: string }
 
 function breadcrumbFor(pathname: string): Crumb[] {
     const root = { label: 'My workspace' };
+    if (/^\/bookings\/[^/]+/.test(pathname)) {
+        return [root, { label: 'My bookings', to: '/bookings' }, { label: 'Booking details' }];
+    }
     if (pathname.startsWith('/bookings')) return [root, { label: 'My bookings' }];
+    if (pathname.startsWith('/account/devices')) return [{ label: 'Account' }, { label: 'My devices' }];
+    if (pathname.startsWith('/admin/terminals')) return [{ label: 'Admin' }, { label: 'Terminals' }];
+    if (pathname.startsWith('/admin/receipt-conflicts')) return [{ label: 'Admin' }, { label: 'Receipt conflicts' }];
     if (/^\/resources\/[^/]+/.test(pathname)) {
         return [root, { label: 'Resource catalog', to: '/resources' }, { label: 'Resource details' }];
     }

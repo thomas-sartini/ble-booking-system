@@ -12,6 +12,8 @@ interface Props {
     confirmLabel: string;
     dismissLabel?: string;
     busy?: boolean;
+    /** Red confirm button, for actions that cannot be undone. */
+    destructive?: boolean;
     error?: string | null;
     onConfirm: () => void;
     onDismiss: () => void;
@@ -22,7 +24,8 @@ interface Props {
  * focus returns to the trigger on close.
  */
 export function ConfirmDialog({
-    title, description, children, confirmLabel, dismissLabel = 'Cancel', busy = false, error, onConfirm, onDismiss,
+    title, description, children, confirmLabel, dismissLabel = 'Cancel', busy = false, destructive = false, error, onConfirm,
+    onDismiss,
 }: Props) {
     // Opened by state, not by a DialogTrigger: remember the opener so focus can return to it.
     const opener = useRef<Element | null>(document.activeElement);
@@ -49,7 +52,7 @@ export function ConfirmDialog({
                 )}
                 <DialogFooter>
                     <Button variant="outline" onClick={onDismiss} disabled={busy}>{dismissLabel}</Button>
-                    <Button onClick={onConfirm} disabled={busy}>{busy ? 'Please wait…' : confirmLabel}</Button>
+                    <Button variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={busy}>{busy ? 'Please wait…' : confirmLabel}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

@@ -7,6 +7,10 @@ import {
   blockingBookings, cancelStored, createStored, findOverlap, getMine, listMine, toDto,
 } from './bookingStore'
 import { toZoneIso, zoneOffset } from './time'
+import {
+  isPublicKeyShape, listDevices, listOpenConflicts, listTerminals, registerTerminal, resolveConflict, revokeDevice,
+  setTerminalStatus,
+} from './bleStore'
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 const SLOT_MINUTES = 30
@@ -20,6 +24,8 @@ export function problem(status: number, code: string, detail: string, instance: 
 }
 
 const unauthorized = (instance: string) => problem(401, 'UNAUTHORIZED', 'Authentication required.', instance)
+
+const TERMINAL_STATUSES = ['ACTIVE', 'INACTIVE', 'REMOVED']
 
 const DAY_NAMES: DayName[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
@@ -211,5 +217,75 @@ export const handlers = [
       return problem(409, 'INVALID_STATUS', 'The booking can no longer be cancelled.', instance)
     }
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---- ble-protocol.md §12.1 devices ----------------------------------------------------------
+
+  http.get(`${BASE}/devices`, ({ request }) => {
+    if (!request.headers.get('Authorization')) return unauthorized('/devices')
+    return HttpResponse.json(listDevices())
+  }),
+
+  http.delete(`${BASE}/devices/:id`, ({ request, params }) => {
+    const instance = `/devices/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    if (revokeDevice(Number(params.id)) === 'not-found') return problem(404, 'NOT_FOUND', 'Device not found.', instance)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---- §12.4 terminals and receipt conflicts (ADMIN; the mock does not check the role) ---------
+
+  http.get(`${BASE}/admin/terminals`, ({ request }) => {
+    if (!request.headers.get('Authorization')) return unauthorized('/admin/terminals')
+    return HttpResponse.json(listTerminals())
+  }),
+
+  http.post(`${BASE}/admin/terminals`, async ({ request }) => {
+    const instance = '/admin/terminals'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { resourceId?: unknown; publicKey?: unknown } | null
+    if (typeof body?.resourceId !== 'number') return problem(400, 'VALIDATION_ERROR', 'resourceId is required.', instance)
+    if (typeof body.publicKey !== 'string' || !isPublicKeyShape(body.publicKey)) {
+      return problem(400, 'VALIDATION_ERROR', 'publicKey must be a P-256 public key (b64u, 87 chars).', instance)
+    }
+    const result = registerTerminal(body.resourceId, body.publicKey)
+    if (!result.ok && result.code === 'NOT_FOUND') return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    if (!result.ok) {
+      return problem(409, 'TERMINAL_EXISTS', 'The resource already has an ACTIVE or INACTIVE terminal.', instance)
+    }
+    return HttpResponse.json(result.bundle, { status: 201 })
+  }),
+
+  http.patch(`${BASE}/admin/terminals/:id`, async ({ request, params }) => {
+    const instance = `/admin/terminals/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { status?: unknown } | null
+    if (typeof body?.status !== 'string' || !TERMINAL_STATUSES.includes(body.status)) {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE, INACTIVE or REMOVED.', instance)
+    }
+    const result = setTerminalStatus(Number(params.id), body.status as 'ACTIVE' | 'INACTIVE' | 'REMOVED')
+    if (!result.ok && result.code === 'NOT_FOUND') return problem(404, 'NOT_FOUND', 'Terminal not found.', instance)
+    if (!result.ok) return problem(400, 'VALIDATION_ERROR', 'A removed terminal cannot change its status.', instance)
+    return HttpResponse.json(result.terminal)
+  }),
+
+  http.get(`${BASE}/admin/receipt-conflicts`, ({ request }) => {
+    const instance = '/admin/receipt-conflicts'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const status = new URL(request.url).searchParams.get('status')
+    if (status !== 'OPEN') return problem(400, 'VALIDATION_ERROR', 'status must be OPEN.', instance)
+    return HttpResponse.json(listOpenConflicts())
+  }),
+
+  http.post(`${BASE}/admin/receipt-conflicts/:id/resolve`, async ({ request, params }) => {
+    const instance = `/admin/receipt-conflicts/${params.id}/resolve`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { note?: unknown } | null
+    const note = typeof body?.note === 'string' ? body.note.trim() : ''
+    if (!note) return problem(400, 'VALIDATION_ERROR', 'note is required.', instance)
+    if (note.length > 500) return problem(400, 'VALIDATION_ERROR', 'note must be at most 500 characters.', instance)
+    const resolved = resolveConflict(String(params.id), note)
+    if (!resolved) return problem(404, 'NOT_FOUND', 'Receipt conflict not found.', instance)
+    return HttpResponse.json(resolved)
   }),
 ]

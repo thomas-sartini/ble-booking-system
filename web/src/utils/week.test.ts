@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, mondayOf, todayIn } from './week'
+import { addDays, formatInstant, mondayOf, todayIn } from './week'
 
 describe('week helpers', () => {
   it('finds the Monday of a week for every weekday', () => {
@@ -19,5 +19,11 @@ describe('week helpers', () => {
     const instant = new Date('2026-11-16T23:30:00Z')
     expect(todayIn('Europe/Zurich', instant)).toBe('2026-11-17')
     expect(todayIn('America/New_York', instant)).toBe('2026-11-16')
+  })
+
+  it('formats UTC instants in Zurich time, DST aware', () => {
+    expect(formatInstant('2026-11-26T13:00:00Z')).toBe('Thu, 26 Nov 2026, 14:00')
+    expect(formatInstant('2026-07-01T13:00:00Z')).toBe('Wed, 1 Jul 2026, 15:00')
+    expect(formatInstant('not a date')).toBe('not a date')
   })
 })

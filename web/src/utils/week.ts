@@ -51,3 +51,17 @@ export function longDateLabel(date: string): string {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(parse(date))
 }
+
+/**
+ * An instant (e.g. "2026-11-26T13:00:00Z" or with offset) as date and time in the given zone:
+ * "Thu, 26 Nov 2026, 14:00". Used for device, terminal and receipt times, which the API sends in UTC.
+ */
+export function formatInstant(iso: string, timeZone = 'Europe/Zurich'): string {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return iso
+  const date = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone,
+  }).format(d)
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(d)
+  return `${date}, ${time}`
+}
