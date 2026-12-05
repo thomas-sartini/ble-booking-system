@@ -1,4 +1,4 @@
-// ble-advertising.ino
+// ble_advertising.ino
 //
 // Terminal firmware for the Arduino Nano ESP32: BLE advertising only.
 //

@@ -1,5 +1,7 @@
 # Terminal firmware tests (Arduino Nano ESP32)
 
+The BLE advertising firmware is in [`ble_advertising/`](ble_advertising/README.md), with its own build and test steps. The rest of this README covers the test sketches.
+
 Bring-up sketches for the «Lending Station 01» prototype. T1 to T5 each test one part of the hardware. T6 runs the complete loan flow from the Serial Monitor, without Bluetooth.
 
 | Folder | What it tests |

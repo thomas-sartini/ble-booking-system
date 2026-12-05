@@ -3,7 +3,7 @@
 Firmware for the Arduino Nano ESP32 terminal that makes it discoverable by the mobile app.
 The terminal advertises the shared BLE Booking Service UUID and sends a display label in
 the Scan Response, as defined in the
-[BLE Advertising and Discovery](../../docs/ble-advertising-and-discovery.md) contract
+[BLE Advertising and Discovery](../../../docs/ble-advertising-and-discovery.md) contract
 (sections 5 and 6).
 
 The firmware does **not** contain a GATT service, access control, door control, LED or buzzer
@@ -13,7 +13,7 @@ feedback, or backend communication. A phone can connect, but it finds no project
 
 | File | Content |
 |---|---|
-| `ble-advertising.ino` | `setup()` and `loop()`: starts the serial console and the advertising module |
+| `ble_advertising.ino` | `setup()` and `loop()`: starts the serial console and the advertising module |
 | `ble_config.h` | All discovery constants: Service UUID, Local Name, advertising interval, TX power, retry delay |
 | `ble_advertising.h` | Interface and states of the advertising module |
 | `ble_advertising.cpp` | Builds the advertising bytes, starts advertising, retries and restarts it |
@@ -30,9 +30,8 @@ The Service UUID must stay identical to the contract and to the mobile apps.
 | FQBN | `arduino:esp32:nano_nora` |
 | BLE library | `BLE` (Bluedroid) included in the board package; no extra library needed |
 
-The firmware stack and BLE library for the terminal have not been formally selected yet.
-This firmware uses the BLE library included in the board package and will be adapted if the
-team selects a different stack.
+This is the stack selected for the terminal, see
+[Selected stack](../../../docs/report/chapters/03-ideas-and-concepts.md#selected-stack).
 
 ## Build and flash
 
@@ -40,7 +39,7 @@ team selects a different stack.
 
 1. Install the board package **Arduino ESP32 Boards** (`arduino:esp32`) version `2.0.18-arduino.5`
    in the Boards Manager.
-2. Open `terminal/ble-advertising/ble-advertising.ino`. The other files open as tabs.
+2. Open `terminal/firmware/ble_advertising/ble_advertising.ino`. The other files open as tabs.
 3. Select **Tools > Board > Arduino ESP32 Boards > Arduino Nano ESP32** and the board's port.
 4. Click **Upload**.
 5. Open **Tools > Serial Monitor** at **115200 baud**.
@@ -51,9 +50,9 @@ Run from the repository root:
 
 ```sh
 arduino-cli core install arduino:esp32@2.0.18-arduino.5
-arduino-cli compile --fqbn arduino:esp32:nano_nora terminal/ble-advertising
+arduino-cli compile --fqbn arduino:esp32:nano_nora terminal/firmware/ble_advertising
 arduino-cli board list
-arduino-cli upload -p <PORT> --fqbn arduino:esp32:nano_nora terminal/ble-advertising
+arduino-cli upload -p <PORT> --fqbn arduino:esp32:nano_nora terminal/firmware/ble_advertising
 arduino-cli monitor -p <PORT> --config baudrate=115200
 ```
 
@@ -143,6 +142,5 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
   (contract section 6) are added together with the GATT service.
 - **LED and buzzer feedback:** errors are only reported on the serial console. Feedback through
   the LED and buzzer follows once the hardware interfaces are validated.
-- **Firmware stack:** see [Toolchain](#toolchain).
 - **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
   the terminal needs a reset; it does not retry by itself.
