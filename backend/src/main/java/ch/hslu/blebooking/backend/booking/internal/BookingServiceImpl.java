@@ -278,11 +278,13 @@ class BookingServiceImpl implements BookingService {
 	private BookingDto toDto(Booking b, BookingResource resource, Instant now) {
 		return new BookingDto(b.getId(), resource, local(b.getStartTime()), local(b.getEndTime()), b.getStatus(),
 				b.getLockedPrice().setScale(2, RoundingMode.HALF_UP).toPlainString(), CURRENCY,
-				isCancellable(b, now), local(b.getCreatedAt()));
+				isCancellable(b, now), local(b.getCreatedAt()), local(b.getActualStart()), local(b.getActualEnd()),
+				b.getEndReason());
 	}
 
+	/** In the booking zone; {@code null} stays {@code null}. */
 	private OffsetDateTime local(Instant instant) {
-		return instant.atZone(rules.zone()).toOffsetDateTime();
+		return instant == null ? null : instant.atZone(rules.zone()).toOffsetDateTime();
 	}
 
 	private static ApiException validation(String detail) {

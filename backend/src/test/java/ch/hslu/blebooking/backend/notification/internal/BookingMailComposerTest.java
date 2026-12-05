@@ -51,7 +51,7 @@ class BookingMailComposerTest {
 	private static BookingDto booking(String start, String end, String position, String price) {
 		return new BookingDto(42, new BookingResource(3, "Project Room", ResourceType.FIXED, position),
 				OffsetDateTime.parse(start), OffsetDateTime.parse(end), BookingStatus.BOOKED, price, "CHF", true,
-				OffsetDateTime.parse("2026-11-16T10:00:00Z"));
+				OffsetDateTime.parse("2026-11-16T10:00:00Z"), null, null, null);
 	}
 
 }
