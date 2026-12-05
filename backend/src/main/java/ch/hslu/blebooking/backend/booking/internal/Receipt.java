@@ -1,6 +1,7 @@
 package ch.hslu.blebooking.backend.booking.internal;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -16,6 +17,7 @@ import org.hibernate.type.SqlTypes;
 
 import ch.hslu.blebooking.backend.booking.ReceiptConflictReason;
 import ch.hslu.blebooking.backend.booking.ReceiptType;
+import ch.hslu.blebooking.backend.booking.TerminalReceipt;
 import ch.hslu.blebooking.backend.booking.TimeQuality;
 
 /**
@@ -96,6 +98,28 @@ public class Receipt {
 		this.signature = signature;
 		this.raw = raw;
 		this.receivedAt = receivedAt;
+	}
+
+	/** A new receipt from a checked upload, received now. */
+	static Receipt of(TerminalReceipt receipt, Instant receivedAt) {
+		return new Receipt(receipt.bookingId(), receipt.terminalId(), receipt.eventNumber(), receipt.type(),
+				receipt.operationId(), receipt.ticketJti(), receipt.deviceKeyId(), receipt.receiptTime(),
+				receipt.timeQuality(), receipt.signature(), receipt.raw(), receivedAt);
+	}
+
+	/**
+	 * Whether the upload carries the same signed content as this stored event (§13.1 step 3). Terminal and event number
+	 * are equal by lookup and {@code rid} is the terminal's resource. The signature is not compared: both were verified
+	 * with the terminal key, and the same content may come with another valid encoding (high-S, §3.3).
+	 */
+	boolean hasSameContentAs(TerminalReceipt other) {
+		return Objects.equals(bookingId, other.bookingId())
+				&& type == other.type()
+				&& Objects.equals(operationId, other.operationId())
+				&& Objects.equals(ticketJti, other.ticketJti())
+				&& Objects.equals(deviceKeyId, other.deviceKeyId())
+				&& Objects.equals(receiptTime, other.receiptTime())
+				&& timeQuality == other.timeQuality();
 	}
 
 	public UUID getId() {

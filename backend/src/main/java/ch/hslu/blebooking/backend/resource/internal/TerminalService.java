@@ -21,6 +21,7 @@ import ch.hslu.blebooking.backend.common.error.ErrorCode;
 import ch.hslu.blebooking.backend.resource.ActiveTerminal;
 import ch.hslu.blebooking.backend.resource.ProvisioningBundle;
 import ch.hslu.blebooking.backend.resource.RegisterTerminalRequest;
+import ch.hslu.blebooking.backend.resource.RegisteredTerminal;
 import ch.hslu.blebooking.backend.resource.TerminalAdministration;
 import ch.hslu.blebooking.backend.resource.TerminalDirectory;
 import ch.hslu.blebooking.backend.resource.TerminalDto;
@@ -107,6 +108,13 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 	public Optional<ActiveTerminal> findActiveByResource(long resourceId) {
 		return terminals.findFirstByResourceIdAndStatus(resourceId, TerminalStatus.ACTIVE)
 			.map(t -> new ActiveTerminal(t.getId(), t.getResourceId(), t.getPublicKey()));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<RegisteredTerminal> findById(long terminalId) {
+		return terminals.findById(terminalId)
+			.map(t -> new RegisteredTerminal(t.getId(), t.getResourceId(), t.getPublicKey(), t.getStatus()));
 	}
 
 	private ProvisioningBundle bundle(Terminal terminal, Instant now) {
