@@ -7,9 +7,10 @@ import org.springframework.stereotype.Service;
 
 import ch.hslu.blebooking.backend.booking.ReceiptLedger;
 import ch.hslu.blebooking.backend.booking.TerminalReceipt;
+import ch.hslu.blebooking.backend.booking.ReceiptLedger.Recorded;
 
 /**
- * Stores receipts (docs/api/ble-protocol.md §13.1 steps 3–5). Applying them to the bookings (§13.2) follows in #180.
+ * Stores receipts and applies them to their bookings (docs/api/ble-protocol.md §13.1 steps 3–5, §13.2).
  * <p>
  * Not transactional itself: each attempt runs in its own transaction in {@link ReceiptStore}. When two couriers
  * upload the same event at once, both see no stored event and both insert; the unique constraint rolls one back, and
@@ -27,7 +28,7 @@ class ReceiptLedgerService implements ReceiptLedger {
 	}
 
 	@Override
-	public Outcome record(TerminalReceipt receipt) {
+	public Recorded record(TerminalReceipt receipt) {
 		try {
 			return store.store(receipt);
 		}

@@ -19,6 +19,7 @@ import ch.hslu.blebooking.backend.audit.AuditEntry;
 import ch.hslu.blebooking.backend.audit.AuditOutcome;
 import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.ReceiptLedger;
+import ch.hslu.blebooking.backend.booking.ReceiptLedger.Recorded;
 import ch.hslu.blebooking.backend.common.crypto.CryptoFormatException;
 import ch.hslu.blebooking.backend.common.crypto.EcdsaSignatures;
 import ch.hslu.blebooking.backend.common.crypto.P256;
@@ -133,11 +134,17 @@ class ReceiptUploadService implements ReceiptUpload {
 					"rid " + parsed.rid() + " is not the terminal's resource");
 		}
 
-		// 3.-4. store unless (tid, en) exists
-		return switch (ledger.record(parsed.toTerminalReceipt())) {
+		// 3. store unless (tid, en) exists, then apply to the booking
+		// 4. a booking conflict never rejects the receipt (§13.2): ACCEPTED, audited as WARNING (§13.5)
+		Recorded recorded = ledger.record(parsed.toTerminalReceipt());
+		return switch (recorded.outcome()) {
 			case STORED -> {
 				audit.record(new AuditEntry(userId, "RECEIPT_ACCEPTED", "TERMINAL", tid, AuditOutcome.SUCCESS,
 						details(tid, en, "act", parsed.act().name(), "bookingId", parsed.bid())));
+				if (recorded.conflictReason() != null) {
+					audit.record(new AuditEntry(userId, "RECEIPT_CONFLICT", "TERMINAL", tid, AuditOutcome.WARNING,
+							details(tid, en, "reason", recorded.conflictReason().name(), null, null)));
+				}
 				yield new Result(tid, en, ReceiptStatus.ACCEPTED, null);
 			}
 			case DUPLICATE -> new Result(tid, en, ReceiptStatus.DUPLICATE, null);

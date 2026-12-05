@@ -18,6 +18,8 @@ public interface DeviceRepository extends JpaRepository<Device, Long> {
 
 	Optional<Device> findByIdAndUserId(long id, long userId);
 
+	boolean existsByKeyIdAndUserId(String keyId, long userId);
+
 	/** The user's devices, newest first (GET /devices). */
 	List<Device> findByUserIdOrderByCreatedAtDescIdDesc(long userId);
 

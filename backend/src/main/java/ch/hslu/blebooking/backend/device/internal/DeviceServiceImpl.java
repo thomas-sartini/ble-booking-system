@@ -106,6 +106,12 @@ class DeviceServiceImpl implements DeviceService, DeviceDirectory {
 			.map(d -> new ActiveDevice(d.getId(), d.getPublicKey(), d.getKeyId()));
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public boolean isKeyOfUser(String keyId, long userId) {
+		return devices.existsByKeyIdAndUserId(keyId, userId);
+	}
+
 	private static RegisteredDevice alreadyRegistered(Device device, long userId) {
 		if (device.getUserId() != userId) {
 			throw new ApiException(ErrorCode.DEVICE_EXISTS, "This device key is registered by another user.");

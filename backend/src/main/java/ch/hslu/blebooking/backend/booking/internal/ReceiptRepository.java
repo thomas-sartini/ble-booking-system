@@ -7,6 +7,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import ch.hslu.blebooking.backend.booking.ReceiptConflictReason;
+
 public interface ReceiptRepository extends JpaRepository<Receipt, UUID> {
 
 	/** The stored event of a terminal, to tell a duplicate from a conflict (docs/api/ble-protocol.md §13.1 step 3). */
@@ -14,6 +16,9 @@ public interface ReceiptRepository extends JpaRepository<Receipt, UUID> {
 
 	/** All receipts of a booking in terminal order, to apply an out-of-order end receipt (§13.2). */
 	List<Receipt> findByBookingIdOrderByEventNumber(Long bookingId);
+
+	/** Receipts of a booking with this conflict reason in terminal order, e.g. the OUT_OF_ORDER ones (§13.2). */
+	List<Receipt> findByBookingIdAndConflictReasonOrderByEventNumber(Long bookingId, ReceiptConflictReason reason);
 
 	/**
 	 * Highest event number of the terminal with all lower numbers stored, {@code 0} = none (§13.1 step 5). Event

@@ -67,6 +67,19 @@ public class Booking {
 		this.createdAt = Instant.now();
 	}
 
+	/** BOOKED / NO_SHOW → CHECKED_IN with the terminal time of the CHECK_IN receipt (§13.2). */
+	void checkIn(Instant actualStart) {
+		this.status = BookingStatus.CHECKED_IN;
+		this.actualStart = actualStart;
+	}
+
+	/** CHECKED_IN → COMPLETED (§13.2, §13.3). */
+	void complete(Instant actualEnd, BookingEndReason endReason) {
+		this.status = BookingStatus.COMPLETED;
+		this.actualEnd = actualEnd;
+		this.endReason = endReason;
+	}
+
 	/** D12: the caller checks that cancelling is allowed. */
 	void cancel() {
 		this.status = BookingStatus.CANCELLED;

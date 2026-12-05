@@ -107,7 +107,9 @@ class ReceiptUploadIT {
 		otherCourier = data.user("other", "STUDENT");
 		long owner = data.user("owner", "STUDENT");
 		locker = data.resource("Locker 1", null, "MOBILE", "1.00", "ACTIVE", "Building A");
-		booking = data.booking(owner, locker, START, END, "CHECKED_IN");
+		booking = data.booking(owner, locker, START, END, "BOOKED");
+		// the receipts carry this dkid, so they are the owner's (no WRONG_DEVICE, §13.2)
+		data.device(owner, BleTestKeys.randomPublicKeyB64u(), TestTerminal.DKID, false);
 		terminal = TestTerminal.register(data, locker, "ACTIVE");
 	}
 
@@ -155,6 +157,38 @@ class ReceiptUploadIT {
 		assertThat(entry.get("actor_user_id")).isEqualTo(courier);
 		assertThat(JSON.readTree((String) entry.get("details")).propertyNames())
 			.containsExactlyInAnyOrder("tid", "en", "act", "bookingId");
+	}
+
+	@Test
+	void bookingConflictsAreAcceptedAndAuditedAsWarning() throws Exception {
+		jdbc.update("UPDATE booking SET status = 'CANCELLED' WHERE id = ?", booking);
+
+		String body = upload(courier, terminal.checkIn(1, booking))
+			.andExpect(jsonPath("$.results[0].status").value("ACCEPTED"))
+			.andExpect(jsonPath("$.results[0].reason").doesNotExist())
+			.andReturn().getResponse().getContentAsString();
+
+		assertThat(updates(body)).containsExactly(Map.of("tid", terminal.id, "ack", 1L));
+		assertThat(jdbc.queryForObject("SELECT conflict_reason FROM receipt", String.class))
+			.isEqualTo("BOOKING_CANCELLED");
+		assertThat(data.bookingStatus(booking)).isEqualTo("CANCELLED");
+		assertThat(audit("RECEIPT_ACCEPTED")).hasSize(1);
+		List<Map<String, Object>> conflicts = audit("RECEIPT_CONFLICT");
+		assertThat(conflicts).hasSize(1);
+		assertThat(conflicts.getFirst().get("outcome")).isEqualTo("WARNING");
+		assertThat(JSON.readTree((String) conflicts.getFirst().get("details")).get("reason").stringValue())
+			.isEqualTo("BOOKING_CANCELLED");
+		assertThat(audit("RECEIPT_REJECTED")).isEmpty();
+	}
+
+	@Test
+	void receiptsAreAppliedToTheBooking() throws Exception {
+		upload(courier, terminal.checkOut(2, booking), terminal.checkIn(1, booking));
+
+		Map<String, Object> row = jdbc.queryForMap("SELECT status, end_reason FROM booking WHERE id = ?", booking);
+		assertThat(row).containsEntry("status", "COMPLETED").containsEntry("end_reason", "CHECK_OUT");
+		assertThat(jdbc.queryForList("SELECT conflict_reason FROM receipt", String.class)).containsOnlyNulls();
+		assertThat(audit("RECEIPT_CONFLICT")).hasSize(1); // OUT_OF_ORDER at the time of the upload
 	}
 
 	@Test

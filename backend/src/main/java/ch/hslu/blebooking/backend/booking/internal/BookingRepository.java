@@ -28,4 +28,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	@Query("select b from Booking b where b.id = :id and b.userId = :userId")
 	Optional<Booking> findForUpdate(Long id, Long userId);
 
+	/** Locks the booking row until the transaction ends, whoever owns it (receipts, §13.1 step 4). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Booking b where b.id = :id")
+	Optional<Booking> lockById(Long id);
+
 }
