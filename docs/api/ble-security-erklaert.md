@@ -32,7 +32,7 @@ Jedes Key Pair besteht aus zwei Teilen:
 | Key Pair | Wer hat den Private Key? | Wo liegt er? | Was wird damit signiert? |
 |---|---|---|---|
 | **Backend Ticket Key** (blau) | nur das Backend | Railway Secret | Tickets und Terminal Updates |
-| **Terminal Key** (orange) | nur Terminal 7 | verschlüsselter Speicher (NVS) des ESP32, vom Terminal selbst erzeugt | Handshake und Receipts |
+| **Terminal Key** (orange) | nur Terminal 7 | Speicher (NVS) des ESP32, vom Terminal selbst erzeugt; im Prototyp nicht verschlüsselt (siehe Abschnitt 10) | Handshake und Receipts |
 | **Device Key** (grün) | nur Lenas Handy | Android Keystore / iOS Secure Enclave, kann das Gerät **nie verlassen** | Proof (Antwort auf die Challenge) |
 
 So sind die Public Keys verteilt:
@@ -206,6 +206,8 @@ Der Check-out funktioniert also **komplett offline**.
 ## 10. Was wir bewusst nicht verhindern
 
 **Relay-Angriff:** Max und ein Komplize leiten die BLE-Signale live weiter, zum Beispiel von Lenas Handy in der Bibliothek zum Terminal im Keller. Max muss dafür nichts lesen oder ändern, nur weiterreichen. Das verhindert auch Verschlüsselung nicht. 2022 wurde damit sogar der Tesla Model 3 geöffnet, obwohl seine Verbindung verschlüsselt war. Für unser Projekt liegt das ausserhalb des Umfangs. Wir dokumentieren es als bekannte Grenze.
+
+**Auslesen des Terminals im Prototyp:** Wer die Box öffnet und ein USB-Kabel anschliesst, kann den Speicher des ESP32 auslesen, also auch den Private Key des Terminals. Damit könnte er dieses Terminal nachahmen und Receipts fälschen. In einem Produkt schaltet man dagegen Flash-Verschlüsselung und Secure Boot ein. Das verändert aber eFuses unwiderruflich, darum lassen wir es im Prototyp weg. Schutz im Prototyp: die abgeschlossene Box, Receipts, die nicht zur Buchung passen, landen als Konflikt beim Admin, und ein verdächtiges Terminal kann der Admin auf `REMOVED` setzen.
 
 **Vergleich mit echten Produkten:**
 
