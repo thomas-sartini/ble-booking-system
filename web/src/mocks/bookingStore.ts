@@ -1,7 +1,7 @@
-import type { Booking, BookingEndReason, BookingStatus } from '../services/types'
+import type { AdminBooking, Booking, BookingEndReason, BookingStatus, Page } from '../services/types'
 import { priceFor } from '../utils/price'
 import { addDays, todayIn } from '../utils/week'
-import { resourceDetails } from './fixtures'
+import { mockUser, resourceDetails } from './fixtures'
 import { toZoneIso, zoneOffset } from './time'
 
 // In-memory bookings of the mock backend. Tests reset it after every test (src/test/setup.ts).
@@ -88,6 +88,41 @@ export function toDto(b: StoredBooking): Booking {
   }
 }
 
+/** The owners of the mock bookings: "me" is the signed-in mock user. */
+const OWNERS = {
+  me: { id: mockUser.id, username: mockUser.username, email: mockUser.email },
+  other: { id: 99, username: 'other', email: 'other@example.com' },
+}
+
+export interface AdminBookingQuery {
+  status?: string | null
+  resourceId?: string | null
+  from?: string | null
+  to?: string | null
+  page: number
+  size: number
+}
+
+/** All users' bookings for GET /admin/bookings: overlapping [from, to), latest start first. */
+export function listAll(q: AdminBookingQuery): Page<AdminBooking> {
+  const from = q.from ? Date.parse(q.from) : -Infinity
+  const to = q.to ? Date.parse(q.to) : Infinity
+  const matching = bookings
+    .filter((b) => (!q.status || b.status === q.status)
+      && (!q.resourceId || String(b.resourceId) === q.resourceId)
+      && b.endMs > from && b.startMs < to)
+    .sort((a, b) => b.startMs - a.startMs || b.id - a.id)
+  return {
+    items: matching.slice(q.page * q.size, (q.page + 1) * q.size).map((b) => {
+      const { cancellable: _cancellable, ...dto } = toDto(b)
+      return { ...dto, owner: OWNERS[b.owner] }
+    }),
+    total: matching.length,
+    page: q.page,
+    size: q.size,
+  }
+}
+
 export function cancelStored(b: StoredBooking): 'ok' | 'invalid' {
   if (b.status === 'CANCELLED') return 'ok'
   if (b.status !== 'BOOKED' || b.startMs <= Date.now() || b.locked) return 'invalid'
@@ -109,9 +144,11 @@ interface SeedOptions {
   endReason?: BookingEndReason
 }
 
-/** Adds a booking of the mock user. Returns its id. */
-export function seedBooking({ resourceId, start, end, status, actualStart, actualEnd, endReason }: SeedOptions): number {
-  const stored = createStored(resourceId, Date.parse(start), Date.parse(end), { status })
+/** Adds a booking of the mock user (or of `other`). Returns its id. */
+export function seedBooking(
+  { resourceId, start, end, status, actualStart, actualEnd, endReason, owner }: SeedOptions & { owner?: 'me' | 'other' },
+): number {
+  const stored = createStored(resourceId, Date.parse(start), Date.parse(end), { status, owner })
   stored.actualStartMs = actualStart ? Date.parse(actualStart) : null
   stored.actualEndMs = actualEnd ? Date.parse(actualEnd) : null
   stored.endReason = endReason ?? null

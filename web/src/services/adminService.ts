@@ -1,7 +1,11 @@
 import { apiRequest } from './apiClient'
 import type {
-  ProvisioningBundle, ReceiptConflict, RegisterTerminalRequest, Terminal, TerminalStatus,
+  AdminBooking, AdminBookingFilter, AuditLogEntry, AuditLogFilter, Page, ProvisioningBundle, ReceiptConflict,
+  RegisterTerminalRequest, Terminal, TerminalStatus,
 } from './types'
+
+/** Page size of the admin lists; the backend allows at most 100. */
+export const ADMIN_PAGE_SIZE = 20
 
 // ble-protocol.md §12.4. ADMIN only; other roles get 403 FORBIDDEN.
 export const adminService = {
@@ -21,5 +25,17 @@ export const adminService = {
   /** Idempotent: an already resolved conflict answers 200 as well. Returns the conflict with `resolvedAt`. */
   resolveReceiptConflict(receiptId: string, note: string) {
     return apiRequest<ReceiptConflict>(`/admin/receipt-conflicts/${receiptId}/resolve`, { method: 'POST', body: { note } })
+  },
+  /** FR-07.04, read-only. Newest first. */
+  listAuditLog(filter: AuditLogFilter, page: number, signal?: AbortSignal) {
+    return apiRequest<Page<AuditLogEntry>>('/admin/audit-log', {
+      query: { ...filter, page, size: ADMIN_PAGE_SIZE }, signal,
+    })
+  },
+  /** FR-04.05: bookings of all users, latest start first. */
+  listBookings(filter: AdminBookingFilter, page: number, signal?: AbortSignal) {
+    return apiRequest<Page<AdminBooking>>('/admin/bookings', {
+      query: { ...filter, page, size: ADMIN_PAGE_SIZE }, signal,
+    })
   },
 }

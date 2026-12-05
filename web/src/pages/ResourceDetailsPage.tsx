@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BookableAvailability } from '@/components/BookableAvailability';
 import { PageHeader } from '@/components/PageHeader';
+import { WalkInCard } from '@/components/WalkInCard';
 import { ErrorView, LoadingView } from '@/components/StateViews';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -132,6 +133,9 @@ export function ResourceDetailsPage() {
                     </ul>
                 }
             />
+
+            {/* A booking from the grid changes what is free now: the walk-in options reload with the availability. */}
+            <WalkInCard resource={r} refreshKey={availabilityReload} />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-md:grid max-md:grid-cols-2">
                 <h2 className="text-xl font-semibold max-md:col-span-2">Book a time slot</h2>

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { addForeignBooking } from '../mocks/bookingStore'
 import { contractAvailability, resourceDetails } from '../mocks/fixtures'
 import { server } from '../mocks/server'
 import { API, renderApp, setNow, signIn } from '../test/utils'
@@ -125,5 +126,87 @@ describe('ResourceDetailsPage', () => {
   it('shows a loading state while the resource loads', () => {
     renderApp('/resources/1')
     expect(screen.getByRole('status')).toHaveTextContent('Loading resource')
+  })
+})
+
+describe('Use now (walk-in)', () => {
+  /** Records the walk-in requests; the default handlers still answer. */
+  function recordWalkIn() {
+    const calls = { options: 0, posts: [] as unknown[] }
+    server.use(
+      http.get(`${API}/resources/:id/walk-in`, () => { calls.options++ }),
+      http.post(`${API}/resources/:id/walk-in`, async ({ request }) => { calls.posts.push(await request.clone().json()) }),
+    )
+    return calls
+  }
+
+  const durationLabels = (dialog: HTMLElement) =>
+    within(dialog).getAllByRole('radio').map((r) => r.closest('label')!.textContent)
+
+  it('starts a booking from now with the chosen duration and opens it', async () => {
+    const calls = recordWalkIn()
+    renderApp('/resources/1')
+    const card = await screen.findByRole('region', { name: 'Free right now' })
+    expect(card).toHaveTextContent('Available until 18:00')
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Use now' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Use Cargo Bike 1 now' })
+    expect(dialog).toHaveTextContent('Starts at 10:00')
+    expect(durationLabels(dialog)).toEqual(['30 minuntil 10:30', '60 minuntil 11:00', '90 minuntil 11:30', '120 minuntil 12:00'])
+    expect(within(dialog).getByRole('radio', { name: /30 min/ })).toBeChecked()
+
+    await userEvent.click(within(dialog).getByRole('radio', { name: /60 min/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start now' }))
+
+    expect(await screen.findByText(/Booking #1/)).toBeInTheDocument()
+    expect(screen.getByText('10:00–11:00')).toBeInTheDocument()
+    expect(calls.posts).toEqual([{ durationMinutes: 60 }])
+    expect(await screen.findByText(/You can use Cargo Bike 1 until 11:00/)).toBeInTheDocument()
+  })
+
+  it('offers only durations that end before the next booking', async () => {
+    addForeignBooking(1, '2026-11-16T11:00:00+01:00', '2026-11-16T12:00:00+01:00')
+    renderApp('/resources/1')
+    const card = await screen.findByRole('region', { name: 'Free right now' })
+    expect(card).toHaveTextContent('Available until 11:00')
+    await userEvent.click(within(card).getByRole('button', { name: 'Use now' }))
+    expect(durationLabels(await screen.findByRole('dialog'))).toEqual(['30 minuntil 10:30', '60 minuntil 11:00'])
+  })
+
+  it('offers only durations that end before the end of the bookable window', async () => {
+    setNow('2026-11-16T17:10:00+01:00')
+    renderApp('/resources/1')
+    const card = await screen.findByRole('region', { name: 'Free right now' })
+    await userEvent.click(within(card).getByRole('button', { name: 'Use now' }))
+    expect(durationLabels(await screen.findByRole('dialog'))).toEqual(['30 minuntil 17:40'])
+  })
+
+  it.each([
+    ['the resource is in use right now', () => addForeignBooking(1, '2026-11-16T09:30:00+01:00', '2026-11-16T10:30:00+01:00')],
+    ['the next booking starts in less than 30 minutes', () => addForeignBooking(1, '2026-11-16T10:15:00+01:00', '2026-11-16T11:00:00+01:00')],
+    ['it is outside the bookable hours', () => setNow('2026-11-15T10:00:00+01:00')],
+  ])('is hidden while %s', async (_, arrange) => {
+    arrange()
+    const calls = recordWalkIn()
+    renderApp('/resources/1')
+    await screen.findByRole('heading', { name: 'Cargo Bike 1' })
+    await waitFor(() => expect(calls.options).toBeGreaterThan(0))
+    await screen.findByRole('heading', { name: 'Book a time slot' })
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+    await new Promise((resolve) => setTimeout(resolve, 50)) // let the walk-in options render
+    expect(screen.queryByRole('button', { name: 'Use now' })).not.toBeInTheDocument()
+  })
+
+  it('explains a conflict and refreshes the options when someone was faster', async () => {
+    renderApp('/resources/1')
+    const card = await screen.findByRole('region', { name: 'Free right now' })
+    await userEvent.click(within(card).getByRole('button', { name: 'Use now' }))
+    const dialog = await screen.findByRole('dialog')
+    addForeignBooking(1, '2026-11-16T10:00:00+01:00', '2026-11-16T10:30:00+01:00')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start now' }))
+
+    expect(await screen.findByText(/Someone else just started using or booked this resource/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Use now' })).not.toBeInTheDocument())
   })
 })

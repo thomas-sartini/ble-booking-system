@@ -152,3 +152,63 @@ export interface ReceiptConflict {
   /** Set once an admin resolved it; null in the open list. */
   resolvedAt?: string | null
 }
+
+// ---- Admin lists and walk-in (FR-07.04, FR-04.05, FR-03.05) --------------------------------------
+
+/** One page of an admin list. `page` is zero-based; `total` counts all matching entries. */
+export interface Page<T> {
+  items: T[]
+  total: number
+  page: number
+  size: number
+}
+
+export type AuditOutcome = 'SUCCESS' | 'FAILURE' | 'SECURITY' | 'WARNING'
+
+/** Audit log entry (FR-07.04). `timestamp` is a UTC instant. */
+export interface AuditLogEntry {
+  id: number
+  timestamp: string
+  actorId: number | null
+  actorUsername: string | null
+  action: string
+  targetEntity: string
+  targetId: number | null
+  outcome: AuditOutcome
+  details: Record<string, unknown>
+}
+
+/** Optional filters; `from`/`to` are ISO-8601 instants with offset, `to` is exclusive. */
+export interface AuditLogFilter {
+  action?: string
+  outcome?: AuditOutcome
+  actorId?: number
+  from?: string
+  to?: string
+}
+
+export interface BookingOwner {
+  id: number
+  username: string | null
+  email: string | null
+}
+
+/** A booking of any user in the admin list (FR-04.05). Times in the booking zone, like Booking. */
+export interface AdminBooking extends Omit<Booking, 'cancellable'> {
+  owner: BookingOwner
+}
+
+/** Optional filters; bookings that overlap [from, to) are returned. */
+export interface AdminBookingFilter {
+  status?: BookingStatus
+  resourceId?: number
+  from?: string
+  to?: string
+}
+
+/** The walk-in possible right now (FR-03.05). `freeUntil` is null while the resource is not free. */
+export interface WalkInOptions {
+  start: string
+  freeUntil: string | null
+  durations: number[]
+}

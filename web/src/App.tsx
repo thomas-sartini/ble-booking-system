@@ -11,6 +11,8 @@ import { BookingDetailPage } from './pages/BookingDetailPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { TerminalsPage } from './pages/TerminalsPage';
 import { ReceiptConflictsPage } from './pages/ReceiptConflictsPage';
+import { AuditLogPage } from './pages/AuditLogPage';
+import { AdminBookingsPage } from './pages/AdminBookingsPage';
 import { AdminRoute } from './components/AdminRoute';
 
 export const AppRoutes: React.FC = () => (
@@ -27,6 +29,8 @@ export const AppRoutes: React.FC = () => (
                 <Route element={<AdminRoute />}>
                     <Route path="/admin/terminals" element={<TerminalsPage />} />
                     <Route path="/admin/receipt-conflicts" element={<ReceiptConflictsPage />} />
+                    <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+                    <Route path="/admin/audit-log" element={<AuditLogPage />} />
                 </Route>
                 <Route path="/dashboard" element={<Navigate to="/resources" replace />} />
             </Route>

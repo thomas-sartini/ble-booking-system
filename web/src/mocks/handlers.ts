@@ -4,8 +4,9 @@ import { contractAvailability, loginResponse, resourceDetails, resourceSummaries
 import { BOOKING_HORIZON_DAYS, MAX_DURATION_MINUTES } from '../utils/booking'
 import { addDays } from '../utils/week'
 import {
-  blockingBookings, cancelStored, createStored, findOverlap, getMine, listMine, toDto,
+  blockingBookings, cancelStored, createStored, findOverlap, getMine, listAll, listMine, toDto,
 } from './bookingStore'
+import { listAudit } from './auditStore'
 import { toZoneIso, zoneOffset } from './time'
 import {
   isPublicKeyShape, listDevices, listOpenConflicts, listTerminals, registerTerminal, resolveConflict, revokeDevice,
@@ -71,6 +72,34 @@ function buildDays(resourceId: number, from: string, to: string): DayAvailabilit
     days.push({ date, slots })
   }
   return days
+}
+
+const WALK_IN_DURATIONS = [30, 60, 90, 120]
+const MAX_PAGE_SIZE = 100
+
+/** The walk-in start (now, rounded down to the minute) and the end of the window containing it, if any. */
+function walkInWindow(resourceId: number) {
+  const resource = resourceDetails.find((r) => r.id === resourceId)!
+  const startMs = Math.floor(Date.now() / 60_000) * 60_000
+  const local = toZoneIso(startMs, resource.timeZone)
+  const date = local.slice(0, 10)
+  const minute = toMinutes(local.slice(11, 16))
+  const dayName = DAY_NAMES[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]
+  const ends = resource.windows
+    .filter((w) => w.dayOfWeek === dayName && toMinutes(w.start) <= minute && minute < toMinutes(w.end))
+    .map((w) => Date.parse(`${date}T${w.end}:00${zoneOffset(date, resource.timeZone)}`))
+  return { resource, startMs, windowEndMs: ends.length ? Math.max(...ends) : null }
+}
+
+/** page/size of the admin lists, or a problem response. */
+function paging(url: URL, instance: string) {
+  const page = Number(url.searchParams.get('page') ?? 0)
+  const size = Number(url.searchParams.get('size') ?? 20)
+  if (!Number.isInteger(page) || page < 0) return problem(400, 'VALIDATION_ERROR', 'page must not be negative.', instance)
+  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) {
+    return problem(400, 'VALIDATION_ERROR', `size must be between 1 and ${MAX_PAGE_SIZE}.`, instance)
+  }
+  return { page, size }
 }
 
 export const handlers = [
@@ -287,5 +316,71 @@ export const handlers = [
     const resolved = resolveConflict(String(params.id), note)
     if (!resolved) return problem(404, 'NOT_FOUND', 'Receipt conflict not found.', instance)
     return HttpResponse.json(resolved)
+  }),
+
+  // ---- FR-07.04 audit log and FR-04.05 all bookings (ADMIN; the mock does not check the role) ---
+
+  http.get(`${BASE}/admin/audit-log`, ({ request }) => {
+    const instance = '/admin/audit-log'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const q = (k: string) => url.searchParams.get(k)
+    return HttpResponse.json(listAudit({
+      action: q('action'), outcome: q('outcome'), actorId: q('actorId'), from: q('from'), to: q('to'), ...p,
+    }))
+  }),
+
+  http.get(`${BASE}/admin/bookings`, ({ request }) => {
+    const instance = '/admin/bookings'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const q = (k: string) => url.searchParams.get(k)
+    return HttpResponse.json(listAll({ status: q('status'), resourceId: q('resourceId'), from: q('from'), to: q('to'), ...p }))
+  }),
+
+  // ---- FR-03.05 walk-in -----------------------------------------------------------------------
+
+  http.get(`${BASE}/resources/:id/walk-in`, ({ request, params }) => {
+    const instance = `/resources/${params.id}/walk-in`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const id = Number(params.id)
+    if (!resourceDetails.some((r) => r.id === id)) return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    const { resource, startMs, windowEndMs } = walkInWindow(id)
+    const start = toZoneIso(startMs, resource.timeZone)
+    if (windowEndMs === null) return HttpResponse.json({ start, freeUntil: null, durations: [] })
+    const blocking = blockingBookings(id).filter((b) => b.startMs < windowEndMs && b.endMs > startMs)
+    if (blocking.some((b) => b.startMs <= startMs)) return HttpResponse.json({ start, freeUntil: null, durations: [] })
+    const freeUntilMs = Math.min(windowEndMs, ...blocking.map((b) => b.startMs))
+    return HttpResponse.json({
+      start,
+      freeUntil: toZoneIso(freeUntilMs, resource.timeZone),
+      durations: WALK_IN_DURATIONS.filter((m) => startMs + m * 60_000 <= freeUntilMs),
+    })
+  }),
+
+  http.post(`${BASE}/resources/:id/walk-in`, async ({ request, params }) => {
+    const instance = `/resources/${params.id}/walk-in`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { durationMinutes?: unknown } | null
+    const minutes = body?.durationMinutes
+    if (typeof minutes !== 'number' || !WALK_IN_DURATIONS.includes(minutes)) {
+      return problem(400, 'VALIDATION_ERROR', 'durationMinutes must be one of [30, 60, 90, 120].', instance)
+    }
+    const id = Number(params.id)
+    if (!resourceDetails.some((r) => r.id === id)) return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    const { startMs, windowEndMs } = walkInWindow(id)
+    const endMs = startMs + minutes * 60_000
+    if (windowEndMs === null || endMs > windowEndMs) {
+      return problem(409, 'OUTSIDE_AVAILABILITY', 'This time is not bookable for you.', instance)
+    }
+    if (findOverlap(id, startMs, endMs)) {
+      return problem(409, 'BOOKING_OVERLAP', 'The resource is already booked at this time.', instance)
+    }
+    const stored = createStored(id, startMs, endMs)
+    return HttpResponse.json(toDto(stored), { status: 201, headers: { Location: `/bookings/${stored.id}` } })
   }),
 ]

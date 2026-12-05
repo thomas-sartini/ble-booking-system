@@ -1,5 +1,5 @@
 import { apiRequest } from './apiClient'
-import type { Booking, BookingScope, CreateBookingRequest } from './types'
+import type { Booking, BookingScope, CreateBookingRequest, WalkInOptions } from './types'
 
 // Typed for booking-api.md §4. Used from step 2 (create) and step 3 (list/cancel).
 export const bookingService = {
@@ -14,5 +14,13 @@ export const bookingService = {
   },
   cancelBooking(id: number | string) {
     return apiRequest<void>(`/bookings/${id}`, { method: 'DELETE' })
+  },
+  /** FR-03.05: what a walk-in on the resource would look like right now. */
+  getWalkInOptions(resourceId: number | string, signal?: AbortSignal) {
+    return apiRequest<WalkInOptions>(`/resources/${resourceId}/walk-in`, { signal })
+  },
+  /** FR-03.05: a normal booking from now (rounded down to the minute). */
+  walkIn(resourceId: number | string, durationMinutes: number) {
+    return apiRequest<Booking>(`/resources/${resourceId}/walk-in`, { method: 'POST', body: { durationMinutes } })
   },
 }
