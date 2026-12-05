@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import ch.hslu.blebooking.backend.booking.BookingEndReason;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 
 /**
@@ -40,6 +41,16 @@ public class Booking {
 	/** Set by the application at insert time (contract §4). */
 	@Column(name = "created_at", updatable = false)
 	private Instant createdAt;
+	/** Terminal time of the CHECK_IN receipt (docs/api/ble-protocol.md §13.2). */
+	@Column(name = "actual_start")
+	private Instant actualStart;
+	/** Terminal time of the end receipt, or the booked end for MISSING_CHECKOUT (§13.2, §13.3). */
+	@Column(name = "actual_end")
+	private Instant actualEnd;
+	/** Set together with {@link #actualEnd}. */
+	@Column(name = "end_reason")
+	@Enumerated(EnumType.STRING)
+	private BookingEndReason endReason;
 
 	protected Booking() {
 		// for JPA
@@ -54,6 +65,24 @@ public class Booking {
 		this.status = BookingStatus.BOOKED;
 		this.lockedPrice = lockedPrice;
 		this.createdAt = Instant.now();
+	}
+
+	/** BOOKED / NO_SHOW → CHECKED_IN with the terminal time of the CHECK_IN receipt (§13.2). */
+	void checkIn(Instant actualStart) {
+		this.status = BookingStatus.CHECKED_IN;
+		this.actualStart = actualStart;
+	}
+
+	/** BOOKED → NO_SHOW: the end passed without a check-in (§13.3). */
+	void markNoShow() {
+		this.status = BookingStatus.NO_SHOW;
+	}
+
+	/** CHECKED_IN → COMPLETED (§13.2, §13.3). */
+	void complete(Instant actualEnd, BookingEndReason endReason) {
+		this.status = BookingStatus.COMPLETED;
+		this.actualEnd = actualEnd;
+		this.endReason = endReason;
 	}
 
 	/** D12: the caller checks that cancelling is allowed. */
@@ -91,6 +120,18 @@ public class Booking {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	public Instant getActualStart() {
+		return actualStart;
+	}
+
+	public Instant getActualEnd() {
+		return actualEnd;
+	}
+
+	public BookingEndReason getEndReason() {
+		return endReason;
 	}
 
 }

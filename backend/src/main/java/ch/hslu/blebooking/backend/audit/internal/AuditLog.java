@@ -43,6 +43,7 @@ public class AuditLog {
 		// for JPA
 	}
 
+
 	public Long getId() {
 		return id;
 	}

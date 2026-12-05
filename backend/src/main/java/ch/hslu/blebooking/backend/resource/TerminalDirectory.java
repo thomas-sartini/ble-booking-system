@@ -13,4 +13,7 @@ public interface TerminalDirectory {
 	 */
 	Optional<ActiveTerminal> findActiveByResource(long resourceId);
 
+	/** The terminal with this {@code tid} in any status, or empty if it was never registered. */
+	Optional<RegisteredTerminal> findById(long terminalId);
+
 }

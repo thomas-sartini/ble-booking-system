@@ -2,6 +2,11 @@ package ch.hslu.blebooking.backend.common.crypto;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.Signature;
+import java.security.SignatureException;
+import java.security.interfaces.ECPublicKey;
 import java.util.Arrays;
 
 /**
@@ -40,6 +45,37 @@ public final class EcdsaSignatures {
 		}
 		requireInRange(new BigInteger(1, Arrays.copyOfRange(raw, 0, HALF)), "r");
 		requireInRange(new BigInteger(1, Arrays.copyOfRange(raw, HALF, RAW_LENGTH)), "s");
+	}
+
+	/**
+	 * Verifies an ECDSA P-256 / SHA-256 signature over a signing string (docs/api/ble-protocol.md §4). High-S and
+	 * low-S are both accepted (§3.3).
+	 * @param publicKey     the signer's key, already checked to be on P-256
+	 * @param signingString the exact UTF-8 signing string
+	 * @param rawB64u       raw {@code r‖s} as {@code b64u} (86 chars)
+	 * @return {@code false} if the signature is malformed ({@code b64u}, length, {@code r} or {@code s} out of range)
+	 *         or does not match
+	 */
+	public static boolean verify(ECPublicKey publicKey, String signingString, String rawB64u) {
+		byte[] der;
+		try {
+			der = rawToDer(Base64Url.decode(rawB64u, RAW_LENGTH));
+		}
+		catch (CryptoFormatException e) {
+			return false;
+		}
+		try {
+			Signature verifier = Signature.getInstance("SHA256withECDSA");
+			verifier.initVerify(publicKey);
+			verifier.update(signingString.getBytes(StandardCharsets.UTF_8));
+			return verifier.verify(der);
+		}
+		catch (SignatureException e) {
+			return false;
+		}
+		catch (GeneralSecurityException e) {
+			throw new IllegalStateException("SHA256withECDSA not available", e);
+		}
 	}
 
 	/** Converts a raw {@code r‖s} signature (64 bytes) to DER. */
