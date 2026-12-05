@@ -125,12 +125,15 @@ public class Receipt {
 	/**
 	 * Sets the conflict reason, {@code null} = none. A changed reason is a new conflict for the admin, so an earlier
 	 * resolution is dropped; e.g. OUT_OF_ORDER becomes none or AUTO_END once the CHECK_IN arrives (§13.2).
+	 * @return whether the reason changed
 	 */
-	void updateConflict(ReceiptConflictReason reason) {
-		if (reason != conflictReason) {
-			this.conflictReason = reason;
-			this.conflictResolvedAt = null;
+	boolean updateConflict(ReceiptConflictReason reason) {
+		if (reason == conflictReason) {
+			return false;
 		}
+		this.conflictReason = reason;
+		this.conflictResolvedAt = null;
+		return true;
 	}
 
 	public UUID getId() {

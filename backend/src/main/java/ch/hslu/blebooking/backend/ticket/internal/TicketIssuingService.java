@@ -3,11 +3,15 @@ package ch.hslu.blebooking.backend.ticket.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.BookingDto;
 import ch.hslu.blebooking.backend.booking.BookingService;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
@@ -49,11 +53,12 @@ class TicketIssuingService implements TicketIssuing {
 	private final TicketSigningService ticketSigner;
 	private final TerminalUpdateSigningService updateSigner;
 	private final TerminalAckSource acks;
+	private final AuditTrail audit;
 	private final Clock clock;
 
 	TicketIssuingService(UserAuthService users, BookingService bookings, DeviceDirectory devices,
 			TerminalDirectory terminals, TicketSigningService ticketSigner, TerminalUpdateSigningService updateSigner,
-			TerminalAckSource acks, Clock clock) {
+			TerminalAckSource acks, AuditTrail audit, Clock clock) {
 		this.users = users;
 		this.bookings = bookings;
 		this.devices = devices;
@@ -61,11 +66,27 @@ class TicketIssuingService implements TicketIssuing {
 		this.ticketSigner = ticketSigner;
 		this.updateSigner = updateSigner;
 		this.acks = acks;
+		this.audit = audit;
 		this.clock = clock;
 	}
 
+	/**
+	 * Audited as TICKET_ISSUED (bookingId, deviceId, jti, exp) or TICKET_DENIED (bookingId, code), never with the
+	 * ticket or a key (§13.5).
+	 */
 	@Override
 	public TicketResponse issue(long bookingId, long userId, IssueTicketRequest request) {
+		try {
+			return checkAndIssue(bookingId, userId, request);
+		}
+		catch (ApiException e) {
+			audit.record(new AuditEntry(userId, "TICKET_DENIED", "BOOKING", bookingId, AuditOutcome.FAILURE,
+					Map.of("bookingId", bookingId, "code", e.code().name())));
+			throw e;
+		}
+	}
+
+	private TicketResponse checkAndIssue(long bookingId, long userId, IssueTicketRequest request) {
 		Instant now = clock.instant();
 
 		// 1. account still ACTIVE (an access token stays valid for up to 15 minutes after a deactivation)
@@ -109,6 +130,9 @@ class TicketIssuingService implements TicketIssuing {
 		SignedTicket ticket = ticketSigner.sign(booking.id(), resourceId, terminal.id(), device.publicKey(), end, now);
 		SignedTerminalUpdate update = updateSigner.sign(terminal.id(), acks.ackFor(terminal.id()), now);
 		log.info("Ticket issued: booking {}, device {}, jti {}", booking.id(), device.id(), ticket.jti());
+		audit.record(new AuditEntry(userId, "TICKET_ISSUED", "BOOKING", booking.id(), AuditOutcome.SUCCESS,
+				Map.of("bookingId", booking.id(), "deviceId", device.id(), "jti", ticket.jti().toString(), "exp",
+						ticket.expiresAt().getEpochSecond())));
 
 		return new TicketResponse(ticket.jws(), ticket.expiresAt(),
 				new TicketResponse.Terminal(terminal.id(), terminal.resourceId(), terminal.publicKey()), update.jws());

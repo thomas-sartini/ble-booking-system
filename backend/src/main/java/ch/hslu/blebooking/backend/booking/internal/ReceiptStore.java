@@ -36,7 +36,7 @@ class ReceiptStore {
 	 * receipts of one booking are applied one after the other; a DUPLICATE or CONFLICT touches nothing.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
-	public Recorded store(TerminalReceipt receipt) {
+	public Recorded store(TerminalReceipt receipt, long uploaderId) {
 		Optional<Receipt> stored = receipts.findByTerminalIdAndEventNumber(receipt.terminalId(),
 				receipt.eventNumber());
 		if (stored.isPresent()) {
@@ -47,7 +47,7 @@ class ReceiptStore {
 			return Recorded.of(Outcome.UNKNOWN_BOOKING);
 		}
 		Receipt saved = receipts.saveAndFlush(Receipt.of(receipt, clock.instant().truncatedTo(ChronoUnit.MICROS)));
-		application.applyNew(booking.get(), saved);
+		application.applyNew(booking.get(), saved, uploaderId);
 		return Recorded.stored(saved.getConflictReason());
 	}
 

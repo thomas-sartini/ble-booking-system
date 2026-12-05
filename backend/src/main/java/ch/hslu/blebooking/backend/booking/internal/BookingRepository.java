@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -32,5 +33,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select b from Booking b where b.id = :id")
 	Optional<Booking> lockById(Long id);
+
+	/** Ids of bookings in a status whose end is before the given time, oldest end first (jobs of §13.3). */
+	@Query("select b.id from Booking b where b.status = :status and b.endTime < :endBefore order by b.endTime, b.id")
+	List<Long> findIdsByStatusAndEndTimeBefore(BookingStatus status, Instant endBefore, Limit limit);
 
 }

@@ -43,16 +43,6 @@ public class AuditLog {
 		// for JPA
 	}
 
-	AuditLog(Long actorUserId, String action, String targetEntity, Instant timestamp, String details, Long targetId,
-			String outcome) {
-		this.actorUserId = actorUserId;
-		this.action = action;
-		this.targetEntity = targetEntity;
-		this.timestamp = timestamp;
-		this.details = details;
-		this.targetId = targetId;
-		this.outcome = outcome;
-	}
 
 	public Long getId() {
 		return id;

@@ -4,12 +4,17 @@ import java.security.interfaces.ECPublicKey;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 
 import ch.hslu.blebooking.backend.common.crypto.CryptoFormatException;
 import ch.hslu.blebooking.backend.common.crypto.P256;
@@ -40,9 +45,11 @@ class DeviceServiceImpl implements DeviceService, DeviceDirectory {
 	static final int MAX_NAME_LENGTH = 64;
 
 	private final DeviceRepository devices;
+	private final AuditTrail audit;
 
-	DeviceServiceImpl(DeviceRepository devices) {
+	DeviceServiceImpl(DeviceRepository devices, AuditTrail audit) {
 		this.devices = devices;
+		this.audit = audit;
 	}
 
 	@Override
@@ -76,8 +83,10 @@ class DeviceServiceImpl implements DeviceService, DeviceDirectory {
 			oldest.revoke(now);
 			log.info("Device {} of user {} revoked: more than {} active devices", oldest.getId(), userId,
 					MAX_ACTIVE_DEVICES);
+			audited(userId, "DEVICE_REVOKED", oldest);
 		}
 		log.info("Device {} registered for user {}", device.getId(), userId);
+		audited(userId, "DEVICE_REGISTERED", device);
 		return new RegisteredDevice(toDto(device), true);
 	}
 
@@ -95,7 +104,14 @@ class DeviceServiceImpl implements DeviceService, DeviceDirectory {
 		if (device.isActive()) {
 			device.revoke(Instant.now().truncatedTo(ChronoUnit.MICROS));
 			log.info("Device {} of user {} revoked by the user", deviceId, userId);
+			audited(userId, "DEVICE_REVOKED", device);
 		}
+	}
+
+	/** Audit log entry (docs/api/ble-protocol.md §13.5): deviceId and keyId, never the public key. */
+	private void audited(long userId, String action, Device device) {
+		audit.record(new AuditEntry(userId, action, "DEVICE", device.getId(), AuditOutcome.SUCCESS,
+				Map.of("deviceId", device.getId(), "keyId", device.getKeyId())));
 	}
 
 	@Override

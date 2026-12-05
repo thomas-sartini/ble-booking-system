@@ -10,8 +10,9 @@ public interface ReceiptLedger {
 	 * Stores the receipt unless its terminal already has an event with this number, and applies a newly stored receipt
 	 * to its booking (§13.2), both in one transaction of their own. Concurrent uploads of the same event store it once;
 	 * the others get {@link Outcome#DUPLICATE}, which changes nothing.
+	 * @param uploaderId the courier, actor of the RECEIPT_CONFLICT audit entries this upload causes (§13.5)
 	 */
-	Recorded record(TerminalReceipt receipt);
+	Recorded record(TerminalReceipt receipt, long uploaderId);
 
 	/**
 	 * Highest event number of the terminal with all lower numbers stored, {@code 0} = none (§13.1 step 5). An event

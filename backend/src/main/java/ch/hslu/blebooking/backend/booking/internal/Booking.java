@@ -73,6 +73,11 @@ public class Booking {
 		this.actualStart = actualStart;
 	}
 
+	/** BOOKED → NO_SHOW: the end passed without a check-in (§13.3). */
+	void markNoShow() {
+		this.status = BookingStatus.NO_SHOW;
+	}
+
 	/** CHECKED_IN → COMPLETED (§13.2, §13.3). */
 	void complete(Instant actualEnd, BookingEndReason endReason) {
 		this.status = BookingStatus.COMPLETED;

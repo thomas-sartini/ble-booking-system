@@ -135,16 +135,13 @@ class ReceiptUploadService implements ReceiptUpload {
 		}
 
 		// 3. store unless (tid, en) exists, then apply to the booking
-		// 4. a booking conflict never rejects the receipt (§13.2): ACCEPTED, audited as WARNING (§13.5)
-		Recorded recorded = ledger.record(parsed.toTerminalReceipt());
+		// 4. a booking conflict never rejects the receipt (§13.2): ACCEPTED; the booking module audits the
+		// conflict as RECEIPT_CONFLICT (§13.5)
+		Recorded recorded = ledger.record(parsed.toTerminalReceipt(), userId);
 		return switch (recorded.outcome()) {
 			case STORED -> {
 				audit.record(new AuditEntry(userId, "RECEIPT_ACCEPTED", "TERMINAL", tid, AuditOutcome.SUCCESS,
 						details(tid, en, "act", parsed.act().name(), "bookingId", parsed.bid())));
-				if (recorded.conflictReason() != null) {
-					audit.record(new AuditEntry(userId, "RECEIPT_CONFLICT", "TERMINAL", tid, AuditOutcome.WARNING,
-							details(tid, en, "reason", recorded.conflictReason().name(), null, null)));
-				}
 				yield new Result(tid, en, ReceiptStatus.ACCEPTED, null);
 			}
 			case DUPLICATE -> new Result(tid, en, ReceiptStatus.DUPLICATE, null);

@@ -13,6 +13,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.common.crypto.BleTicketKeys;
 import ch.hslu.blebooking.backend.common.crypto.CryptoFormatException;
 import ch.hslu.blebooking.backend.common.crypto.P256;
@@ -44,16 +47,19 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 	private final TerminalRepository terminals;
 	private final ResourceRepository resources;
 	private final BleTicketKeys backendKeys;
+	private final AuditTrail audit;
 
-	TerminalService(TerminalRepository terminals, ResourceRepository resources, BleTicketKeys backendKeys) {
+	TerminalService(TerminalRepository terminals, ResourceRepository resources, BleTicketKeys backendKeys,
+			AuditTrail audit) {
 		this.terminals = terminals;
 		this.resources = resources;
 		this.backendKeys = backendKeys;
+		this.audit = audit;
 	}
 
 	@Override
 	@Transactional
-	public ProvisioningBundle register(RegisterTerminalRequest request) {
+	public ProvisioningBundle register(long adminUserId, RegisterTerminalRequest request) {
 		if (request == null || request.resourceId() == null) {
 			throw new ApiException(ErrorCode.VALIDATION_ERROR, "resourceId is required.");
 		}
@@ -71,6 +77,7 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 		Terminal terminal = terminals.save(
 				new Terminal(resourceId, publicKey, TerminalStatus.ACTIVE, now.truncatedTo(ChronoUnit.MICROS)));
 		log.info("Terminal {} registered for resource {}", terminal.getId(), resourceId);
+		audited(adminUserId, "TERMINAL_REGISTERED", terminal);
 		return bundle(terminal, now);
 	}
 
@@ -86,7 +93,7 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 
 	@Override
 	@Transactional
-	public TerminalDto updateStatus(long terminalId, UpdateTerminalStatusRequest request) {
+	public TerminalDto updateStatus(long adminUserId, long terminalId, UpdateTerminalStatusRequest request) {
 		TerminalStatus target = parseStatus(request);
 		Terminal terminal = terminals.findById(terminalId)
 			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Terminal not found."));
@@ -98,6 +105,7 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 			}
 			terminal.setStatus(target);
 			log.info("Terminal {} status changed from {} to {}", terminalId, current, target);
+			audited(adminUserId, "TERMINAL_STATUS_CHANGED", terminal);
 		}
 		String resourceName = resources.findById(terminal.getResourceId()).map(Resource::getName).orElse(null);
 		return toDto(terminal, resourceName);
@@ -115,6 +123,13 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 	public Optional<RegisteredTerminal> findById(long terminalId) {
 		return terminals.findById(terminalId)
 			.map(t -> new RegisteredTerminal(t.getId(), t.getResourceId(), t.getPublicKey(), t.getStatus()));
+	}
+
+	/** Audit log entry (§13.5): tid, resourceId, status; never the public key. */
+	private void audited(long adminUserId, String action, Terminal terminal) {
+		audit.record(new AuditEntry(adminUserId, action, "TERMINAL", terminal.getId(), AuditOutcome.SUCCESS,
+				Map.of("tid", terminal.getId(), "resourceId", terminal.getResourceId(), "status",
+						terminal.getStatus().name())));
 	}
 
 	private ProvisioningBundle bundle(Terminal terminal, Instant now) {

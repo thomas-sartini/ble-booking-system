@@ -391,7 +391,7 @@ class ReceiptApplicationIT {
 				for (TerminalReceipt receipt : List.of(checkOut, checkIn)) {
 					results.add(pool.submit(() -> {
 						start.await();
-						return ledger.record(receipt);
+						return ledger.record(receipt, owner);
 					}));
 				}
 				start.countDown();
@@ -410,7 +410,7 @@ class ReceiptApplicationIT {
 	// --- helpers ---
 
 	private Recorded record(TerminalReceipt receipt) {
-		return ledger.record(receipt);
+		return ledger.record(receipt, owner);
 	}
 
 	private long booking(String status) {

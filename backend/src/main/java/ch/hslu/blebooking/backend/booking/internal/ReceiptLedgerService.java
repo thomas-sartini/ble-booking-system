@@ -28,14 +28,14 @@ class ReceiptLedgerService implements ReceiptLedger {
 	}
 
 	@Override
-	public Recorded record(TerminalReceipt receipt) {
+	public Recorded record(TerminalReceipt receipt, long uploaderId) {
 		try {
-			return store.store(receipt);
+			return store.store(receipt, uploaderId);
 		}
 		catch (DataIntegrityViolationException e) {
 			log.debug("Receipt tid {} en {} stored concurrently, comparing with the stored one",
 					receipt.terminalId(), receipt.eventNumber());
-			return store.store(receipt);
+			return store.store(receipt, uploaderId);
 		}
 	}
 

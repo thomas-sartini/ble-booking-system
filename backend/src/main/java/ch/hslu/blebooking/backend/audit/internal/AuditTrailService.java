@@ -27,9 +27,9 @@ class AuditTrailService implements AuditTrail {
 	@Override
 	@Transactional
 	public void record(AuditEntry entry) {
-		logs.save(new AuditLog(entry.actorUserId(), entry.action(), entry.targetEntity(),
+		logs.insert(entry.actorUserId(), entry.action(), entry.targetEntity(),
 				clock.instant().truncatedTo(ChronoUnit.MICROS), json.writeValueAsString(entry.details()),
-				entry.targetId(), entry.outcome().name()));
+				entry.targetId(), entry.outcome().name());
 	}
 
 }

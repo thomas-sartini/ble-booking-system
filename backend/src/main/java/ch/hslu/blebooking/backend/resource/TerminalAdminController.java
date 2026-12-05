@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,8 +33,9 @@ class TerminalAdminController {
 	/** Returns the provisioning bundle (§15.1); it is shown once, the backend does not keep it. */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public ProvisioningBundle register(@RequestBody RegisterTerminalRequest request) {
-		return terminals.register(request);
+	public ProvisioningBundle register(@AuthenticationPrincipal Jwt jwt,
+			@RequestBody RegisterTerminalRequest request) {
+		return terminals.register(Long.parseLong(jwt.getSubject()), request);
 	}
 
 	@GetMapping
@@ -41,8 +44,9 @@ class TerminalAdminController {
 	}
 
 	@PatchMapping("/{id}")
-	public TerminalDto updateStatus(@PathVariable long id, @RequestBody UpdateTerminalStatusRequest request) {
-		return terminals.updateStatus(id, request);
+	public TerminalDto updateStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+			@RequestBody UpdateTerminalStatusRequest request) {
+		return terminals.updateStatus(Long.parseLong(jwt.getSubject()), id, request);
 	}
 
 }

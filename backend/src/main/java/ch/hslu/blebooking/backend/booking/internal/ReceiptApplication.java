@@ -1,5 +1,7 @@
 package ch.hslu.blebooking.backend.booking.internal;
 
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -7,6 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.BookingEndReason;
 import ch.hslu.blebooking.backend.booking.BookingFinished;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
@@ -33,26 +38,33 @@ class ReceiptApplication {
 	private final ReceiptRepository receipts;
 	private final DeviceDirectory devices;
 	private final ApplicationEventPublisher events;
+	private final AuditTrail audit;
 
-	ReceiptApplication(ReceiptRepository receipts, DeviceDirectory devices, ApplicationEventPublisher events) {
+	ReceiptApplication(ReceiptRepository receipts, DeviceDirectory devices, ApplicationEventPublisher events,
+			AuditTrail audit) {
 		this.receipts = receipts;
 		this.devices = devices;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/** Applies a receipt that was just stored; {@code booking} is its booking, locked. */
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void applyNew(Booking booking, Receipt receipt) {
-		apply(booking, receipt);
+	public void applyNew(Booking booking, Receipt receipt, long uploaderId) {
+		apply(booking, receipt, uploaderId);
 		if (receipt.getType() == ReceiptType.CHECK_IN) {
 			for (Receipt waiting : receipts.findByBookingIdAndConflictReasonOrderByEventNumber(booking.getId(),
 					ReceiptConflictReason.OUT_OF_ORDER)) {
-				apply(booking, waiting);
+				apply(booking, waiting, uploaderId);
 			}
 		}
 	}
 
-	private void apply(Booking booking, Receipt receipt) {
+	/**
+	 * Every new or changed conflict reason is audited as RECEIPT_CONFLICT / WARNING (§13.5), with the courier whose
+	 * upload caused it; for a waiting end receipt that is the courier of the CHECK_IN.
+	 */
+	private void apply(Booking booking, Receipt receipt, long uploaderId) {
 		ReceiptConflictReason reason;
 		if (!devices.isKeyOfUser(receipt.getDeviceKeyId(), booking.getUserId())) {
 			reason = ReceiptConflictReason.WRONG_DEVICE; // booking unchanged
@@ -63,10 +75,12 @@ class ReceiptApplication {
 				reason = ReceiptConflictReason.UNTRUSTED_TIME;
 			}
 		}
-		receipt.updateConflict(reason);
-		if (reason != null) {
+		if (receipt.updateConflict(reason) && reason != null) {
 			log.info("Receipt tid {} en {} for booking {}: {}", receipt.getTerminalId(), receipt.getEventNumber(),
 					booking.getId(), reason);
+			audit.record(new AuditEntry(uploaderId, "RECEIPT_CONFLICT", "TERMINAL", receipt.getTerminalId(),
+					AuditOutcome.WARNING, Map.of("tid", receipt.getTerminalId(), "en", receipt.getEventNumber(),
+							"reason", reason.name())));
 		}
 	}
 
