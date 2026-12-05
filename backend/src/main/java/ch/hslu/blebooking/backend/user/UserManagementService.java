@@ -1,5 +1,7 @@
 package ch.hslu.blebooking.backend.user;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -35,5 +37,12 @@ public interface UserManagementService {
 	 * @return user DTO if found, empty otherwise
 	 */
 	Optional<UserDto> getUserById(Long userId);
+
+	/**
+	 * Users by id, in any order. Unknown ids are skipped.
+	 * @param userIds user IDs
+	 * @return the users that exist
+	 */
+	List<UserDto> getUsersByIds(Collection<Long> userIds);
 
 }

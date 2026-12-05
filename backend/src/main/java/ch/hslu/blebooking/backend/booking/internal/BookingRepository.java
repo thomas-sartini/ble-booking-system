@@ -9,12 +9,13 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 
-public interface BookingRepository extends JpaRepository<Booking, Long> {
+public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpecificationExecutor<Booking> {
 
 	/** Bookings of a resource in the given statuses that overlap [rangeStart, rangeEnd). */
 	List<Booking> findByResourceIdAndStatusInAndStartTimeBeforeAndEndTimeAfter(Long resourceId,
