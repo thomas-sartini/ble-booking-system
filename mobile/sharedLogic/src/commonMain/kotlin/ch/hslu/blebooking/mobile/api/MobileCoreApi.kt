@@ -7,6 +7,7 @@ import ch.hslu.blebooking.mobile.model.ResourceAccessRequest
 import ch.hslu.blebooking.mobile.model.ResourceAccessResponse
 import ch.hslu.blebooking.mobile.model.UserProfile
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import ch.hslu.blebooking.mobile.model.SessionRestoreResult
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -27,9 +28,12 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 interface MobileCoreApi {
 
-    /** Restores a session without exposing credentials. Temporary failures preserve tokens. */
+    /**
+     * Restores a session and prepares its device identity when a provider is configured.
+     * Temporary failures preserve tokens and return Failed, allowing restoration to be retried.
+     */
     @Throws(CancellationException::class)
-    suspend fun restoreSession(): ch.hslu.blebooking.mobile.model.SessionRestoreResult
+    suspend fun restoreSession(): SessionRestoreResult
 
 
     /**
@@ -37,6 +41,8 @@ interface MobileCoreApi {
      *
      * Authentication tokens are managed internally and
      * are not exposed to native applications.
+     * When a device key provider is configured, the core also prepares the user's identity.
+     * If identity preparation fails after authentication, restoreSession can retry it.
      *
      * @param identifier The user's authentication identifier.
      * @param password The user's password.

@@ -2,11 +2,13 @@ package ch.hslu.blebooking.mobile.communication.networking
 
 import ch.hslu.blebooking.mobile.communication.dto.request.AccessConfirmationRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
+import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
 import ch.hslu.blebooking.mobile.communication.dto.request.CheckOutRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.request.LoginRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.request.LogoutRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.response.LoginResponseDto
 import ch.hslu.blebooking.mobile.communication.dto.request.RefreshTokenRequestDto
+import ch.hslu.blebooking.mobile.communication.dto.request.RegisterDeviceRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.response.RefreshTokenResponseDto
 import ch.hslu.blebooking.mobile.communication.dto.request.ResourceAccessRequestDto
 import ch.hslu.blebooking.mobile.communication.dto.response.ResourceAccessResponseDto
@@ -102,6 +104,19 @@ internal class BackendApiClient(
         httpClient.get("users/me")
     }
 
+    override suspend fun getDevices(): ApiResult<List<DeviceDto>> = executeRequest {
+        httpClient.get("devices")
+    }
+
+    override suspend fun registerDevice(
+        request: RegisterDeviceRequestDto
+    ): ApiResult<DeviceDto> = executeRequest {
+        httpClient.post("devices") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+    }
+
 
     private suspend inline fun <reified T> executeRequest(
         crossinline request: suspend () -> HttpResponse
@@ -144,16 +159,21 @@ internal class BackendApiClient(
             )
         } else {
             val errorBody = response.bodyAsText()
-            val detail = try {
+            var detail: String? = null
+            var errorCode: String? = null
+            try {
                 val payload = Json.parseToJsonElement(errorBody) as? JsonObject
-                (payload?.get("detail") as? JsonPrimitive)
+                detail = (payload?.get("detail") as? JsonPrimitive)
+                    ?.contentOrNull?.takeIf { it.isNotBlank() }
+                errorCode = (payload?.get("code") as? JsonPrimitive)
                     ?.contentOrNull?.takeIf { it.isNotBlank() }
             } catch (_: IllegalArgumentException) {
-                null
+                // Non-JSON or malformed error body; fall back to raw body.
             }
             ApiResult.HttpError(
                 status = response.status,
-                message = detail ?: errorBody
+                message = detail ?: errorBody,
+                errorCode = errorCode
             )
         }
     }

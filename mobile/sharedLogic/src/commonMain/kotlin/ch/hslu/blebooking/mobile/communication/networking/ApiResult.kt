@@ -16,7 +16,8 @@ internal sealed interface ApiResult<out T> {
     /** An actual HTTP error response from the backend. */
     data class HttpError(
         val status: HttpStatusCode,
-        override val message: String
+        override val message: String,
+        val errorCode: String? = null
     ) : Error {
         override val cause: Throwable? = null
     }

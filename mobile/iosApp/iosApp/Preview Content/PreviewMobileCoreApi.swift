@@ -77,7 +77,8 @@ final class PreviewMobileCoreApi: NSObject, MobileCoreApi {
                 lastName: "Morgan",
                 username: "amorgan",
                 email: "alex@company.com",
-                role: .student
+                role: .student,
+                id: 1
             ),
             nil
         )
