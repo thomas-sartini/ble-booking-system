@@ -102,7 +102,12 @@ class BookingServiceImpl implements BookingService {
 		// 4. + 5. slot grid of the matching window (D6) and inside one eligible window on one day (D3, D7)
 		checkWindow(resource.windows(), start, end, duration);
 
-		// 6. no blocking overlap (D10), enforced by the database
+		// 6. still ACTIVE, and stays so until commit: deactivating the resource waits for this transaction (FR-03.02)
+		if (!catalog.lockActive(resource.id())) {
+			throw new ApiException(ErrorCode.NOT_FOUND, "Resource not found");
+		}
+
+		// 7. no blocking overlap (D10), enforced by the database
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 

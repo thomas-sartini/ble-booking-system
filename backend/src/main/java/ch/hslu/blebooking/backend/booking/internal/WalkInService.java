@@ -91,7 +91,12 @@ class WalkInService implements WalkIn {
 			throw outsideAvailability();
 		}
 
-		// 5. no blocking overlap (D10), enforced by the database
+		// 5. still ACTIVE, and stays so until commit: deactivating the resource waits for this transaction (FR-03.02)
+		if (!catalog.lockActive(resource.id())) {
+			throw new ApiException(ErrorCode.NOT_FOUND, "Resource not found");
+		}
+
+		// 6. no blocking overlap (D10), enforced by the database
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 

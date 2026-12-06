@@ -56,6 +56,11 @@ public final class TestData {
 		return jdbc.queryForObject("SELECT COUNT(*) FROM booking", Integer.class);
 	}
 
+	public void deleteBookings() {
+		jdbc.update("DELETE FROM event_publication");
+		jdbc.update("DELETE FROM booking");
+	}
+
 	public String bookingStatus(long bookingId) {
 		return jdbc.queryForObject("SELECT status FROM booking WHERE id = ?", String.class, bookingId);
 	}

@@ -11,4 +11,7 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
 
 	List<Availability> findByResourceId(Long resourceId);
 
+	/** Removes all windows of the resource (a PUT replaces them as a whole). */
+	void deleteByResourceId(Long resourceId);
+
 }

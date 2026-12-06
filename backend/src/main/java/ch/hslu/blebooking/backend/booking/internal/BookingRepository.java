@@ -35,6 +35,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
 	@Query("select b from Booking b where b.id = :id")
 	Optional<Booking> lockById(Long id);
 
+	/** Locks the BOOKED bookings of the resource that start after {@code after}, e.g. to cancel them (FR-03.02). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Booking b where b.resourceId = :resourceId and b.status = ch.hslu.blebooking.backend.booking.BookingStatus.BOOKED and b.startTime > :after order by b.id")
+	List<Booking> lockFutureBooked(Long resourceId, Instant after);
+
 	/** Ids of bookings in a status whose end is before the given time, oldest end first (jobs of §13.3). */
 	@Query("select b.id from Booking b where b.status = :status and b.endTime < :endBefore order by b.endTime, b.id")
 	List<Long> findIdsByStatusAndEndTimeBefore(BookingStatus status, Instant endBefore, Limit limit);

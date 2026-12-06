@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import ch.hslu.blebooking.backend.common.config.BookingProperties;
@@ -86,6 +87,14 @@ class ResourceCatalogService implements ResourceCatalog {
 			return List.of();
 		}
 		return resourceRepository.findAllById(ids).stream().map(ResourceCatalogService::toSummary).toList();
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public boolean lockActive(long resourceId) {
+		return resourceRepository.lockStatusShared(resourceId)
+			.map(ResourceStatus.ACTIVE.name()::equals)
+			.orElse(false);
 	}
 
 	/** Windows the role may book in, deduplicated and sorted by day and start. */
