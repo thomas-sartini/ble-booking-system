@@ -30,6 +30,16 @@ public enum ErrorCode {
 	OUTSIDE_CHECKIN_WINDOW(HttpStatus.CONFLICT),
 	/** The booked resource has no ACTIVE terminal (§12.2). */
 	NO_TERMINAL(HttpStatus.CONFLICT),
+	/** The email or username is already registered (invitations, accepting an invitation). */
+	USER_EXISTS(HttpStatus.CONFLICT),
+	/** An admin tried to deactivate or demote themselves. */
+	SELF_CHANGE_FORBIDDEN(HttpStatus.CONFLICT),
+	/** The change would leave the system without an active admin. */
+	LAST_ADMIN(HttpStatus.CONFLICT),
+	/** The invitation token is unknown, expired, revoked or already used. */
+	INVITATION_INVALID(HttpStatus.GONE),
+	/** The password reset token is unknown, expired or already used. */
+	RESET_TOKEN_INVALID(HttpStatus.GONE),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 

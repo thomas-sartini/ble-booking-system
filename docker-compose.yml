@@ -44,6 +44,9 @@ services:
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD}
       APP_MAIL_ENABLED: ${APP_MAIL_ENABLED:-false}
       APP_MAIL_FROM: ${APP_MAIL_FROM:-no-reply@ble-booking.local}
+      APP_MAIL_PROVIDER: ${APP_MAIL_PROVIDER:-smtp}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      APP_WEB_BASE_URL: ${APP_WEB_BASE_URL:-http://localhost:5173}
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025
       # BLE ticket signing key; empty = random key per run (dev profile only)

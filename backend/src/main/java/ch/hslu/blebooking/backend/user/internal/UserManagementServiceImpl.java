@@ -23,7 +23,7 @@ class UserManagementServiceImpl implements UserManagementService {
 	}
 
 	@Override
-	public void createUser(String email, String username, String passwordHash, Role role, UserStatus status,
+	public long createUser(String email, String username, String passwordHash, Role role, UserStatus status,
 			String firstName, String lastName) {
 		User user = new User();
 		user.setEmail(email);
@@ -34,12 +34,22 @@ class UserManagementServiceImpl implements UserManagementService {
 		user.setFirstName(firstName);
 		user.setLastName(lastName);
 		user.setFailedAttempts(0L);
-		userRepository.save(user);
+		return userRepository.save(user).getId();
 	}
 
 	@Override
 	public boolean userExists(String email, String username) {
 		return userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(email, username).isPresent();
+	}
+
+	@Override
+	public boolean emailExists(String email) {
+		return userRepository.existsByEmailIgnoreCase(email);
+	}
+
+	@Override
+	public boolean usernameExists(String username) {
+		return userRepository.existsByUsernameIgnoreCase(username);
 	}
 
 	@Override

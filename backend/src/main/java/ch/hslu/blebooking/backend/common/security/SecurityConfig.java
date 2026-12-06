@@ -22,7 +22,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 /**
- * Security for the whole backend: every endpoint except /auth/** needs a valid access token (JWT).
+ * Security for the whole backend: every endpoint except /auth/** and /invitations/** (accepting an invitation) needs a valid access token (JWT).
  */
 @Configuration
 @EnableMethodSecurity
@@ -36,7 +36,7 @@ class SecurityConfig {
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/auth/**").permitAll()
+				.requestMatchers("/auth/**", "/invitations/**").permitAll()
 				.requestMatchers("/actuator/health").permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth -> oauth

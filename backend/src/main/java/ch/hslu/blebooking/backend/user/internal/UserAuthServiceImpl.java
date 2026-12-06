@@ -38,6 +38,11 @@ class UserAuthServiceImpl implements UserAuthService {
 	}
 
 	@Override
+	public Optional<AuthUserDetails> findByEmail(String email) {
+		return userRepository.findByEmailIgnoreCase(email).map(this::toAuthUserDetails);
+	}
+
+	@Override
 	public Optional<AuthUserDetails> findById(Long userId) {
 		return userRepository.findById(userId)
 			.map(this::toAuthUserDetails);
@@ -60,6 +65,16 @@ class UserAuthServiceImpl implements UserAuthService {
 		userRepository.findById(userId).ifPresent(user -> {
 			user.setFailedAttempts(0L);
 			user.setLockedUntil(null);
+		});
+	}
+
+	@Override
+	public void updatePassword(Long userId, String passwordHash) {
+		userRepository.findById(userId).ifPresent(user -> {
+			user.setPasswordHash(passwordHash);
+			user.setFailedAttempts(0L);
+			user.setLockedUntil(null);
+			userRepository.saveAndFlush(user);
 		});
 	}
 

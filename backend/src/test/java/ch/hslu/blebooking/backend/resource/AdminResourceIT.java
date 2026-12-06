@@ -552,8 +552,9 @@ class AdminResourceIT {
 		return send(patch("/admin/resources/{id}/status", id), "{\"status\":\"" + status + "\"}");
 	}
 
+	/** {@code query} is already URL-encoded; a URI is not encoded a second time (a URL template would turn %25 into %2525). */
 	private ResultActions list(String query) throws Exception {
-		return mvc.perform(get("/admin/resources" + query).header(HttpHeaders.AUTHORIZATION, adminAuth));
+		return mvc.perform(get(java.net.URI.create("/admin/resources" + query)).header(HttpHeaders.AUTHORIZATION, adminAuth));
 	}
 
 	/** A student books one hour starting at the given local time. */

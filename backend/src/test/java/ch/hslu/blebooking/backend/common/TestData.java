@@ -22,7 +22,7 @@ public final class TestData {
 	/** Deletes all rows, children before parents. */
 	public void deleteAll() {
 		for (String table : new String[] { "audit_log", "event_publication", "receipt", "invoice", "booking", "terminal", "availability", "resource",
-				"refresh_token", "one_time_token", "device", "\"user\"" }) {
+				"refresh_token", "one_time_token", "invitation", "device", "\"user\"" }) {
 			jdbc.update("DELETE FROM " + table);
 		}
 	}
