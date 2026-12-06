@@ -1,5 +1,7 @@
 package ch.hslu.blebooking.backend.user;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -17,8 +19,9 @@ public interface UserManagementService {
 	 * @param status user status
 	 * @param firstName first name
 	 * @param lastName last name
+	 * @return the id of the new user
 	 */
-	void createUser(String email, String username, String passwordHash, Role role, UserStatus status,
+	long createUser(String email, String username, String passwordHash, Role role, UserStatus status,
 			String firstName, String lastName);
 
 	/**
@@ -29,11 +32,24 @@ public interface UserManagementService {
 	 */
 	boolean userExists(String email, String username);
 
+	/** Whether a user with this email exists (case-insensitive). */
+	boolean emailExists(String email);
+
+	/** Whether a user with this username exists (case-insensitive). */
+	boolean usernameExists(String username);
+
 	/**
 	 * Get user details by ID.
 	 * @param userId user ID
 	 * @return user DTO if found, empty otherwise
 	 */
 	Optional<UserDto> getUserById(Long userId);
+
+	/**
+	 * Users by id, in any order. Unknown ids are skipped.
+	 * @param userIds user IDs
+	 * @return the users that exist
+	 */
+	List<UserDto> getUsersByIds(Collection<Long> userIds);
 
 }

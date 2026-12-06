@@ -1,25 +1,18 @@
 package ch.hslu.blebooking.backend.booking.internal;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.CannotAcquireLockException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,43 +28,32 @@ import ch.hslu.blebooking.backend.common.error.ApiException;
 import ch.hslu.blebooking.backend.common.error.ErrorCode;
 import ch.hslu.blebooking.backend.resource.ResourceCatalog;
 import ch.hslu.blebooking.backend.resource.ResourceDetails;
-import ch.hslu.blebooking.backend.resource.ResourceSummary;
 import ch.hslu.blebooking.backend.resource.WeeklyWindow;
 import ch.hslu.blebooking.backend.user.UserAuthService;
 import ch.hslu.blebooking.backend.user.UserStatus;
 
 /**
- * Creates, lists and cancels bookings (docs/api/booking-api.md §4). Overlaps are prevented by the exclusion
- * constraint {@code booking_active_overlap_excl} (V4), not by a prior SELECT, so concurrent requests cannot
- * both succeed. The losing request gets {@code BOOKING_OVERLAP}, whether PostgreSQL reports the exclusion violation
- * (23P01) or a deadlock between the two inserts (40P01).
+ * Creates, lists and cancels bookings (docs/api/booking-api.md §4). Overlaps are handled by {@link BookingWriter}.
  */
 @Service
 class BookingServiceImpl implements BookingService {
-
-	/** SQLState of an exclusion constraint violation in PostgreSQL. */
-	private static final String EXCLUSION_VIOLATION = "23P01";
-	/**
-	 * SQLState of a deadlock in PostgreSQL. Two concurrent inserts for overlapping slots can wait for each other while
-	 * checking the exclusion constraint; PostgreSQL then aborts one of them with 40P01 instead of 23P01. The insert
-	 * is the only statement here that can deadlock, so it means the same as an overlap.
-	 */
-	private static final String DEADLOCK_DETECTED = "40P01";
-	private static final String CURRENCY = "CHF";
-	private static final BigDecimal MINUTES_PER_HOUR = BigDecimal.valueOf(60);
 
 	private final BookingRepository bookingRepository;
 	private final ResourceCatalog catalog;
 	private final UserAuthService userAuthService;
 	private final BookingRules rules;
+	private final BookingWriter writer;
+	private final BookingMapper mapper;
 	private final ApplicationEventPublisher events;
 
 	BookingServiceImpl(BookingRepository bookingRepository, ResourceCatalog catalog, UserAuthService userAuthService,
-			BookingRules rules, ApplicationEventPublisher events) {
+			BookingRules rules, BookingWriter writer, BookingMapper mapper, ApplicationEventPublisher events) {
 		this.bookingRepository = bookingRepository;
 		this.catalog = catalog;
 		this.userAuthService = userAuthService;
 		this.rules = rules;
+		this.writer = writer;
+		this.mapper = mapper;
 		this.events = events;
 	}
 
@@ -120,26 +102,17 @@ class BookingServiceImpl implements BookingService {
 		// 4. + 5. slot grid of the matching window (D6) and inside one eligible window on one day (D3, D7)
 		checkWindow(resource.windows(), start, end, duration);
 
-		// 6. no blocking overlap (D10), enforced by the database
-		Booking booking = new Booking(userId, resource.id(), start, end, price(resource, duration));
-		try {
-			booking = bookingRepository.saveAndFlush(booking);
-		}
-		catch (DataIntegrityViolationException e) {
-			if (hasSqlState(e, EXCLUSION_VIOLATION)) {
-				throw new ApiException(ErrorCode.BOOKING_OVERLAP, "The resource is already booked at this time.");
-			}
-			throw e;
-		}
-		catch (CannotAcquireLockException e) {
-			if (hasSqlState(e, DEADLOCK_DETECTED)) {
-				throw new ApiException(ErrorCode.BOOKING_OVERLAP, "The resource is already booked at this time.");
-			}
-			throw e;
+		// 6. still ACTIVE, and stays so until commit: deactivating the resource waits for this transaction (FR-03.02)
+		if (!catalog.lockActive(resource.id())) {
+			throw new ApiException(ErrorCode.NOT_FOUND, "Resource not found");
 		}
 
+		// 7. no blocking overlap (D10), enforced by the database
+		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
+				BookingWriter.price(resource.pricePerHour(), duration)));
+
 		events.publishEvent(new BookingConfirmed(booking.getId()));
-		return toDto(booking, new BookingResource(resource.id(), resource.name(), resource.type(),
+		return mapper.toDto(booking, new BookingResource(resource.id(), resource.name(), resource.type(),
 				resource.position()), now);
 	}
 
@@ -176,22 +149,6 @@ class BookingServiceImpl implements BookingService {
 		}
 	}
 
-	/** D11: price per hour x duration in hours, HALF_UP to 2 decimals. */
-	private static BigDecimal price(ResourceDetails resource, Duration duration) {
-		return new BigDecimal(resource.pricePerHour())
-			.multiply(BigDecimal.valueOf(duration.toMinutes()))
-			.divide(MINUTES_PER_HOUR, 2, RoundingMode.HALF_UP);
-	}
-
-	private static boolean hasSqlState(Throwable e, String sqlState) {
-		for (Throwable t = e; t != null; t = t.getCause()) {
-			if (t instanceof SQLException sql && sqlState.equals(sql.getSQLState())) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	// --- read ---
 
 	@Override
@@ -213,21 +170,21 @@ class BookingServiceImpl implements BookingService {
 			case "all" -> Stream.concat(upcoming.stream(), past.stream()).toList();
 			default -> throw validation("scope must be one of: upcoming, past, all.");
 		};
-		return toDtos(result, now);
+		return mapper.toDtos(result, now);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public BookingDto get(long bookingId, long userId) {
 		Booking booking = bookingRepository.findByIdAndUserId(bookingId, userId).orElseThrow(BookingServiceImpl::notFound);
-		return toDtos(List.of(booking), Instant.now()).getFirst();
+		return mapper.toDtos(List.of(booking), Instant.now()).getFirst();
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public Optional<OwnedBooking> findById(long bookingId) {
 		return bookingRepository.findById(bookingId)
-			.map(b -> new OwnedBooking(b.getUserId(), toDtos(List.of(b), Instant.now()).getFirst()));
+			.map(b -> new OwnedBooking(b.getUserId(), mapper.toDtos(List.of(b), Instant.now()).getFirst()));
 	}
 
 	/** Upcoming = not ended yet and still blocking (contract §4, GET /bookings). */
@@ -245,46 +202,11 @@ class BookingServiceImpl implements BookingService {
 		if (booking.getStatus() == BookingStatus.CANCELLED) {
 			return; // D12: idempotent, no change and no second event
 		}
-		if (!isCancellable(booking, Instant.now())) {
+		if (!mapper.isCancellable(booking, Instant.now())) {
 			throw new ApiException(ErrorCode.INVALID_STATUS, "This booking can no longer be cancelled.");
 		}
 		booking.cancel();
 		events.publishEvent(new BookingCancelled(booking.getId()));
-	}
-
-	/** D12: status BOOKED and the start has not been reached. */
-	private boolean isCancellable(Booking b, Instant now) {
-		return b.getStatus() == BookingStatus.BOOKED && !rules.isPast(b.getStartTime(), now);
-	}
-
-	// --- mapping ---
-
-	private List<BookingDto> toDtos(List<Booking> bookings, Instant now) {
-		Map<Long, ResourceSummary> resources = catalog
-			.findByIds(bookings.stream().map(Booking::getResourceId).distinct().toList()).stream()
-			.collect(Collectors.toMap(ResourceSummary::id, Function.identity()));
-		return bookings.stream()
-			.map(b -> {
-				ResourceSummary r = resources.get(b.getResourceId());
-				// cannot be missing: deleting a resource deletes its bookings (ON DELETE CASCADE)
-				BookingResource resource = r == null
-						? new BookingResource(b.getResourceId(), null, null, null)
-						: new BookingResource(r.id(), r.name(), r.type(), r.position());
-				return toDto(b, resource, now);
-			})
-			.toList();
-	}
-
-	private BookingDto toDto(Booking b, BookingResource resource, Instant now) {
-		return new BookingDto(b.getId(), resource, local(b.getStartTime()), local(b.getEndTime()), b.getStatus(),
-				b.getLockedPrice().setScale(2, RoundingMode.HALF_UP).toPlainString(), CURRENCY,
-				isCancellable(b, now), local(b.getCreatedAt()), local(b.getActualStart()), local(b.getActualEnd()),
-				b.getEndReason());
-	}
-
-	/** In the booking zone; {@code null} stays {@code null}. */
-	private OffsetDateTime local(Instant instant) {
-		return instant == null ? null : instant.atZone(rules.zone()).toOffsetDateTime();
 	}
 
 	private static ApiException validation(String detail) {

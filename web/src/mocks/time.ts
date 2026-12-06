@@ -1,9 +1,6 @@
-/** UTC offset ("+01:00") of the zone at the given instant, DST aware. */
-export function offsetAt(ms: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(new Date(ms))
-  const name = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
-  return name === 'GMT' ? '+00:00' : name.replace('GMT', '')
-}
+import { offsetAt } from '../utils/week'
+
+export { offsetAt }
 
 /** Zone offset on a local date (taken at noon). */
 export function zoneOffset(date: string, timeZone: string): string {

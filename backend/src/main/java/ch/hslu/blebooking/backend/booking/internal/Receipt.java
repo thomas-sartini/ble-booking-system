@@ -136,6 +136,22 @@ public class Receipt {
 		return true;
 	}
 
+	/**
+	 * Marks the conflict as resolved by an admin (§12.4). Only a receipt with a conflict reason can be resolved; an
+	 * already resolved one keeps its time.
+	 * @return whether it was open before
+	 */
+	boolean resolveConflict(Instant now) {
+		if (conflictReason == null) {
+			throw new IllegalStateException("receipt has no conflict");
+		}
+		if (conflictResolvedAt != null) {
+			return false;
+		}
+		this.conflictResolvedAt = now;
+		return true;
+	}
+
 	public UUID getId() {
 		return id;
 	}

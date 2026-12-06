@@ -22,7 +22,7 @@ public final class TestData {
 	/** Deletes all rows, children before parents. */
 	public void deleteAll() {
 		for (String table : new String[] { "audit_log", "event_publication", "receipt", "invoice", "booking", "terminal", "availability", "resource",
-				"refresh_token", "one_time_token", "device", "\"user\"" }) {
+				"refresh_token", "one_time_token", "invitation", "device", "\"user\"" }) {
 			jdbc.update("DELETE FROM " + table);
 		}
 	}
@@ -54,6 +54,11 @@ public final class TestData {
 
 	public int bookingCount() {
 		return jdbc.queryForObject("SELECT COUNT(*) FROM booking", Integer.class);
+	}
+
+	public void deleteBookings() {
+		jdbc.update("DELETE FROM event_publication");
+		jdbc.update("DELETE FROM booking");
 	}
 
 	public String bookingStatus(long bookingId) {

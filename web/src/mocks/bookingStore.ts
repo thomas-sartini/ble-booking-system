@@ -1,7 +1,7 @@
-import type { Booking, BookingStatus } from '../services/types'
+import type { AdminBooking, Booking, BookingEndReason, BookingStatus, Page } from '../services/types'
 import { priceFor } from '../utils/price'
 import { addDays, todayIn } from '../utils/week'
-import { resourceDetails } from './fixtures'
+import { mockUser, resourceDetails } from './fixtures'
 import { toZoneIso, zoneOffset } from './time'
 
 // In-memory bookings of the mock backend. Tests reset it after every test (src/test/setup.ts).
@@ -19,6 +19,10 @@ interface StoredBooking {
   createdMs: number
   /** Server refuses cancellation although the client was told it is cancellable. */
   locked: boolean
+  /** From terminal receipts (ble-protocol.md §13.2). */
+  actualStartMs: number | null
+  actualEndMs: number | null
+  endReason: BookingEndReason | null
 }
 
 let bookings: StoredBooking[] = []
@@ -46,7 +50,7 @@ export function createStored(
   const booking: StoredBooking = {
     id: nextId++, resourceId, startMs, endMs,
     status: options.status ?? 'BOOKED', owner: options.owner ?? 'me',
-    createdMs: Date.now(), locked: false,
+    createdMs: Date.now(), locked: false, actualStartMs: null, actualEndMs: null, endReason: null,
   }
   bookings.push(booking)
   return booking
@@ -78,6 +82,44 @@ export function toDto(b: StoredBooking): Booking {
     // D12. `locked` is deliberately not part of this, see lockBooking().
     cancellable: b.status === 'BOOKED' && b.startMs > Date.now(),
     createdAt: toZoneIso(b.createdMs, resource.timeZone),
+    actualStart: b.actualStartMs === null ? null : toZoneIso(b.actualStartMs, resource.timeZone),
+    actualEnd: b.actualEndMs === null ? null : toZoneIso(b.actualEndMs, resource.timeZone),
+    endReason: b.endReason,
+  }
+}
+
+/** The owners of the mock bookings: "me" is the signed-in mock user. */
+const OWNERS = {
+  me: { id: mockUser.id, username: mockUser.username, email: mockUser.email },
+  other: { id: 99, username: 'other', email: 'other@example.com' },
+}
+
+export interface AdminBookingQuery {
+  status?: string | null
+  resourceId?: string | null
+  from?: string | null
+  to?: string | null
+  page: number
+  size: number
+}
+
+/** All users' bookings for GET /admin/bookings: overlapping [from, to), latest start first. */
+export function listAll(q: AdminBookingQuery): Page<AdminBooking> {
+  const from = q.from ? Date.parse(q.from) : -Infinity
+  const to = q.to ? Date.parse(q.to) : Infinity
+  const matching = bookings
+    .filter((b) => (!q.status || b.status === q.status)
+      && (!q.resourceId || String(b.resourceId) === q.resourceId)
+      && b.endMs > from && b.startMs < to)
+    .sort((a, b) => b.startMs - a.startMs || b.id - a.id)
+  return {
+    items: matching.slice(q.page * q.size, (q.page + 1) * q.size).map((b) => {
+      const { cancellable: _cancellable, ...dto } = toDto(b)
+      return { ...dto, owner: OWNERS[b.owner] }
+    }),
+    total: matching.length,
+    page: q.page,
+    size: q.size,
   }
 }
 
@@ -88,6 +130,13 @@ export function cancelStored(b: StoredBooking): 'ok' | 'invalid' {
   return 'ok'
 }
 
+/** Resource set INACTIVE (FR-03.02): future BOOKED bookings are cancelled, the rest stays. Returns how many. */
+export function cancelFutureBooked(resourceId: number, nowMs = Date.now()): number {
+  const future = bookings.filter((b) => b.resourceId === resourceId && b.status === 'BOOKED' && b.startMs > nowMs)
+  future.forEach((b) => { b.status = 'CANCELLED' })
+  return future.length
+}
+
 // ---- Test and dev helpers -------------------------------------------------------------------
 
 interface SeedOptions {
@@ -96,11 +145,21 @@ interface SeedOptions {
   start: string
   end: string
   status?: BookingStatus
+  /** ISO-8601, as set by a terminal receipt. */
+  actualStart?: string
+  actualEnd?: string
+  endReason?: BookingEndReason
 }
 
-/** Adds a booking of the mock user. Returns its id. */
-export function seedBooking({ resourceId, start, end, status }: SeedOptions): number {
-  return createStored(resourceId, Date.parse(start), Date.parse(end), { status }).id
+/** Adds a booking of the mock user (or of `other`). Returns its id. */
+export function seedBooking(
+  { resourceId, start, end, status, actualStart, actualEnd, endReason, owner }: SeedOptions & { owner?: 'me' | 'other' },
+): number {
+  const stored = createStored(resourceId, Date.parse(start), Date.parse(end), { status, owner })
+  stored.actualStartMs = actualStart ? Date.parse(actualStart) : null
+  stored.actualEndMs = actualEnd ? Date.parse(actualEnd) : null
+  stored.endReason = endReason ?? null
+  return stored.id
 }
 
 /** Adds a booking of someone else. Seed it after a page loaded to provoke 409 BOOKING_OVERLAP. */
@@ -131,6 +190,9 @@ export function seedDemoBookings(now = new Date()): void {
   const next = weekday(addDays(today, 1), 1)
   const last = weekday(addDays(today, -2), -1)
   seedBooking({ resourceId: 2, start: iso(next, '10:00'), end: iso(next, '11:30') })
-  seedBooking({ resourceId: 1, start: iso(last, '09:00'), end: iso(last, '10:00'), status: 'COMPLETED' })
+  seedBooking({
+    resourceId: 1, start: iso(last, '09:00'), end: iso(last, '10:00'), status: 'COMPLETED',
+    actualStart: iso(last, '09:03'), actualEnd: iso(last, '09:52'), endReason: 'CHECK_OUT',
+  })
   addForeignBooking(2, iso(next, '14:00'), iso(next, '16:00'))
 }

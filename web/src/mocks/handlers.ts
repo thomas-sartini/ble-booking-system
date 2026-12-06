@@ -1,12 +1,27 @@
 import { http, HttpResponse } from 'msw'
-import type { BookingScope, DayAvailability, DayName, Slot, SlotStatus } from '../services/types'
+import type {
+  AccountStatus, BookingScope, DayAvailability, DayName, ResourceRequest, Role, Slot, SlotStatus, UpdateUserRequest,
+} from '../services/types'
 import { contractAvailability, loginResponse, resourceDetails, resourceSummaries } from './fixtures'
 import { BOOKING_HORIZON_DAYS, MAX_DURATION_MINUTES } from '../utils/booking'
 import { addDays } from '../utils/week'
 import {
-  blockingBookings, cancelStored, createStored, findOverlap, getMine, listMine, toDto,
+  blockingBookings, cancelStored, createStored, findOverlap, getMine, listAll, listMine, toDto,
 } from './bookingStore'
+import {
+  acceptInvitation, createInvitation, findInvitation, listInvitations, listUsers, revokeInvitation, updateUser,
+  useResetToken,
+} from './accountStore'
+import { listAudit } from './auditStore'
+import {
+  createAdminResource, getAdminResource, listAdminResources, setAdminResourceStatus, updateAdminResource,
+  validateRequest,
+} from './adminResourceStore'
 import { toZoneIso, zoneOffset } from './time'
+import {
+  isPublicKeyShape, listDevices, listOpenConflicts, listTerminals, registerTerminal, resolveConflict, revokeDevice,
+  setTerminalStatus,
+} from './bleStore'
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 const SLOT_MINUTES = 30
@@ -20,6 +35,8 @@ export function problem(status: number, code: string, detail: string, instance: 
 }
 
 const unauthorized = (instance: string) => problem(401, 'UNAUTHORIZED', 'Authentication required.', instance)
+
+const TERMINAL_STATUSES = ['ACTIVE', 'INACTIVE', 'REMOVED']
 
 const DAY_NAMES: DayName[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
@@ -65,6 +82,34 @@ function buildDays(resourceId: number, from: string, to: string): DayAvailabilit
     days.push({ date, slots })
   }
   return days
+}
+
+const WALK_IN_DURATIONS = [30, 60, 90, 120]
+const MAX_PAGE_SIZE = 100
+
+/** The walk-in start (now, rounded down to the minute) and the end of the window containing it, if any. */
+function walkInWindow(resourceId: number) {
+  const resource = resourceDetails.find((r) => r.id === resourceId)!
+  const startMs = Math.floor(Date.now() / 60_000) * 60_000
+  const local = toZoneIso(startMs, resource.timeZone)
+  const date = local.slice(0, 10)
+  const minute = toMinutes(local.slice(11, 16))
+  const dayName = DAY_NAMES[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]
+  const ends = resource.windows
+    .filter((w) => w.dayOfWeek === dayName && toMinutes(w.start) <= minute && minute < toMinutes(w.end))
+    .map((w) => Date.parse(`${date}T${w.end}:00${zoneOffset(date, resource.timeZone)}`))
+  return { resource, startMs, windowEndMs: ends.length ? Math.max(...ends) : null }
+}
+
+/** page/size of the admin lists, or a problem response. */
+function paging(url: URL, instance: string) {
+  const page = Number(url.searchParams.get('page') ?? 0)
+  const size = Number(url.searchParams.get('size') ?? 20)
+  if (!Number.isInteger(page) || page < 0) return problem(400, 'VALIDATION_ERROR', 'page must not be negative.', instance)
+  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) {
+    return problem(400, 'VALIDATION_ERROR', `size must be between 1 and ${MAX_PAGE_SIZE}.`, instance)
+  }
+  return { page, size }
 }
 
 export const handlers = [
@@ -211,5 +256,274 @@ export const handlers = [
       return problem(409, 'INVALID_STATUS', 'The booking can no longer be cancelled.', instance)
     }
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---- ble-protocol.md §12.1 devices ----------------------------------------------------------
+
+  http.get(`${BASE}/devices`, ({ request }) => {
+    if (!request.headers.get('Authorization')) return unauthorized('/devices')
+    return HttpResponse.json(listDevices())
+  }),
+
+  http.delete(`${BASE}/devices/:id`, ({ request, params }) => {
+    const instance = `/devices/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    if (revokeDevice(Number(params.id)) === 'not-found') return problem(404, 'NOT_FOUND', 'Device not found.', instance)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---- §12.4 terminals and receipt conflicts (ADMIN; the mock does not check the role) ---------
+
+  http.get(`${BASE}/admin/terminals`, ({ request }) => {
+    if (!request.headers.get('Authorization')) return unauthorized('/admin/terminals')
+    return HttpResponse.json(listTerminals())
+  }),
+
+  http.post(`${BASE}/admin/terminals`, async ({ request }) => {
+    const instance = '/admin/terminals'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { resourceId?: unknown; publicKey?: unknown } | null
+    if (typeof body?.resourceId !== 'number') return problem(400, 'VALIDATION_ERROR', 'resourceId is required.', instance)
+    if (typeof body.publicKey !== 'string' || !isPublicKeyShape(body.publicKey)) {
+      return problem(400, 'VALIDATION_ERROR', 'publicKey must be a P-256 public key (b64u, 87 chars).', instance)
+    }
+    const result = registerTerminal(body.resourceId, body.publicKey)
+    if (!result.ok && result.code === 'NOT_FOUND') return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    if (!result.ok) {
+      return problem(409, 'TERMINAL_EXISTS', 'The resource already has an ACTIVE or INACTIVE terminal.', instance)
+    }
+    return HttpResponse.json(result.bundle, { status: 201 })
+  }),
+
+  http.patch(`${BASE}/admin/terminals/:id`, async ({ request, params }) => {
+    const instance = `/admin/terminals/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { status?: unknown } | null
+    if (typeof body?.status !== 'string' || !TERMINAL_STATUSES.includes(body.status)) {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE, INACTIVE or REMOVED.', instance)
+    }
+    const result = setTerminalStatus(Number(params.id), body.status as 'ACTIVE' | 'INACTIVE' | 'REMOVED')
+    if (!result.ok && result.code === 'NOT_FOUND') return problem(404, 'NOT_FOUND', 'Terminal not found.', instance)
+    if (!result.ok) return problem(400, 'VALIDATION_ERROR', 'A removed terminal cannot change its status.', instance)
+    return HttpResponse.json(result.terminal)
+  }),
+
+  http.get(`${BASE}/admin/receipt-conflicts`, ({ request }) => {
+    const instance = '/admin/receipt-conflicts'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const status = new URL(request.url).searchParams.get('status')
+    if (status !== 'OPEN') return problem(400, 'VALIDATION_ERROR', 'status must be OPEN.', instance)
+    return HttpResponse.json(listOpenConflicts())
+  }),
+
+  http.post(`${BASE}/admin/receipt-conflicts/:id/resolve`, async ({ request, params }) => {
+    const instance = `/admin/receipt-conflicts/${params.id}/resolve`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { note?: unknown } | null
+    const note = typeof body?.note === 'string' ? body.note.trim() : ''
+    if (!note) return problem(400, 'VALIDATION_ERROR', 'note is required.', instance)
+    if (note.length > 500) return problem(400, 'VALIDATION_ERROR', 'note must be at most 500 characters.', instance)
+    const resolved = resolveConflict(String(params.id), note)
+    if (!resolved) return problem(404, 'NOT_FOUND', 'Receipt conflict not found.', instance)
+    return HttpResponse.json(resolved)
+  }),
+
+  // ---- FR-07.04 audit log and FR-04.05 all bookings (ADMIN; the mock does not check the role) ---
+
+  http.get(`${BASE}/admin/audit-log`, ({ request }) => {
+    const instance = '/admin/audit-log'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const q = (k: string) => url.searchParams.get(k)
+    return HttpResponse.json(listAudit({
+      action: q('action'), outcome: q('outcome'), actorId: q('actorId'), from: q('from'), to: q('to'), ...p,
+    }))
+  }),
+
+  // ---- FR-01.01 invitations, FR-01.03 users, FR-01.05 password reset (the mock does not check the role) ----
+
+  http.get(`${BASE}/admin/users`, ({ request }) => {
+    const instance = '/admin/users'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const q = (k: string) => url.searchParams.get(k) ?? undefined
+    return HttpResponse.json(listUsers({ role: q('role') as Role | undefined, status: q('status') as AccountStatus | undefined, q: q('q'), ...p }))
+  }),
+
+  http.patch(`${BASE}/admin/users/:id`, async ({ request, params }) => {
+    const instance = `/admin/users/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const result = updateUser(Number(params.id), (await request.json()) as UpdateUserRequest)
+    if ('error' in result) return problem(result.error.status, result.error.code, result.error.detail, instance)
+    return HttpResponse.json(result.user)
+  }),
+
+  http.get(`${BASE}/admin/invitations`, ({ request }) => {
+    const instance = '/admin/invitations'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const p = paging(new URL(request.url), instance)
+    if (p instanceof Response) return p
+    return HttpResponse.json(listInvitations(p.page, p.size))
+  }),
+
+  http.post(`${BASE}/admin/invitations`, async ({ request }) => {
+    const instance = '/admin/invitations'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { email?: string; role?: Role } | null
+    if (!body?.email || !body.role) return problem(400, 'VALIDATION_ERROR', 'email and role are required.', instance)
+    const created = createInvitation(body.email, body.role)
+    if (created === 'EXISTS') return problem(409, 'USER_EXISTS', 'A user with this email address already exists.', instance)
+    return HttpResponse.json(created, { status: 201 })
+  }),
+
+  http.delete(`${BASE}/admin/invitations/:id`, ({ request, params }) => {
+    const instance = `/admin/invitations/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    return revokeInvitation(Number(params.id))
+      ? new HttpResponse(null, { status: 204 })
+      : problem(404, 'NOT_FOUND', 'Invitation not found.', instance)
+  }),
+
+  http.get(`${BASE}/invitations/:token`, ({ params }) => {
+    const info = findInvitation(String(params.token))
+    return info
+      ? HttpResponse.json(info)
+      : problem(410, 'INVITATION_INVALID', 'This invitation is invalid.', `/invitations/${params.token}`)
+  }),
+
+  http.post(`${BASE}/invitations/:token/accept`, async ({ request, params }) => {
+    const instance = `/invitations/${params.token}/accept`
+    const b = (await request.json().catch(() => null)) as Record<string, string> | null
+    if (!b?.username || !b.firstName || !b.lastName || (b.password ?? '').length < 10) {
+      return problem(400, 'VALIDATION_ERROR', 'All fields are required; the password needs at least 10 characters.', instance)
+    }
+    const result = acceptInvitation(String(params.token), b.username, b.firstName, b.lastName)
+    if ('error' in result) return problem(result.error.status, result.error.code, result.error.detail, instance)
+    return HttpResponse.json(result.user, { status: 201 })
+  }),
+
+  http.post(`${BASE}/auth/password-reset`, async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { email?: string } | null
+    if (!body?.email) return problem(400, 'VALIDATION_ERROR', 'email is required.', '/auth/password-reset')
+    return new HttpResponse(null, { status: 202 })  // always, whether the address is registered or not
+  }),
+
+  http.post(`${BASE}/auth/password-reset/:token`, async ({ request, params }) => {
+    const instance = `/auth/password-reset/${params.token}`
+    const body = (await request.json().catch(() => null)) as { password?: string } | null
+    if ((body?.password ?? '').length < 10) return problem(400, 'VALIDATION_ERROR', 'The password needs at least 10 characters.', instance)
+    return useResetToken(String(params.token))
+      ? new HttpResponse(null, { status: 204 })
+      : problem(410, 'RESET_TOKEN_INVALID', 'This link is invalid.', instance)
+  }),
+
+  http.get(`${BASE}/admin/bookings`, ({ request }) => {
+    const instance = '/admin/bookings'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const q = (k: string) => url.searchParams.get(k)
+    return HttpResponse.json(listAll({ status: q('status'), resourceId: q('resourceId'), from: q('from'), to: q('to'), ...p }))
+  }),
+
+  // ---- FR-03.01 / FR-03.02 resource administration (ADMIN; the mock does not check the role) ----
+
+  http.get(`${BASE}/admin/resources`, ({ request }) => {
+    const instance = '/admin/resources'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const status = url.searchParams.get('status')
+    if (status && status !== 'ACTIVE' && status !== 'INACTIVE') {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE or INACTIVE.', instance)
+    }
+    return HttpResponse.json(listAdminResources({
+      status: (status as 'ACTIVE' | 'INACTIVE' | null) ?? undefined, q: url.searchParams.get('q') ?? undefined, ...p,
+    }))
+  }),
+
+  http.get(`${BASE}/admin/resources/:id`, ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const resource = getAdminResource(Number(params.id))
+    return resource ? HttpResponse.json(resource) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+  }),
+
+  http.post(`${BASE}/admin/resources`, async ({ request }) => {
+    const instance = '/admin/resources'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as ResourceRequest | null
+    const error = validateRequest(body)
+    if (error) return problem(400, 'VALIDATION_ERROR', error, instance)
+    return HttpResponse.json(createAdminResource(body!), { status: 201 })
+  }),
+
+  http.put(`${BASE}/admin/resources/:id`, async ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as ResourceRequest | null
+    const error = validateRequest(body)
+    if (error) return problem(400, 'VALIDATION_ERROR', error, instance)
+    const updated = updateAdminResource(Number(params.id), body!)
+    return updated ? HttpResponse.json(updated) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+  }),
+
+  http.patch(`${BASE}/admin/resources/:id/status`, async ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}/status`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { status?: unknown } | null
+    if (body?.status !== 'ACTIVE' && body?.status !== 'INACTIVE') {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE or INACTIVE.', instance)
+    }
+    const result = setAdminResourceStatus(Number(params.id), body.status)
+    return result ? HttpResponse.json(result) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+  }),
+
+  // ---- FR-03.05 walk-in -----------------------------------------------------------------------
+
+  http.get(`${BASE}/resources/:id/walk-in`, ({ request, params }) => {
+    const instance = `/resources/${params.id}/walk-in`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const id = Number(params.id)
+    if (!resourceDetails.some((r) => r.id === id)) return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    const { resource, startMs, windowEndMs } = walkInWindow(id)
+    const start = toZoneIso(startMs, resource.timeZone)
+    if (windowEndMs === null) return HttpResponse.json({ start, freeUntil: null, durations: [] })
+    const blocking = blockingBookings(id).filter((b) => b.startMs < windowEndMs && b.endMs > startMs)
+    if (blocking.some((b) => b.startMs <= startMs)) return HttpResponse.json({ start, freeUntil: null, durations: [] })
+    const freeUntilMs = Math.min(windowEndMs, ...blocking.map((b) => b.startMs))
+    return HttpResponse.json({
+      start,
+      freeUntil: toZoneIso(freeUntilMs, resource.timeZone),
+      durations: WALK_IN_DURATIONS.filter((m) => startMs + m * 60_000 <= freeUntilMs),
+    })
+  }),
+
+  http.post(`${BASE}/resources/:id/walk-in`, async ({ request, params }) => {
+    const instance = `/resources/${params.id}/walk-in`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { durationMinutes?: unknown } | null
+    const minutes = body?.durationMinutes
+    if (typeof minutes !== 'number' || !WALK_IN_DURATIONS.includes(minutes)) {
+      return problem(400, 'VALIDATION_ERROR', 'durationMinutes must be one of [30, 60, 90, 120].', instance)
+    }
+    const id = Number(params.id)
+    if (!resourceDetails.some((r) => r.id === id)) return problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+    const { startMs, windowEndMs } = walkInWindow(id)
+    const endMs = startMs + minutes * 60_000
+    if (windowEndMs === null || endMs > windowEndMs) {
+      return problem(409, 'OUTSIDE_AVAILABILITY', 'This time is not bookable for you.', instance)
+    }
+    if (findOverlap(id, startMs, endMs)) {
+      return problem(409, 'BOOKING_OVERLAP', 'The resource is already booked at this time.', instance)
+    }
+    const stored = createStored(id, startMs, endMs)
+    return HttpResponse.json(toDto(stored), { status: 201, headers: { Location: `/bookings/${stored.id}` } })
   }),
 ]

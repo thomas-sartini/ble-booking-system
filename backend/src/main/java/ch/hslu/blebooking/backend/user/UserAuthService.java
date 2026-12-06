@@ -16,6 +16,13 @@ public interface UserAuthService {
 	Optional<AuthUserDetails> findByIdentifier(String identifier);
 
 	/**
+	 * Find a user by email (case-insensitive). Unlike {@link #findByIdentifier(String)} a username never matches.
+	 * @param email the email address
+	 * @return user details if found
+	 */
+	Optional<AuthUserDetails> findByEmail(String email);
+
+	/**
 	 * Find a user by ID.
 	 * @param userId the user ID
 	 * @return user details if found
@@ -34,5 +41,12 @@ public interface UserAuthService {
 	 * @param userId the user ID
 	 */
 	void recordSuccessfulLogin(Long userId);
+
+	/**
+	 * Set a new password hash and clear the login throttling (failed attempts and lock).
+	 * @param userId the user ID
+	 * @param passwordHash hashed password (Argon2)
+	 */
+	void updatePassword(Long userId, String passwordHash);
 
 }

@@ -9,12 +9,13 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 
-public interface BookingRepository extends JpaRepository<Booking, Long> {
+public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpecificationExecutor<Booking> {
 
 	/** Bookings of a resource in the given statuses that overlap [rangeStart, rangeEnd). */
 	List<Booking> findByResourceIdAndStatusInAndStartTimeBeforeAndEndTimeAfter(Long resourceId,
@@ -33,6 +34,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select b from Booking b where b.id = :id")
 	Optional<Booking> lockById(Long id);
+
+	/** Locks the BOOKED bookings of the resource that start after {@code after}, e.g. to cancel them (FR-03.02). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Booking b where b.resourceId = :resourceId and b.status = ch.hslu.blebooking.backend.booking.BookingStatus.BOOKED and b.startTime > :after order by b.id")
+	List<Booking> lockFutureBooked(Long resourceId, Instant after);
 
 	/** Ids of bookings in a status whose end is before the given time, oldest end first (jobs of §13.3). */
 	@Query("select b.id from Booking b where b.status = :status and b.endTime < :endBefore order by b.endTime, b.id")

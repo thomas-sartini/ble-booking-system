@@ -51,3 +51,29 @@ export function longDateLabel(date: string): string {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(parse(date))
 }
+
+/**
+ * An instant (e.g. "2026-11-26T13:00:00Z" or with offset) as date and time in the given zone:
+ * "Thu, 26 Nov 2026, 14:00". Used for device, terminal and receipt times, which the API sends in UTC.
+ */
+export function formatInstant(iso: string, timeZone = 'Europe/Zurich'): string {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return iso
+  const date = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone,
+  }).format(d)
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(d)
+  return `${date}, ${time}`
+}
+
+/** UTC offset ("+01:00") of the zone at the given instant, DST aware. */
+export function offsetAt(ms: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(new Date(ms))
+  const name = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
+  return name === 'GMT' ? '+00:00' : name.replace('GMT', '')
+}
+
+/** Local midnight of a "yyyy-MM-dd" date in the zone, as ISO-8601 with offset: 2026-11-17T00:00:00+01:00 */
+export function startOfDayIso(date: string, timeZone = 'Europe/Zurich'): string {
+  return `${date}T00:00:00${offsetAt(Date.parse(`${date}T00:00:00Z`), timeZone)}`
+}

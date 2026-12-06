@@ -36,6 +36,22 @@ public class OneTimeToken {
 		// for JPA
 	}
 
+	/** A token that has not been used yet. */
+	static OneTimeToken create(Long userId, String tokenHash, String purpose, Instant expiresAt,
+			Long createdByUserId) {
+		OneTimeToken token = new OneTimeToken();
+		token.userId = userId;
+		token.tokenHash = tokenHash;
+		token.purpose = purpose;
+		token.expiresAt = expiresAt;
+		token.createdByUserId = createdByUserId;
+		return token;
+	}
+
+	void markUsed(Instant at) {
+		this.usedAt = at;
+	}
+
 	public Long getId() {
 		return id;
 	}

@@ -73,6 +73,15 @@ export const mockUser: User = {
   role: 'STAFF',
 }
 
+export const adminUser: User = {
+  id: 1,
+  email: 'admin@example.com',
+  username: 'admin',
+  firstName: 'Ada',
+  lastName: 'Admin',
+  role: 'ADMIN',
+}
+
 export const loginResponse: LoginResponse = {
   accessToken: 'access-1',
   tokenType: 'Bearer',

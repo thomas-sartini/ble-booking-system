@@ -53,6 +53,19 @@ public class Resource {
 		this.position = position;
 	}
 
+	/** Replaces all editable fields; the status is changed with {@link #setStatus}. */
+	void update(String name, String description, BigDecimal pricePerHour, ResourceType type, String position) {
+		this.name = name;
+		this.description = description;
+		this.pricePerHour = pricePerHour;
+		this.type = type;
+		this.position = position;
+	}
+
+	void setStatus(ResourceStatus status) {
+		this.status = status;
+	}
+
 	public Long getId() {
 		return id;
 	}

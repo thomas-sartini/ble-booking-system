@@ -1,5 +1,7 @@
 package ch.hslu.blebooking.backend.user.internal;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -21,7 +23,7 @@ class UserManagementServiceImpl implements UserManagementService {
 	}
 
 	@Override
-	public void createUser(String email, String username, String passwordHash, Role role, UserStatus status,
+	public long createUser(String email, String username, String passwordHash, Role role, UserStatus status,
 			String firstName, String lastName) {
 		User user = new User();
 		user.setEmail(email);
@@ -32,7 +34,7 @@ class UserManagementServiceImpl implements UserManagementService {
 		user.setFirstName(firstName);
 		user.setLastName(lastName);
 		user.setFailedAttempts(0L);
-		userRepository.save(user);
+		return userRepository.save(user).getId();
 	}
 
 	@Override
@@ -41,16 +43,32 @@ class UserManagementServiceImpl implements UserManagementService {
 	}
 
 	@Override
+	public boolean emailExists(String email) {
+		return userRepository.existsByEmailIgnoreCase(email);
+	}
+
+	@Override
+	public boolean usernameExists(String username) {
+		return userRepository.existsByUsernameIgnoreCase(username);
+	}
+
+	@Override
 	public Optional<UserDto> getUserById(Long userId) {
-		return userRepository.findById(userId)
-			.map(user -> new UserDto(
-				user.getId(),
-				user.getEmail(),
-				user.getUsername(),
-				user.getFirstName(),
-				user.getLastName(),
-				user.getRole()
-			));
+		return userRepository.findById(userId).map(UserManagementServiceImpl::toDto);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<UserDto> getUsersByIds(Collection<Long> userIds) {
+		if (userIds.isEmpty()) {
+			return List.of();
+		}
+		return userRepository.findAllById(userIds).stream().map(UserManagementServiceImpl::toDto).toList();
+	}
+
+	private static UserDto toDto(User user) {
+		return new UserDto(user.getId(), user.getEmail(), user.getUsername(), user.getFirstName(),
+				user.getLastName(), user.getRole());
 	}
 
 }
