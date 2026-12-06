@@ -36,6 +36,17 @@ export function messageForError(err: unknown, overrides: Partial<Record<string, 
       return 'This resource has no active terminal.'
     case 'TERMINAL_EXISTS':
       return 'This resource already has a terminal. Remove the old terminal first.'
+    // accounts, invitations, password reset
+    case 'USER_EXISTS':
+      return err.detail ?? 'This email address or username is already registered.'
+    case 'SELF_CHANGE_FORBIDDEN':
+      return 'You cannot deactivate or demote your own account.'
+    case 'LAST_ADMIN':
+      return 'The last active administrator cannot be deactivated or demoted.'
+    case 'INVITATION_INVALID':
+      return 'This invitation link is invalid, expired or has already been used. Ask an administrator for a new one.'
+    case 'RESET_TOKEN_INVALID':
+      return 'This link is invalid, expired or has already been used. Request a new one.'
     case 'TOO_MANY_REQUESTS':
       return 'Too many requests. Please wait a moment and try again.'
     default:

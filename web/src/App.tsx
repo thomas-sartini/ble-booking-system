@@ -15,11 +15,16 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { AdminBookingsPage } from './pages/AdminBookingsPage';
 import { AdminResourcesPage } from './pages/AdminResourcesPage';
 import { AdminResourceFormPage } from './pages/AdminResourceFormPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AdminRoute } from './components/AdminRoute';
 
 export const AppRoutes: React.FC = () => (
     <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
@@ -35,6 +40,7 @@ export const AppRoutes: React.FC = () => (
                     <Route path="/admin/terminals" element={<TerminalsPage />} />
                     <Route path="/admin/receipt-conflicts" element={<ReceiptConflictsPage />} />
                     <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+                    <Route path="/admin/users" element={<AdminUsersPage />} />
                     <Route path="/admin/audit-log" element={<AuditLogPage />} />
                 </Route>
                 <Route path="/dashboard" element={<Navigate to="/resources" replace />} />

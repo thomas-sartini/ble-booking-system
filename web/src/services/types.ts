@@ -260,3 +260,56 @@ export interface ResourceStatusResult {
   status: ResourceStatus
   cancelledBookings: number
 }
+
+// ---- Users, invitations and password reset (FR-01.01, FR-01.03, FR-01.05) -------------------------
+
+/** DEACTIVATED accounts cannot sign in; INVITED is never set through the admin API. */
+export type AccountStatus = 'ACTIVE' | 'DEACTIVATED' | 'INVITED'
+
+/** A user in the admin list. `createdAt` is a UTC instant. */
+export interface AdminUser {
+  id: number
+  email: string
+  username: string | null
+  firstName: string
+  lastName: string
+  role: Role
+  status: AccountStatus
+  createdAt: string
+}
+
+export interface AdminUserFilter {
+  role?: Role
+  status?: AccountStatus
+  q?: string
+}
+
+/** Fields that are left out stay as they are. `status` is ACTIVE or DEACTIVATED. */
+export interface UpdateUserRequest {
+  firstName?: string
+  lastName?: string
+  role?: Role
+  status?: 'ACTIVE' | 'DEACTIVATED'
+}
+
+/** An open invitation (not used, not revoked, not expired). The token is only in the mail. */
+export interface Invitation {
+  id: number
+  email: string
+  role: Role
+  createdAt: string
+  expiresAt: string
+}
+
+/** What the registration page shows for a valid token. */
+export interface InvitationInfo {
+  email: string
+  role: Role
+}
+
+export interface AcceptInvitationRequest {
+  username: string
+  firstName: string
+  lastName: string
+  password: string
+}

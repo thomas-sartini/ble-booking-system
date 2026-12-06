@@ -89,7 +89,8 @@ async function parse<T>(response: Response): Promise<T> {
 
 /** Calls the backend with the bearer token. Refreshes once on 401 and replays the request. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const isAuthCall = path.startsWith('/auth/')
+  // Calls that work without a login (the token in the path is the credential): no bearer token, no refresh.
+  const isAuthCall = path.startsWith('/auth/') || path.startsWith('/invitations/')
   let response = await send(path, options, !isAuthCall)
 
   if (response.status === 401 && !isAuthCall) {

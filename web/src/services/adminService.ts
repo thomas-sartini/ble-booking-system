@@ -3,6 +3,7 @@ import type {
   AdminBooking, AdminBookingFilter, AdminResourceDetails, AdminResourceFilter, AdminResourceSummary, AuditLogEntry,
   AuditLogFilter, Page, ProvisioningBundle, ReceiptConflict, RegisterTerminalRequest, ResourceRequest,
   ResourceStatus, ResourceStatusResult, Terminal, TerminalStatus,
+  AdminUser, AdminUserFilter, Invitation, Role, UpdateUserRequest,
 } from './types'
 
 /** Page size of the admin lists; the backend allows at most 100. */
@@ -58,5 +59,26 @@ export const adminService = {
   /** FR-03.02: INACTIVE cancels the future BOOKED bookings; the answer says how many. There is no DELETE. */
   setResourceStatus(id: number, status: ResourceStatus) {
     return apiRequest<ResourceStatusResult>(`/admin/resources/${id}/status`, { method: 'PATCH', body: { status } })
+  },
+  /** FR-01.03: all accounts, sorted by name. `q` searches email, username and names. */
+  listUsers(filter: AdminUserFilter, page: number, signal?: AbortSignal) {
+    return apiRequest<Page<AdminUser>>('/admin/users', {
+      query: { role: filter.role, status: filter.status, q: filter.q?.trim() || undefined, page, size: ADMIN_PAGE_SIZE }, signal,
+    })
+  },
+  /** Deactivating also ends all sessions of the user. 409: SELF_CHANGE_FORBIDDEN, LAST_ADMIN. */
+  updateUser(id: number, request: UpdateUserRequest) {
+    return apiRequest<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: request })
+  },
+  /** FR-01.01: open invitations, newest first. */
+  listInvitations(page: number, signal?: AbortSignal) {
+    return apiRequest<Page<Invitation>>('/admin/invitations', { query: { page, size: ADMIN_PAGE_SIZE }, signal })
+  },
+  /** Sends the mail asynchronously after the commit; 409 USER_EXISTS if the address is registered. An open invitation for it is replaced. */
+  createInvitation(email: string, role: Role) {
+    return apiRequest<Invitation>('/admin/invitations', { method: 'POST', body: { email, role } })
+  },
+  revokeInvitation(id: number) {
+    return apiRequest<void>(`/admin/invitations/${id}`, { method: 'DELETE' })
   },
 }

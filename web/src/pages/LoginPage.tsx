@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -87,13 +87,12 @@ export function LoginPage() {
                                     placeholder="••••••••••••"
                                     className="h-10"
                                 />
-                                <a
-                                    href="#forgot"
-                                    onClick={(e) => e.preventDefault()}
+                                <Link
+                                    to="/reset-password"
                                     className="self-end rounded-sm text-sm font-medium underline-offset-4 hover:underline"
                                 >
                                     Forgot password?
-                                </a>
+                                </Link>
                             </div>
                             <Button type="submit" size="lg" className="w-full" disabled={loading}>
                                 {loading ? 'Signing in...' : 'Sign In'}

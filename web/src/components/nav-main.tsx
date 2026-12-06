@@ -1,4 +1,4 @@
-import { Boxes, CalendarDays, CalendarRange, FileWarning, LayoutGrid, Radio, Receipt, ScrollText, Smartphone } from 'lucide-react';
+import { Boxes, CalendarDays, CalendarRange, FileWarning, LayoutGrid, Radio, Receipt, ScrollText, Smartphone, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +65,7 @@ export function NavMain() {
                                 <NavItem to="/admin/terminals" icon={<Radio />}>Terminals</NavItem>
                                 <NavItem to="/admin/receipt-conflicts" icon={<FileWarning />}>Receipt conflicts</NavItem>
                                 <NavItem to="/admin/bookings" icon={<CalendarRange />}>Bookings</NavItem>
+                                <NavItem to="/admin/users" icon={<Users />}>Users</NavItem>
                                 <NavItem to="/admin/audit-log" icon={<ScrollText />}>Audit log</NavItem>
                             </SidebarMenu>
                         </nav>
