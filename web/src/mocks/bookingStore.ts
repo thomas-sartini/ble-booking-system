@@ -130,6 +130,13 @@ export function cancelStored(b: StoredBooking): 'ok' | 'invalid' {
   return 'ok'
 }
 
+/** Resource set INACTIVE (FR-03.02): future BOOKED bookings are cancelled, the rest stays. Returns how many. */
+export function cancelFutureBooked(resourceId: number, nowMs = Date.now()): number {
+  const future = bookings.filter((b) => b.resourceId === resourceId && b.status === 'BOOKED' && b.startMs > nowMs)
+  future.forEach((b) => { b.status = 'CANCELLED' })
+  return future.length
+}
+
 // ---- Test and dev helpers -------------------------------------------------------------------
 
 interface SeedOptions {

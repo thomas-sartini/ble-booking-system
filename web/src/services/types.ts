@@ -212,3 +212,51 @@ export interface WalkInOptions {
   freeUntil: string | null
   durations: number[]
 }
+
+// ---- Resource administration (FR-03.01, FR-03.02) -----------------------------------------------
+
+export type ResourceStatus = 'ACTIVE' | 'INACTIVE'
+/** Roles a window can be for. Admins may book in every window. */
+export type WindowRole = 'STUDENT' | 'STAFF'
+
+/** The current (not removed) terminal of a resource. */
+export interface AdminResourceTerminal {
+  id: number
+  status: TerminalStatus
+}
+
+/** Resource in the admin list, in any status. */
+export interface AdminResourceSummary extends ResourceSummary {
+  status: ResourceStatus
+  terminal: AdminResourceTerminal | null
+}
+
+export interface AdminWindow extends WeeklyWindow {
+  permittedRole: WindowRole
+}
+
+export interface AdminResourceDetails extends AdminResourceSummary {
+  timeZone: string
+  windows: AdminWindow[]
+}
+
+/** Body of POST and PUT /admin/resources; a PUT replaces all windows. */
+export interface ResourceRequest {
+  name: string
+  description: string | null
+  type: ResourceType
+  position: string | null
+  pricePerHour: string
+  windows: AdminWindow[]
+}
+
+export interface AdminResourceFilter {
+  status?: ResourceStatus
+  q?: string
+}
+
+export interface ResourceStatusResult {
+  id: number
+  status: ResourceStatus
+  cancelledBookings: number
+}

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { BookingScope, DayAvailability, DayName, Slot, SlotStatus } from '../services/types'
+import type { BookingScope, DayAvailability, DayName, ResourceRequest, Slot, SlotStatus } from '../services/types'
 import { contractAvailability, loginResponse, resourceDetails, resourceSummaries } from './fixtures'
 import { BOOKING_HORIZON_DAYS, MAX_DURATION_MINUTES } from '../utils/booking'
 import { addDays } from '../utils/week'
@@ -7,6 +7,10 @@ import {
   blockingBookings, cancelStored, createStored, findOverlap, getMine, listAll, listMine, toDto,
 } from './bookingStore'
 import { listAudit } from './auditStore'
+import {
+  createAdminResource, getAdminResource, listAdminResources, setAdminResourceStatus, updateAdminResource,
+  validateRequest,
+} from './adminResourceStore'
 import { toZoneIso, zoneOffset } from './time'
 import {
   isPublicKeyShape, listDevices, listOpenConflicts, listTerminals, registerTerminal, resolveConflict, revokeDevice,
@@ -340,6 +344,60 @@ export const handlers = [
     if (p instanceof Response) return p
     const q = (k: string) => url.searchParams.get(k)
     return HttpResponse.json(listAll({ status: q('status'), resourceId: q('resourceId'), from: q('from'), to: q('to'), ...p }))
+  }),
+
+  // ---- FR-03.01 / FR-03.02 resource administration (ADMIN; the mock does not check the role) ----
+
+  http.get(`${BASE}/admin/resources`, ({ request }) => {
+    const instance = '/admin/resources'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const p = paging(url, instance)
+    if (p instanceof Response) return p
+    const status = url.searchParams.get('status')
+    if (status && status !== 'ACTIVE' && status !== 'INACTIVE') {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE or INACTIVE.', instance)
+    }
+    return HttpResponse.json(listAdminResources({
+      status: (status as 'ACTIVE' | 'INACTIVE' | null) ?? undefined, q: url.searchParams.get('q') ?? undefined, ...p,
+    }))
+  }),
+
+  http.get(`${BASE}/admin/resources/:id`, ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const resource = getAdminResource(Number(params.id))
+    return resource ? HttpResponse.json(resource) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+  }),
+
+  http.post(`${BASE}/admin/resources`, async ({ request }) => {
+    const instance = '/admin/resources'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as ResourceRequest | null
+    const error = validateRequest(body)
+    if (error) return problem(400, 'VALIDATION_ERROR', error, instance)
+    return HttpResponse.json(createAdminResource(body!), { status: 201 })
+  }),
+
+  http.put(`${BASE}/admin/resources/:id`, async ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as ResourceRequest | null
+    const error = validateRequest(body)
+    if (error) return problem(400, 'VALIDATION_ERROR', error, instance)
+    const updated = updateAdminResource(Number(params.id), body!)
+    return updated ? HttpResponse.json(updated) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
+  }),
+
+  http.patch(`${BASE}/admin/resources/:id/status`, async ({ request, params }) => {
+    const instance = `/admin/resources/${params.id}/status`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { status?: unknown } | null
+    if (body?.status !== 'ACTIVE' && body?.status !== 'INACTIVE') {
+      return problem(400, 'VALIDATION_ERROR', 'status must be ACTIVE or INACTIVE.', instance)
+    }
+    const result = setAdminResourceStatus(Number(params.id), body.status)
+    return result ? HttpResponse.json(result) : problem(404, 'NOT_FOUND', 'Resource not found.', instance)
   }),
 
   // ---- FR-03.05 walk-in -----------------------------------------------------------------------

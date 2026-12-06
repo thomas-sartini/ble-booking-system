@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { resetAdminResources } from '../mocks/adminResourceStore'
 import { resetAudit } from '../mocks/auditStore'
 import { resetBle } from '../mocks/bleStore'
 import { resetBookings } from '../mocks/bookingStore'
@@ -25,6 +26,7 @@ afterEach(() => {
   resetBookings()
   resetBle()
   resetAudit()
+  resetAdminResources()
   server.resetHandlers()
   localStorage.clear()
 })

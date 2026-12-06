@@ -1,7 +1,8 @@
 import { apiRequest } from './apiClient'
 import type {
-  AdminBooking, AdminBookingFilter, AuditLogEntry, AuditLogFilter, Page, ProvisioningBundle, ReceiptConflict,
-  RegisterTerminalRequest, Terminal, TerminalStatus,
+  AdminBooking, AdminBookingFilter, AdminResourceDetails, AdminResourceFilter, AdminResourceSummary, AuditLogEntry,
+  AuditLogFilter, Page, ProvisioningBundle, ReceiptConflict, RegisterTerminalRequest, ResourceRequest,
+  ResourceStatus, ResourceStatusResult, Terminal, TerminalStatus,
 } from './types'
 
 /** Page size of the admin lists; the backend allows at most 100. */
@@ -37,5 +38,25 @@ export const adminService = {
     return apiRequest<Page<AdminBooking>>('/admin/bookings', {
       query: { ...filter, page, size: ADMIN_PAGE_SIZE }, signal,
     })
+  },
+  /** FR-03.01: all resources including INACTIVE, sorted by name. */
+  listResources(filter: AdminResourceFilter, page: number, signal?: AbortSignal) {
+    return apiRequest<Page<AdminResourceSummary>>('/admin/resources', {
+      query: { status: filter.status, q: filter.q?.trim() || undefined, page, size: ADMIN_PAGE_SIZE }, signal,
+    })
+  },
+  getResource(id: number | string, signal?: AbortSignal) {
+    return apiRequest<AdminResourceDetails>(`/admin/resources/${id}`, { signal })
+  },
+  createResource(request: ResourceRequest) {
+    return apiRequest<AdminResourceDetails>('/admin/resources', { method: 'POST', body: request })
+  },
+  /** Replaces all fields and all windows. Existing bookings keep their price. */
+  updateResource(id: number, request: ResourceRequest) {
+    return apiRequest<AdminResourceDetails>(`/admin/resources/${id}`, { method: 'PUT', body: request })
+  },
+  /** FR-03.02: INACTIVE cancels the future BOOKED bookings; the answer says how many. There is no DELETE. */
+  setResourceStatus(id: number, status: ResourceStatus) {
+    return apiRequest<ResourceStatusResult>(`/admin/resources/${id}/status`, { method: 'PATCH', body: { status } })
   },
 }
