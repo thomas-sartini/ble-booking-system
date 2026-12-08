@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
+import { HsluLogo } from '@/components/HsluLogo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -13,11 +14,14 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     return (
         <Sidebar collapsible="offcanvas" {...props}>
             <SidebarHeader>
+                <Link to="/resources" onClick={() => setOpenMobile(false)} className="px-2 pt-2 pb-1 text-foreground">
+                    <HsluLogo className="h-6 w-auto" />
+                </Link>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild size="lg" className="data-[slot=sidebar-menu-button]:p-1.5!">
                             <Link to="/resources" onClick={() => setOpenMobile(false)}>
-                                <span className="flex h-8 items-center rounded-md bg-primary px-2 text-sm font-bold text-primary-foreground">BLE</span>
+                                <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
                                 <span className="grid flex-1 text-left leading-tight">
                                     <span className="text-base font-semibold">Booking System</span>
                                     <span className="text-[0.65rem] leading-tight font-normal tracking-wide text-muted-foreground uppercase">

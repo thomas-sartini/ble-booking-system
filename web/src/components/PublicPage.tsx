@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { HsluLogo } from '@/components/HsluLogo';
 
 /** Centered card for the pages that work without a login (register, reset password). Same look as the login page. */
 export function PublicPage({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
@@ -8,9 +9,10 @@ export function PublicPage({ title, description, children }: { title: string; de
         <div className="flex min-h-svh flex-col items-center px-4 py-8">
             <div className="self-end"><ThemeToggle /></div>
             <main className="flex w-full flex-1 flex-col items-center justify-center">
+                <HsluLogo className="mb-6 h-8 w-auto text-foreground" />
                 <div className="mb-8 flex items-center gap-3 text-lg font-medium">
-                    <span className="flex h-9 items-center rounded-md bg-primary px-2.5 text-sm font-bold text-primary-foreground">BLE</span>
-                    Booking System
+                    <img src="/favicon.svg" alt="" className="size-9" />
+                    BLE Booking System
                 </div>
                 <Card className="w-full max-w-115 gap-6 p-2 sm:p-4">
                     <CardHeader>
