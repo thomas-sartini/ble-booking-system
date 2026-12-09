@@ -25,16 +25,12 @@ describe('AppLayout', () => {
     expect(within(crumbs).getByText('Resource details')).toHaveAttribute('aria-current', 'page')
   })
 
-  it('lists the catalog and bookings as links and Invoices as a disabled entry that is not a link', async () => {
+  it('lists the catalog, bookings and invoices as links', async () => {
     renderApp('/resources')
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     expect(within(nav).getByRole('link', { name: 'Resource catalog' })).toHaveAttribute('href', '/resources')
     expect(within(nav).getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
-    expect(within(nav).queryByRole('link', { name: /Invoices/ })).not.toBeInTheDocument()
-    const invoices = within(nav).getByRole('button', { name: /Invoices/ })
-    expect(invoices).toBeDisabled()
-    expect(invoices).toHaveAttribute('aria-disabled', 'true')
-    expect(nav).toHaveTextContent('Coming soon')
+    expect(within(nav).getByRole('link', { name: 'Invoices' })).toHaveAttribute('href', '/invoices')
   })
 
   it('marks the active nav item', async () => {

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type {
-  AccountStatus, BookingScope, DayAvailability, DayName, ResourceRequest, Role, Slot, SlotStatus, UpdateUserRequest,
+  AccountStatus, BookingScope, DayAvailability, DayName, Invoice, InvoiceStatus, ResourceRequest,
+  Role, Slot, SlotStatus, UpdateUserRequest,
 } from '../services/types'
 import { contractAvailability, loginResponse, resourceDetails, resourceSummaries } from './fixtures'
 import { BOOKING_HORIZON_DAYS, MAX_DURATION_MINUTES } from '../utils/booking'
@@ -87,6 +88,34 @@ function buildDays(resourceId: number, from: string, to: string): DayAvailabilit
 const WALK_IN_DURATIONS = [30, 60, 90, 120]
 const MAX_PAGE_SIZE = 100
 
+const invoiceRecords: Invoice[] = [
+  {
+    id: 1, invoiceNumber: 'RE-2026-000001', bookingId: 12, userId: 2, finalPrice: '82.50', status: 'DUE',
+    createdAt: '2026-11-01T10:00:00Z', dueDate: '2026-11-15', paidAt: null, qrReference: 'RF85RE2000000001',
+    positions: [
+      { kind: 'USAGE', label: 'Nutzung', quantityMinutes: 60, rate: '60.00', amount: '60.00' },
+      { kind: 'OVERTIME', label: 'Überzeit (Faktor 1.5)', quantityMinutes: 15, rate: '90.00', amount: '22.50' },
+    ],
+    resourceName: 'Cargo Bike 1', bookedStart: '2026-10-01T08:00:00Z', bookedEnd: '2026-10-01T09:00:00Z',
+    actualStart: '2026-10-01T08:00:00Z', actualEnd: '2026-10-01T09:15:00Z', endReason: 'CHECK_OUT',
+    userName: 'Sam Staff', userEmail: 'staff@example.com',
+  },
+]
+
+export function resetInvoiceRecords() {
+  invoiceRecords[0].status = 'DUE'
+}
+
+export function setInvoiceRecordStatus(id: number, status: InvoiceStatus) {
+  const invoice = invoiceRecords.find((item) => item.id === id)
+  if (invoice) invoice.status = status
+  return invoice
+}
+
+function pageInvoices(items: Invoice[], page: number, size: number) {
+  return { items: items.slice(page * size, (page + 1) * size), total: items.length, page, size }
+}
+
 /** The walk-in start (now, rounded down to the minute) and the end of the window containing it, if any. */
 function walkInWindow(resourceId: number) {
   const resource = resourceDetails.find((r) => r.id === resourceId)!
@@ -113,6 +142,53 @@ function paging(url: URL, instance: string) {
 }
 
 export const handlers = [
+  http.get(`${BASE}/invoices`, ({ request }) => {
+    if (!request.headers.get('Authorization')) return unauthorized('/invoices')
+    return HttpResponse.json(invoiceRecords.filter((invoice) => invoice.userId === 2))
+  }),
+
+  http.get(`${BASE}/invoices/:id`, ({ request, params }) => {
+    const instance = `/invoices/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const invoice = invoiceRecords.find((item) => item.id === Number(params.id))
+    return invoice ? HttpResponse.json(invoice) : problem(404, 'NOT_FOUND', 'Invoice not found.', instance)
+  }),
+
+  http.get(`${BASE}/invoices/:id/pdf`, ({ request, params }) => {
+    const instance = `/invoices/${params.id}/pdf`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    if (!request.headers.get('Accept')?.includes('application/pdf')) {
+      return problem(406, 'NOT_ACCEPTABLE', 'Accept must include application/pdf.', instance)
+    }
+    return new HttpResponse(new Uint8Array([37, 80, 68, 70]), { headers: { 'Content-Type': 'application/pdf' } })
+  }),
+
+  http.get(`${BASE}/admin/invoices`, ({ request }) => {
+    const instance = '/admin/invoices'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const url = new URL(request.url)
+    const pagingResult = paging(url, instance)
+    if (pagingResult instanceof Response) return pagingResult
+    const status = url.searchParams.get('status') as InvoiceStatus | null
+    const userId = url.searchParams.get('userId')
+    const filtered = invoiceRecords.filter((invoice) =>
+      (!status || invoice.status === status) && (!userId || invoice.userId === Number(userId)))
+    return HttpResponse.json(pageInvoices(filtered, pagingResult.page, pagingResult.size))
+  }),
+
+  http.patch(`${BASE}/admin/invoices/:id`, async ({ request, params }) => {
+    const instance = `/admin/invoices/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = await request.json().catch(() => null) as { status?: InvoiceStatus } | null
+    if (!body?.status || !['DUE', 'PENDING', 'PAID'].includes(body.status)) {
+      return problem(400, 'VALIDATION_ERROR', 'status must be DUE, PENDING or PAID.', instance)
+    }
+    const invoice = invoiceRecords.find((item) => item.id === Number(params.id))
+    if (!invoice) return problem(404, 'NOT_FOUND', 'Invoice not found.', instance)
+    invoice.status = body.status
+    return HttpResponse.json(invoice)
+  }),
+
   http.post(`${BASE}/auth/login`, async ({ request }) => {
     const body = (await request.json()) as { identifier?: string; password?: string }
     if (!body.identifier || !body.password) {
