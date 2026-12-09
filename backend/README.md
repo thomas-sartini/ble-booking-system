@@ -35,6 +35,22 @@ Invitation and password reset mails are sent **asynchronously after the commit**
 | `SPRING_MAIL_PORT` | `25` | SMTP port |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | – | SMTP login, only for a real SMTP provider |
 
+### Rechnungen
+
+Die Rechnung und der Swiss QR-Zahlteil verwenden eine strukturierte Gläubigeradresse. Für lokale Entwicklung und Tests
+gelten diese Defaults; in produktiven Umgebungen die Werte über Umgebungsvariablen setzen:
+
+| Variable | Default | Bedeutung |
+|---|---|---|
+| `APP_INVOICE_CREDITOR_NAME` | `Hochschule Luzern - Informatik` | Gläubigername im Rechnungskopf und QR-Zahlteil |
+| `APP_INVOICE_CREDITOR_SITE` | `Campus Zug-Rotkreuz` | Zusätzliche Standortzeile im Rechnungskopf |
+| `APP_INVOICE_CREDITOR_STREET` | `Suurstoffi` | Strasse im Rechnungskopf und QR-Zahlteil |
+| `APP_INVOICE_CREDITOR_HOUSE_NO` | `1` | Hausnummer |
+| `APP_INVOICE_CREDITOR_POSTAL_CODE` | `6343` | Postleitzahl |
+| `APP_INVOICE_CREDITOR_TOWN` | `Risch-Rotkreuz` | Ort |
+| `APP_INVOICE_CREDITOR_COUNTRY` | `CH` | ISO-Ländercode |
+| `APP_INVOICE_CREDITOR_IBAN` | `CH93 0076 2011 6238 5295 7` | IBAN für den QR-Zahlteil |
+
 Locally, `docker compose up -d postgres mailpit` starts [Mailpit](https://mailpit.axllent.org/): SMTP on
 `localhost:1025`, web UI on http://localhost:8025. With the values from `.env.example`
 (`APP_MAIL_ENABLED=true`, `SPRING_MAIL_HOST=localhost`, `SPRING_MAIL_PORT=1025`) every email shows up there.

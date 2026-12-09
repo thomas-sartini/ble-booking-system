@@ -44,8 +44,8 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
 }
 
-async function send(path: string, options: RequestOptions, withAuth: boolean): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+async function send(path: string, options: RequestOptions, withAuth: boolean, accept = 'application/json'): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   const token = tokenStore.getAccessToken()
   if (withAuth && token) headers.Authorization = `Bearer ${token}`
@@ -106,4 +106,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) throw await toApiError(response)
   return parse<T>(response)
+}
+
+/** Authenticated binary response (for example an invoice PDF); uses the same one-time token refresh as JSON calls. */
+export async function apiBlobRequest(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<Blob> {
+  let response = await send(path, options, true, 'application/pdf')
+  if (response.status === 401) {
+    try {
+      await refreshSession()
+    } catch {
+      tokenStore.clear()
+      tokenStore.notifySessionExpired()
+      throw new ApiError(401, 'UNAUTHORIZED', null)
+    }
+    response = await send(path, options, true, 'application/pdf')
+  }
+  if (!response.ok) throw await toApiError(response)
+  return response.blob()
 }

@@ -3,13 +3,14 @@ package ch.hslu.blebooking.backend.invoice.internal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * Maps the table invoice. Other modules refer to it only by its id.
@@ -45,9 +46,43 @@ public class Invoice {
 	private Instant paidAt;
 	@Column(name = "currency")
 	private String currency;
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "calculation_json", columnDefinition = "jsonb")
+	private String calculationJson;
+	@Column(name = "pdf_data")
+	private byte[] pdfData;
+	@Column(name = "status_changed_at")
+	private Instant statusChangedAt;
+	@Column(name = "status_changed_by")
+	private Long statusChangedBy;
 
 	protected Invoice() {
 		// for JPA
+	}
+
+	Invoice(String invoiceNumber, long bookingId, long userId, BigDecimal finalPrice, String calculationJson,
+			String qrReference, LocalDate dueDate) {
+		this.invoiceNumber = invoiceNumber;
+		this.bookingId = bookingId;
+		this.userId = userId;
+		this.finalPrice = finalPrice;
+		this.calculationJson = calculationJson;
+		this.qrReference = qrReference;
+		this.dueDate = dueDate;
+		this.status = "DUE";
+		this.type = "BOOKING";
+		this.currency = "CHF";
+	}
+
+	void setPdfData(byte[] pdfData) {
+		this.pdfData = pdfData.clone();
+	}
+
+	void changeStatus(String status, Long actorId, Instant changedAt) {
+		this.status = status;
+		this.statusChangedBy = actorId;
+		this.statusChangedAt = changedAt;
+		this.paidAt = "PAID".equals(status) ? changedAt : null;
 	}
 
 	public Long getId() {
@@ -100,6 +135,22 @@ public class Invoice {
 
 	public String getCurrency() {
 		return currency;
+	}
+
+	public String getCalculationJson() {
+		return calculationJson;
+	}
+
+	public byte[] getPdfData() {
+		return pdfData == null ? null : pdfData.clone();
+	}
+
+	public Instant getStatusChangedAt() {
+		return statusChangedAt;
+	}
+
+	public Long getStatusChangedBy() {
+		return statusChangedBy;
 	}
 
 }

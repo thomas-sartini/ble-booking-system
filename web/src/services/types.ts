@@ -292,6 +292,52 @@ export interface UpdateUserRequest {
   status?: 'ACTIVE' | 'DEACTIVATED'
 }
 
+// ---- Invoices (FR-06) ---------------------------------------------------------------------------
+
+export type InvoiceStatus = 'DUE' | 'PENDING' | 'PAID'
+export type InvoicePositionKind =
+  | 'USAGE'
+  | 'OVERTIME'
+  | 'NO_SHOW'
+  | 'BOOKED_USAGE'
+  | 'MISSING_CHECKOUT_FEE'
+  | 'ROUNDING'
+
+export interface InvoicePosition {
+  kind: InvoicePositionKind
+  label: string
+  quantityMinutes: number | null
+  rate: string | null
+  amount: string
+}
+
+export interface Invoice {
+  id: number
+  invoiceNumber: string
+  bookingId: number
+  userId: number
+  finalPrice: string
+  status: InvoiceStatus
+  createdAt: string
+  dueDate: string
+  paidAt: string | null
+  qrReference: string
+  positions: InvoicePosition[]
+  resourceName: string
+  bookedStart: string
+  bookedEnd: string
+  actualStart: string | null
+  actualEnd: string | null
+  endReason: string | null
+  userName: string | null
+  userEmail: string | null
+}
+
+export interface AdminInvoiceFilter {
+  status?: InvoiceStatus
+  userId?: number
+}
+
 /** An open invitation (not used, not revoked, not expired). The token is only in the mail. */
 export interface Invitation {
   id: number

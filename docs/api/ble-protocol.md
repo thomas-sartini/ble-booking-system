@@ -1000,7 +1000,7 @@ D-S1–D-S12 were accepted by the team on 26.11.2026 in the original contract. D
 | D-S7 | Overdue loans (end + 15 min) end automatically with `AUTO_END` at the next valid check-in with the door closed; the backend completes still-open loans after end + 24 h as `MISSING_CHECKOUT`. | accepted |
 | D-S8 | One active terminal per resource; a replacement is allowed after `REMOVED`. | accepted |
 | D-S9 | Original BLE channel encryption: ephemeral ECDH P-256, HKDF-SHA256, AES-128-GCM, custom handshake and message counters, development-only plaintext mode. *Original rationale:* signatures alone protect integrity but not confidentiality. The confidentiality requirement remains; the custom construction and plaintext mode are replaced by authenticated TLS (D-S16, D-S19). | superseded by D-S16 |
-| D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). | out of scope |
+| D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). The billing rules are documented in [billing.md](billing.md). | out of scope |
 | D-S11 | Max 3 active devices; registering a 4th revokes the oldest. | accepted |
 | D-S12 | Android first, iOS with the same protocol afterwards. | accepted |
 | D-S13 | Terminal offline; smartphone online in normal operation. Obtain check-in tickets on demand; remove prefetch, background ticket renewal and offline-mobile UX. Upload receipts immediately, preserving durable error recovery and signed acknowledgement through the phone. | requested revision; team review pending |

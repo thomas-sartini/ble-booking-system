@@ -19,6 +19,9 @@ import { AdminUsersPage } from './pages/AdminUsersPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AdminRoute } from './components/AdminRoute';
+import { InvoicesPage } from './pages/InvoicesPage';
+import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
+import { AdminInvoicesPage } from './pages/AdminInvoicesPage';
 
 export const AppRoutes: React.FC = () => (
     <Routes>
@@ -32,6 +35,8 @@ export const AppRoutes: React.FC = () => (
                 <Route path="/resources/:id" element={<ResourceDetailsPage />} />
                 <Route path="/bookings" element={<BookingsPage />} />
                 <Route path="/bookings/:id" element={<BookingDetailPage />} />
+                <Route path="/invoices" element={<InvoicesPage />} />
+                <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
                 <Route path="/account/devices" element={<DevicesPage />} />
                 <Route element={<AdminRoute />}>
                     <Route path="/admin/resources" element={<AdminResourcesPage />} />
@@ -42,6 +47,7 @@ export const AppRoutes: React.FC = () => (
                     <Route path="/admin/bookings" element={<AdminBookingsPage />} />
                     <Route path="/admin/users" element={<AdminUsersPage />} />
                     <Route path="/admin/audit-log" element={<AuditLogPage />} />
+                    <Route path="/admin/invoices" element={<AdminInvoicesPage />} />
                 </Route>
                 <Route path="/dashboard" element={<Navigate to="/resources" replace />} />
             </Route>
