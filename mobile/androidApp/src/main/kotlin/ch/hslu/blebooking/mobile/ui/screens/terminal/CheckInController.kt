@@ -1,15 +1,10 @@
 package ch.hslu.blebooking.mobile.ui.screens.terminal
 
-import android.util.Log
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.ble.*
-import ch.hslu.blebooking.mobile.model.BleAccessStatus
-import ch.hslu.blebooking.mobile.model.Booking
-import ch.hslu.blebooking.mobile.model.BookingStatus
-import ch.hslu.blebooking.mobile.model.error.BleAccessError
-import ch.hslu.blebooking.mobile.model.error.BleAccessException
-import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import ch.hslu.blebooking.mobile.communication.ble.model.Terminal
+import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessStatus
+import ch.hslu.blebooking.mobile.feature.booking.model.Booking
+import ch.hslu.blebooking.mobile.feature.booking.model.BookingStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,18 +14,32 @@ import kotlinx.coroutines.launch
 
 enum class CheckInMessage {
     TICKET_READY, CHOOSE_BOOKING, BOOKING_UNAVAILABLE, NETWORK, SESSION_EXPIRED, FORBIDDEN, DEVICE,
-    OUTSIDE_WINDOW, NO_TERMINAL, EXPIRED, INVALID_RESPONSE, UNAVAILABLE, FAILED, COMPLETED, UNKNOWN
+    OUTSIDE_WINDOW, NO_TERMINAL, EXPIRED, INVALID_RESPONSE, CONNECTION_FAILED, UNAVAILABLE,
+    BLUETOOTH_UNAVAILABLE, TERMINAL_UNREACHABLE, CONNECTION_TIMED_OUT, SECURITY_FAILED,
+    TERMINAL_REJECTED, NOT_IMPLEMENTED, FAILED, COMPLETED, UNKNOWN, RETRYABLE
 }
+
+enum class TerminalUiPhase { IDLE, LOADING, READY, RUNNING, FINISHED }
+enum class TerminalUiOperation { CHECK_IN, CHECK_OUT, RECOVERY }
 
 data class CheckInUiState(
     val booking: Booking? = null,
-    val loading: Boolean = false,
-    val running: Boolean = false,
+    val phase: TerminalUiPhase = TerminalUiPhase.IDLE,
     val message: CheckInMessage? = null,
-    val finished: Boolean = false
-)
+    val pendingRecovery: Boolean = false
+) {
+    val loading: Boolean get() = phase == TerminalUiPhase.LOADING
+    val running: Boolean get() = phase == TerminalUiPhase.RUNNING
+    val finished: Boolean get() = phase == TerminalUiPhase.FINISHED
+    val operation: TerminalUiOperation? get() = when {
+        pendingRecovery -> TerminalUiOperation.RECOVERY
+        booking?.status == BookingStatus.CHECKED_IN -> TerminalUiOperation.CHECK_OUT
+        booking != null -> TerminalUiOperation.CHECK_IN
+        else -> null
+    }
+}
 
-/** UI orchestration only: never receives, saves or interprets tickets or signed BLE data. */
+/** Presents check-in, check-out and recovery. The core owns every protocol decision. */
 class CheckInController(private val core: MobileCoreApi, private val scope: CoroutineScope) {
     private val mutableState = MutableStateFlow(CheckInUiState())
     val state = mutableState.asStateFlow()
@@ -42,34 +51,58 @@ class CheckInController(private val core: MobileCoreApi, private val scope: Coro
             mutableState.value = CheckInUiState(message = CheckInMessage.CHOOSE_BOOKING)
             return
         }
-        mutableState.value = CheckInUiState(loading = true)
+        mutableState.value = CheckInUiState(phase = TerminalUiPhase.LOADING)
         job = scope.launch {
             try {
-                val booking = core.getActiveBookings().firstOrNull { it.id == id && it.status == BookingStatus.BOOKED }
-                mutableState.value = CheckInUiState(booking = booking,
-                    message = if (booking == null) CheckInMessage.BOOKING_UNAVAILABLE else null)
-            } catch (e: CancellationException) { throw e
+                val pending = core.getPendingOperationInfo()
+                val recovery = pending?.bookingId?.toString() == id
+                // Recovery uses the saved operation, even if the backend has already moved
+                // the booking out of the active list after the terminal opened the door.
+                val booking = if (recovery) null else core.getActiveBookings()
+                    .firstOrNull { it.id == id && it.status in setOf(BookingStatus.BOOKED, BookingStatus.CHECKED_IN) }
+                mutableState.value = CheckInUiState(booking = booking, phase = TerminalUiPhase.READY,
+                    pendingRecovery = recovery,
+                    message = if (booking == null && !recovery) CheckInMessage.BOOKING_UNAVAILABLE else null)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) { mutableState.value = CheckInUiState(message = messageFor(e)) }
         }
     }
 
     fun checkIn(target: Terminal) {
         val current = state.value
-        val booking = current.booking ?: return
+        val booking = current.booking
+        if (booking == null && !current.pendingRecovery) return
         if (current.loading || current.running || current.finished) return
-        mutableState.value = current.copy(running = true, message = null)
+        mutableState.value = current.copy(phase = TerminalUiPhase.RUNNING, message = null)
         job = scope.launch {
             try {
-                val result = core.checkIn(booking, target)
-                mutableState.value = current.copy(finished = true, message = when (result.status) {
-                    BleAccessStatus.COMPLETED -> CheckInMessage.COMPLETED
-                    BleAccessStatus.OUTCOME_UNKNOWN -> CheckInMessage.UNKNOWN
-                })
-            } catch (e: CancellationException) { throw e
+                val result = when (current.operation) {
+                    TerminalUiOperation.RECOVERY -> core.recoverPendingOperation(target)
+                    TerminalUiOperation.CHECK_OUT -> core.checkOut(requireNotNull(booking), target)
+                    TerminalUiOperation.CHECK_IN -> core.checkIn(requireNotNull(booking), target)
+                    null -> return@launch
+                }
+                val completed = result.status == BleAccessStatus.COMPLETED
+                val checkedIn = completed && !current.pendingRecovery && booking?.status == BookingStatus.BOOKED
+                mutableState.value = current.copy(
+                    booking = if (checkedIn) booking.copy(status = BookingStatus.CHECKED_IN) else booking,
+                    phase = if ((completed && !checkedIn) || result.status == BleAccessStatus.OUTCOME_UNKNOWN)
+                        TerminalUiPhase.FINISHED else TerminalUiPhase.READY,
+                    message = when (result.status) {
+                        BleAccessStatus.COMPLETED -> CheckInMessage.COMPLETED
+                        BleAccessStatus.OUTCOME_UNKNOWN -> CheckInMessage.UNKNOWN
+                        BleAccessStatus.RETRYABLE -> CheckInMessage.RETRYABLE
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 mutableState.value = current.copy(message = messageFor(e))
             } finally {
-                mutableState.value = state.value.copy(running = false)
+                if (state.value.running) {
+                    mutableState.value = state.value.copy(phase = TerminalUiPhase.READY)
+                }
             }
         }
     }
@@ -79,12 +112,10 @@ class CheckInController(private val core: MobileCoreApi, private val scope: Coro
         val current = state.value
         val booking = current.booking ?: return
         if (current.loading || current.running || current.finished) return
-        mutableState.value = current.copy(running = true, message = null)
+        mutableState.value = current.copy(phase = TerminalUiPhase.RUNNING, message = null)
         job = scope.launch {
             try {
-                val response = core.previewCheckInTicket(booking, target)
-
-                Log.d("CheckIn", "Core response: $response")
+                core.previewCheckInTicket(booking, target)
 
                 mutableState.value = current.copy(
                     message = CheckInMessage.TICKET_READY
@@ -92,35 +123,15 @@ class CheckInController(private val core: MobileCoreApi, private val scope: Coro
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("CheckIn", "Core error: ${e.message}", e)
-
                 mutableState.value = current.copy(
                     message = messageFor(e)
                 )
             } finally {
-                mutableState.value = state.value.copy(running = false)
+                if (state.value.running) {
+                    mutableState.value = state.value.copy(phase = TerminalUiPhase.READY)
+                }
             }
         }
     }
 
-    private fun messageFor(error: Exception): CheckInMessage = when (error) {
-        is BleAccessException -> when (error.reason) {
-            BleAccessError.DEVICE_REVOKED -> CheckInMessage.DEVICE
-            BleAccessError.BOOKING_NOT_ACTIVE -> CheckInMessage.BOOKING_UNAVAILABLE
-            BleAccessError.OUTSIDE_CHECKIN_WINDOW -> CheckInMessage.OUTSIDE_WINDOW
-            BleAccessError.NO_TERMINAL -> CheckInMessage.NO_TERMINAL
-            BleAccessError.TICKET_EXPIRED -> CheckInMessage.EXPIRED
-            BleAccessError.INVALID_TICKET_RESPONSE -> CheckInMessage.INVALID_RESPONSE
-            BleAccessError.NOT_CONFIGURED, BleAccessError.NOT_IMPLEMENTED -> CheckInMessage.UNAVAILABLE
-        }
-        is MobileCoreException -> when (error.code) {
-            MobileCoreErrorCode.NETWORK_ERROR -> CheckInMessage.NETWORK
-            MobileCoreErrorCode.UNAUTHORIZED -> CheckInMessage.SESSION_EXPIRED
-            MobileCoreErrorCode.FORBIDDEN -> CheckInMessage.FORBIDDEN
-            MobileCoreErrorCode.NOT_FOUND -> CheckInMessage.BOOKING_UNAVAILABLE
-            MobileCoreErrorCode.DEVICE_KEY_ERROR -> CheckInMessage.DEVICE
-            else -> CheckInMessage.FAILED
-        }
-        else -> CheckInMessage.FAILED
-    }
 }

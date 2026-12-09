@@ -5,8 +5,8 @@ import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
-import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
+import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.Signature

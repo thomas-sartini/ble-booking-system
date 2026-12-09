@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.mobile.api.crypto
 
-import ch.hslu.blebooking.mobile.model.error.DeviceKeyErrorReason
-import ch.hslu.blebooking.mobile.model.error.DeviceKeyException
+import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
+import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyException
 
 /**
  * Platform-independent contract for managing user-bound, non-exportable ECDSA P-256
@@ -83,6 +83,7 @@ interface DeviceKeyProvider {
         const val RAW_SIGNATURE_SIZE: Int = 64
         const val SIGNATURE_COMPONENT_SIZE: Int = 32
 
+        /** Returns the platform key alias reserved for [userId]. */
         fun aliasForUser(userId: Long): String = "$KEY_ALIAS_PREFIX$userId"
     }
 }

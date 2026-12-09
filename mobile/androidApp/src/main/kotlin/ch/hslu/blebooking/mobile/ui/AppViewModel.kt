@@ -3,9 +3,10 @@ package ch.hslu.blebooking.mobile.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.SessionRestoreResult
+import ch.hslu.blebooking.mobile.feature.session.model.SessionRestoreResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,10 +38,16 @@ class AppViewModel @Inject constructor(
         if (restoreJob?.isActive == true) return
         _initialState.value = AuthInitialState.Loading
         restoreJob = viewModelScope.launch {
-            _initialState.value = when (mobileCoreApi.restoreSession()) {
-                is SessionRestoreResult.Authenticated -> AuthInitialState.Authenticated
-                SessionRestoreResult.Unauthenticated -> AuthInitialState.Unauthenticated
-                is SessionRestoreResult.Failed -> AuthInitialState.Failed
+            _initialState.value = try {
+                when (mobileCoreApi.restoreSession()) {
+                    is SessionRestoreResult.Authenticated -> AuthInitialState.Authenticated
+                    SessionRestoreResult.Unauthenticated -> AuthInitialState.Unauthenticated
+                    is SessionRestoreResult.Failed -> AuthInitialState.Failed
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                AuthInitialState.Failed
             }
         }
     }

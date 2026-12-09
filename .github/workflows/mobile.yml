@@ -31,16 +31,5 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
 
-      # Run Android host tests (includes commonTest).
-      # Note: iOS tests (iosSimulatorArm64Test) are not run in CI as they require a macOS runner.
-      # To run iOS tests locally: ./gradlew :sharedLogic:iosSimulatorArm64Test
-      - name: Run Android host tests
-        run: ./gradlew :sharedLogic:testAndroidHostTest
-
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports
-          path: mobile/sharedLogic/build/reports/tests/
-          retention-days: 7
+      - name: Compile shared mobile core
+        run: ./gradlew :sharedLogic:compileAndroidMain

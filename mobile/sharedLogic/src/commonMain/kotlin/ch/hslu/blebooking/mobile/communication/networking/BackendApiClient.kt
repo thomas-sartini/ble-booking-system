@@ -1,20 +1,16 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
-import ch.hslu.blebooking.mobile.communication.dto.model.BookingDto
-import ch.hslu.blebooking.mobile.communication.dto.model.DeviceDto
-import ch.hslu.blebooking.mobile.communication.dto.request.AccessConfirmationRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.CheckOutRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.IssueTicketRequest
-import ch.hslu.blebooking.mobile.communication.dto.request.LoginRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.LogoutRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.RefreshTokenRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.RegisterDeviceRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.request.ResourceAccessRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.response.LoginResponseDto
-import ch.hslu.blebooking.mobile.communication.dto.response.RefreshTokenResponseDto
-import ch.hslu.blebooking.mobile.communication.dto.response.ResourceAccessResponseDto
-import ch.hslu.blebooking.mobile.communication.dto.response.TicketResponse
-import ch.hslu.blebooking.mobile.communication.dto.response.UserProfileResponseDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.entity.BookingDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.entity.DeviceDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.IssueTicketRequest
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.LoginRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.LogoutRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.ReceiptUploadRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.RegisterDeviceRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.response.LoginResponseDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.response.ReceiptUploadResponseDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.response.TicketResponse
+import ch.hslu.blebooking.mobile.communication.networking.dto.response.UserProfileResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
@@ -58,19 +54,17 @@ internal class BackendApiClient(
         }
     }
 
-    override suspend fun login(
-        request: LoginRequestDto
-    ): ApiResult<LoginResponseDto> = executeRequest {
-        httpClient.post("auth/login") {
+    override suspend fun uploadReceipts(request: ReceiptUploadRequestDto): ApiResult<ReceiptUploadResponseDto> = executeRequest {
+        httpClient.post("terminal-receipts") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }
     }
 
-    override suspend fun refresh(
-        request: RefreshTokenRequestDto
-    ): ApiResult<RefreshTokenResponseDto> = executeRequest {
-        httpClient.post("auth/refresh"){
+    override suspend fun login(
+        request: LoginRequestDto
+    ): ApiResult<LoginResponseDto> = executeRequest {
+        httpClient.post("auth/login") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }
@@ -91,24 +85,6 @@ internal class BackendApiClient(
         httpClient.get("bookings") {
             url.parameters.append("scope", "upcoming")
         }
-    }
-
-    override suspend fun requestAccess(
-        request: ResourceAccessRequestDto
-    ): ApiResult<ResourceAccessResponseDto> {
-        TODO("Not yet implemented")
-    }
-
-    override suspend fun confirmAccess(
-        request: AccessConfirmationRequestDto
-    ): ApiResult<Unit> {
-        TODO("Not yet implemented")
-    }
-
-    override suspend fun checkOut(
-        request: CheckOutRequestDto
-    ): ApiResult<Unit> {
-        TODO("Not yet implemented")
     }
 
     override suspend fun getUserProfile(): ApiResult<UserProfileResponseDto> = executeRequest {

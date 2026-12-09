@@ -1,20 +1,22 @@
 package ch.hslu.blebooking.mobile.api.ble
 
-/** Handle for one connection attempt, never reused after closure. */
+/** One secure connection attempt; never reused after closure. */
 interface BleConnection {
     /**
-     * Writes one already-framed packet to RX WITH response; native code does not split it.
-     * Core submits at most one write at a time and only after onReady, respecting the reported
-     * payload limit (including framing bytes). Invalid calls report WRITE_FAILED through callback.
-     * Completion means GATT acknowledgement, NOT terminal authorization or application success.
-     * Exactly one completion per call, including a pending write interrupted by close/disconnect.
-     * Notifications may arrive before write completion and must not be discarded or delayed for it.
+     * Sends one compact JSON object without delimiters, only after onReady.
+     * Adapter validates object syntax, no BOM/raw CR/LF, and the 2048-byte UTF-8 body limit;
+     * adds RFC 7464 RS + body + LF inside TLS and handles partial writes/backpressure.
+     * Core submits at most one send at a time. Invalid input/state or a concurrent send
+     * completes with an error without sending it. Do not buffer unbounded work.
+     * Exactly one deferred completion per call, including cancellation. Success means the
+     * entire record was written through TLS, not peer receipt or authorization.
+     * Incoming messages may precede completion and must be delivered independently.
      */
-    fun writePacket(packet: ByteArray, callback: BleWriteCallback)
+    fun sendMessage(json: String, callback: BleWriteCallback)
 
     /**
-     * Idempotent cancellation/closure, valid even before onReady. Releases native resources.
-     * Completes any pending write with an error before delivering the final onClosed event.
+     * Idempotent cancellation, including during setup. Releases CoC/TLS resources and secrets.
+     * Completes pending sends with an error before the final onClosed event.
      */
     fun close()
 }

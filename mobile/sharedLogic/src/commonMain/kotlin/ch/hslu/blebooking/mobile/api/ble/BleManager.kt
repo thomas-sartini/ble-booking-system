@@ -1,25 +1,29 @@
 package ch.hslu.blebooking.mobile.api.ble
 
-import ch.hslu.blebooking.mobile.api.main.MobileCoreFactory
-import ch.hslu.blebooking.mobile.ble.BleGattProfile
-import ch.hslu.blebooking.mobile.ble.Terminal
+import ch.hslu.blebooking.mobile.communication.ble.model.TerminalBleProfile
+import ch.hslu.blebooking.mobile.communication.ble.model.Terminal
 
 /**
- * Native BLE packet transport injected into MobileCoreFactory. Scanning and OS permission
- * prompts remain native. Protocol messages, framing, encryption and authorization belong to core.
+ * Secure message transport implemented on Android/iOS. Scanning and permissions remain native.
+ * Core owns JSON schemas, HELLO/ID checks, device proofs and authorization flows.
+ * Implementations read the dynamic PSM using [TerminalBleProfile], open CoC without pairing,
+ * and authenticate TLS 1.2 with the supplied terminal key. Libraries own segmentation, flow control
+ * and TLS; no custom cryptography. Adapter owns partial I/O and strict RFC 7464 records.
+ * Neither BLE packets nor raw TLS bytes cross this API.
  *
- * Implementations use [BleGattProfile], resolve the scan reference, connect, discover RX/TX,
- * configure payload capacity and enable TX notifications before reporting onReady.
- * No pairing/bonding is required by the application protocol.
- *
- * Methods are non-blocking. Native implementations marshal OS calls to their platform queue.
- * Callbacks for a connection must be serialized, ordered and deferred until connect returns.
- * Byte arrays cross the boundary as snapshots; neither side may subsequently mutate them.
+ * Methods are non-blocking. Native OS calls run on the appropriate platform queue.
+ * All listener/write callbacks for a connection are serialized, ordered and deferred (never
+ * inline from API calls); initial callbacks occur after connect returns. Setup has bounded
+ * timeouts, with 10 s each for BLE connection and CoC opening.
  */
 interface BleManager {
     /**
-     * Returns a handle immediately, including while connecting. Failures are delivered through
-     * onClosed, not thrown. The listener must be installed before native operations can emit data.
+     * Returns a handle immediately, including during setup. Install listener before native I/O.
+     * Failures, including an invalid terminal public key, use onClosed rather than throwing.
      */
-    fun connect(terminal: Terminal, listener: BleConnectionListener): BleConnection
+    fun connect(
+        terminal: Terminal,
+        terminalPublicKey: String,
+        listener: BleConnectionListener
+    ): BleConnection
 }

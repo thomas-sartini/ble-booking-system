@@ -1,57 +1,47 @@
 package ch.hslu.blebooking.mobile.ui.screens.login
 
-import android.content.Context
-import android.util.Log
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.hslu.blebooking.mobile.R
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import ch.hslu.blebooking.mobile.ui.helpers.coreErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+data class LoginUiState(
+    val isLoading: Boolean = false,
+    val authenticated: Boolean = false,
+    @StringRes val error: Int? = null
+)
+
 @HiltViewModel
-class LoginViewModel @Inject constructor(
-    private val mobileCoreApi: MobileCoreApi,
-    @ApplicationContext private val context: Context,
-) : ViewModel() {
-    var isLoading by mutableStateOf(false)
-        private set
-    fun signIn(
-        email: String,
-        password: String,
-        onSuccess: () -> Unit,
-        onError: (String) -> Unit,
-    ) {
-        if (isLoading) return
+class LoginViewModel @Inject constructor(private val core: MobileCoreApi) : ViewModel() {
+    private val mutableState = MutableStateFlow(LoginUiState())
+    val state = mutableState.asStateFlow()
+
+    fun signIn(email: String, password: String) {
+        if (state.value.isLoading || state.value.authenticated) return
         if (email.isBlank() || password.isEmpty()) {
-            onError(context.getString(R.string.login_error_required_fields))
+            mutableState.value = LoginUiState(error = R.string.login_error_required_fields)
             return
         }
-        isLoading = true
+        mutableState.value = LoginUiState(isLoading = true)
         viewModelScope.launch {
             try {
-                mobileCoreApi.login(email.trim(), password)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: MobileCoreException) {
-                Log.e("LoginViewModel", "Login failed: ${e.code}, ${e.message}", e)
-                onError(e.message ?: e.code.message)
-                return@launch
-            } catch (e: Exception) {
-                Log.e("LoginViewModel", "Login failed:", e)
-                onError(context.getString(R.string.login_error_failed))
-                return@launch
+                core.login(email.trim(), password)
+                mutableState.value = LoginUiState(authenticated = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.value = LoginUiState(error = coreErrorMessage(error, R.string.login_error_failed))
             } finally {
-                isLoading = false
+                mutableState.value = state.value.copy(isLoading = false)
             }
-            onSuccess()
         }
     }
 }

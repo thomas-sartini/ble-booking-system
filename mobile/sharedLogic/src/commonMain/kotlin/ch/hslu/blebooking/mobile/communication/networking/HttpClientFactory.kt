@@ -1,8 +1,8 @@
 package ch.hslu.blebooking.mobile.communication.networking
 
-import ch.hslu.blebooking.mobile.communication.dto.request.RefreshTokenRequestDto
-import ch.hslu.blebooking.mobile.communication.dto.response.RefreshTokenResponseDto
-import ch.hslu.blebooking.mobile.token.TokenStorage
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.RefreshTokenRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.response.RefreshTokenResponseDto
+import ch.hslu.blebooking.mobile.feature.session.token.TokenStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body

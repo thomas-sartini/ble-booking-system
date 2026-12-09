@@ -1,67 +1,96 @@
 package ch.hslu.blebooking.mobile.ui.screens.home
 
-import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.hslu.blebooking.mobile.R
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.UserProfile
-import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import ch.hslu.blebooking.mobile.feature.terminal.model.PendingOperationInfo
+import ch.hslu.blebooking.mobile.feature.user.model.UserProfile
+import ch.hslu.blebooking.mobile.ui.helpers.coreErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val mobileCoreApi: MobileCoreApi,
-    @ApplicationContext private val context: Context,
-) : ViewModel() {
-    var isLoading by mutableStateOf(false)
-        private set
+data class HomeUiState(
+    val userProfile: UserProfile? = null,
+    val pendingOperation: PendingOperationInfo? = null,
+    val profileLoading: Boolean = false,
+    val pendingLoading: Boolean = false,
+    val loggingOut: Boolean = false,
+    val loggedOut: Boolean = false,
+    @StringRes val profileError: Int? = null,
+    @StringRes val pendingError: Int? = null,
+    @StringRes val logoutError: Int? = null
+)
 
-    private val _userProfile = MutableStateFlow<UserProfile?>(null)
-    val userProfile: StateFlow<UserProfile?> = _userProfile.asStateFlow()
+@HiltViewModel
+class HomeViewModel @Inject constructor(private val core: MobileCoreApi) : ViewModel() {
+    private val mutableState = MutableStateFlow(HomeUiState())
+    val state = mutableState.asStateFlow()
+    private var profileJob: Job? = null
+    private var pendingJob: Job? = null
 
     init {
         loadUserProfile()
+        loadPendingOperation()
     }
 
     fun loadUserProfile() {
-        viewModelScope.launch {
+        if (profileJob?.isActive == true || state.value.loggingOut || state.value.loggedOut) return
+        mutableState.update { it.copy(profileLoading = true, profileError = null) }
+        profileJob = viewModelScope.launch {
             try {
-                _userProfile.value = mobileCoreApi.getUserProfile()
-            } catch (_: Exception) {
-                // Silently ignore or fallback
+                val profile = core.getUserProfile()
+                mutableState.update { it.copy(userProfile = profile) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(profileError = coreErrorMessage(error, R.string.home_profile_error)) }
+            } finally {
+                mutableState.update { it.copy(profileLoading = false) }
             }
         }
     }
 
-    fun logout(onSuccess: () -> Unit, onError: (String) -> Unit) {
-        if (isLoading) return
-        isLoading = true
+    fun loadPendingOperation() {
+        if (pendingJob?.isActive == true || state.value.loggingOut || state.value.loggedOut) return
+        mutableState.update { it.copy(pendingLoading = true, pendingError = null) }
+        pendingJob = viewModelScope.launch {
+            try {
+                val pending = core.getPendingOperationInfo()
+                mutableState.update { it.copy(pendingOperation = pending) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(pendingError = coreErrorMessage(error, R.string.home_pending_error)) }
+            } finally {
+                mutableState.update { it.copy(pendingLoading = false) }
+            }
+        }
+    }
+
+    fun logout() {
+        if (state.value.loggingOut || state.value.loggedOut) return
+        mutableState.update { it.copy(loggingOut = true, logoutError = null) }
+        profileJob?.cancel()
+        pendingJob?.cancel()
         viewModelScope.launch {
             try {
-                mobileCoreApi.logout()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: MobileCoreException) {
-                onError(e.message ?: e.code.message)
-                return@launch
-            } catch (_: Exception) {
-                onError(context.getString(R.string.logout_error))
-                return@launch
+                core.logout()
+                mutableState.value = HomeUiState(loggedOut = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(logoutError = coreErrorMessage(error, R.string.logout_error)) }
             } finally {
-                isLoading = false
+                mutableState.update { it.copy(loggingOut = false) }
             }
-            onSuccess()
         }
     }
 }

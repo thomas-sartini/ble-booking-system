@@ -1,10 +1,16 @@
 package ch.hslu.blebooking.mobile.ui.screens.terminal
 
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.ble.*
-import ch.hslu.blebooking.mobile.model.*
-import ch.hslu.blebooking.mobile.model.error.BleAccessError
-import ch.hslu.blebooking.mobile.model.error.BleAccessException
+import ch.hslu.blebooking.mobile.communication.ble.*
+import ch.hslu.blebooking.mobile.communication.ble.model.*
+import ch.hslu.blebooking.mobile.feature.booking.model.*
+import ch.hslu.blebooking.mobile.feature.user.model.*
+import ch.hslu.blebooking.mobile.feature.device.model.*
+import ch.hslu.blebooking.mobile.feature.terminal.model.*
+import ch.hslu.blebooking.mobile.feature.session.model.*
+import ch.hslu.blebooking.mobile.api.storage.*
+import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessError
+import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessException
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import kotlin.time.Instant
@@ -34,6 +40,13 @@ class CheckInControllerTest {
         assertEquals(booking, core.selectedBooking)
         assertEquals(terminal, core.selectedTerminal)
         assertEquals(CheckInMessage.COMPLETED, controller.state.value.message)
+        assertEquals(BookingStatus.CHECKED_IN, controller.state.value.booking?.status)
+        assertFalse(controller.state.value.finished)
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(1, core.checkOutCalls)
+        assertEquals(BookingStatus.CHECKED_IN, core.selectedBooking?.status)
+        assertTrue(controller.state.value.finished)
     }
 
     @Test
@@ -58,7 +71,7 @@ class CheckInControllerTest {
 
     @Test
     fun noBookingOrUnavailableBookingNeverInvokesCheckIn() = runTest {
-        val core = FakeCore(listOf(booking.copy(status = BookingStatus.CHECKED_IN)))
+        val core = FakeCore(listOf(booking.copy(status = BookingStatus.CANCELLED)))
         val controller = CheckInController(core, this)
         controller.loadBooking(null)
         controller.checkIn(terminal)
@@ -73,6 +86,22 @@ class CheckInControllerTest {
     }
 
     @Test
+    fun checkedInBookingUsesCheckOut() = runTest {
+        val checkedIn = booking.copy(status = BookingStatus.CHECKED_IN)
+        val core = FakeCore(listOf(checkedIn))
+        val controller = CheckInController(core, this)
+        controller.loadBooking(checkedIn.id)
+        runCurrent()
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(0, core.checkInCalls)
+        assertEquals(1, core.checkOutCalls)
+        assertEquals(checkedIn, core.selectedBooking)
+        assertEquals(CheckInMessage.COMPLETED, controller.state.value.message)
+        assertTrue(controller.state.value.finished)
+    }
+
+    @Test
     fun mapsCoreFailuresAndRetriesOnlyOnAnotherTap() = runTest {
         val errors = listOf(
             BleAccessException(BleAccessError.DEVICE_REVOKED) to CheckInMessage.DEVICE,
@@ -81,7 +110,12 @@ class CheckInControllerTest {
             BleAccessException(BleAccessError.NO_TERMINAL) to CheckInMessage.NO_TERMINAL,
             BleAccessException(BleAccessError.TICKET_EXPIRED) to CheckInMessage.EXPIRED,
             BleAccessException(BleAccessError.INVALID_TICKET_RESPONSE) to CheckInMessage.INVALID_RESPONSE,
-            BleAccessException(BleAccessError.NOT_IMPLEMENTED) to CheckInMessage.UNAVAILABLE,
+            BleAccessException(BleAccessError.NOT_IMPLEMENTED) to CheckInMessage.NOT_IMPLEMENTED,
+            BleConnectionException(BleError.UNAVAILABLE, "adapter disabled") to CheckInMessage.BLUETOOTH_UNAVAILABLE,
+            BleConnectionException(BleError.CHANNEL_OPEN_FAILED, "PSM 128") to CheckInMessage.TERMINAL_UNREACHABLE,
+            BleConnectionException(BleError.HELLO_TIMEOUT) to CheckInMessage.CONNECTION_TIMED_OUT,
+            BleConnectionException(BleError.TERMINAL_AUTHENTICATION_FAILED) to CheckInMessage.SECURITY_FAILED,
+            BleConnectionException(BleError.TERMINAL_REJECTED_PROOF) to CheckInMessage.TERMINAL_REJECTED,
             MobileCoreException(MobileCoreErrorCode.NETWORK_ERROR) to CheckInMessage.NETWORK,
             MobileCoreException(MobileCoreErrorCode.UNAUTHORIZED) to CheckInMessage.SESSION_EXPIRED,
             MobileCoreException(MobileCoreErrorCode.FORBIDDEN) to CheckInMessage.FORBIDDEN
@@ -173,18 +207,26 @@ class CheckInControllerTest {
             previewResult()
         }
         var checkInCalls = 0
+        var checkOutCalls = 0
         var bookingCalls = 0
         var selectedBooking: Booking? = null
         var selectedTerminal: Terminal? = null
         var result: suspend () -> BleAccessResult = { BleAccessResult("test-operation", BleAccessStatus.COMPLETED) }
         override suspend fun getActiveBookings(): List<Booking> { bookingCalls++; return bookings }
+        override suspend fun getPendingOperationInfo(): PendingOperationInfo? = null
+        override suspend fun recoverPendingOperation(terminal: Terminal): BleAccessResult = error("Not used")
         override suspend fun checkIn(booking: Booking, terminal: Terminal): BleAccessResult {
             checkInCalls++
             selectedBooking = booking
             selectedTerminal = terminal
             return result()
         }
-        override suspend fun checkOut(booking: Booking, terminal: Terminal): BleAccessResult = error("Not used")
+        override suspend fun checkOut(booking: Booking, terminal: Terminal): BleAccessResult {
+            checkOutCalls++
+            selectedBooking = booking
+            selectedTerminal = terminal
+            return result()
+        }
         override suspend fun restoreSession(): SessionRestoreResult = error("Not used")
         override suspend fun login(identifier: String, password: String) = error("Not used")
         override suspend fun logout() = error("Not used")

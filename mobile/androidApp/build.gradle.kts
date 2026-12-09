@@ -14,7 +14,12 @@ kotlin {
 }
 dependencies {
     implementation(libs.bouncycastle)
+    implementation(libs.bouncycastle.tls)
+    implementation(libs.nordic.ble)
+    implementation(libs.okio)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(libs.bouncycastle.pkix)
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.coroutines.test)
     implementation(libs.androidx.runtime)
@@ -51,6 +56,8 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Each Bouncy Castle module ships its own license; retain them in the APK.
+            merges += "META-INF/LICENSE.md"
         }
     }
     buildTypes {
