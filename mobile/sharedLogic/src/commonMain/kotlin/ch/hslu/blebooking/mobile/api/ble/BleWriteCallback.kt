@@ -1,8 +1,8 @@
 package ch.hslu.blebooking.mobile.api.ble
 
-import ch.hslu.blebooking.mobile.ble.BleError
+import ch.hslu.blebooking.mobile.communication.ble.model.BleError
 
 interface BleWriteCallback {
-    /** null means successful GATT write; failures contain only transport-level information. */
+    /** null means the complete record was written through TLS, not terminal confirmation. */
     fun onComplete(error: BleError?)
 }

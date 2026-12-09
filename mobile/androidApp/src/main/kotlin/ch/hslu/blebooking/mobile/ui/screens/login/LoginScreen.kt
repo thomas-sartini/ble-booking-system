@@ -1,5 +1,6 @@
 package ch.hslu.blebooking.mobile.ui.screens.login
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,26 +37,21 @@ fun LoginScreen(
     loginViewModel: LoginViewModel = hiltViewModel(),
 ) {
     val successText = stringResource(R.string.home_login_success)
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val state by loginViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.authenticated) {
+        if (state.authenticated) {
+            navController.navigate("${AppScreens.HOME.name}?message=${Uri.encode(successText)}&type=${MessageType.Success.name}") {
+                popUpTo("${AppScreens.LOGIN.name}?message={message}&type={type}") { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
     LoginContent(
         modifier = modifier,
-        isLoading = loginViewModel.isLoading,
+        isLoading = state.isLoading,
         messageData = messageData,
-        errorMessage = errorMessage,
-        onSignIn = { email, password ->
-            errorMessage = null
-            loginViewModel.signIn(
-                email = email,
-                password = password,
-                onSuccess = {
-                    navController.navigate("${AppScreens.HOME.name}?message=${Uri.encode(successText)}&type=${MessageType.Success.name}") {
-                        popUpTo("${AppScreens.LOGIN.name}?message={message}&type={type}") { inclusive = true }
-                        launchSingleTop = true
-                    }
-                },
-                onError = { message -> errorMessage = message },
-            )
-        },
+        errorMessage = state.error?.let { stringResource(it) },
+        onSignIn = loginViewModel::signIn,
         onForgotPassword = { },
     )
 }
@@ -150,7 +146,3 @@ private fun LoginScreenDarkPreview() {
         LoginContent()
     }
 }
-
-
-
-

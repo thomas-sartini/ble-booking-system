@@ -3,7 +3,7 @@ package ch.hslu.blebooking.mobile.ui.screens.bookings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
-import ch.hslu.blebooking.mobile.model.Booking
+import ch.hslu.blebooking.mobile.feature.booking.model.Booking
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -4,6 +4,8 @@ import android.net.Uri
 import ch.hslu.blebooking.mobile.ble.common.BleAvailability
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -34,10 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.hslu.blebooking.mobile.model.UserProfile
-import ch.hslu.blebooking.mobile.model.BookingStatus
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import ch.hslu.blebooking.mobile.feature.user.model.UserProfile
+import ch.hslu.blebooking.mobile.feature.booking.model.BookingStatus
 import ch.hslu.blebooking.mobile.ui.components.BookingCard
 import ch.hslu.blebooking.mobile.ui.components.BookingsFeedback
+import ch.hslu.blebooking.mobile.ui.helpers.canCheckInNow
+import ch.hslu.blebooking.mobile.ui.helpers.rememberCurrentInstant
 import ch.hslu.blebooking.mobile.ui.screens.bookings.BookingsState
 import ch.hslu.blebooking.mobile.ui.screens.bookings.BookingsViewModel
 import androidx.compose.ui.text.style.TextDecoration
@@ -52,17 +59,40 @@ fun HomeScreen(
 ) {
     val bluetooth = rememberHomeBluetoothState()
     val successText = stringResource(R.string.logout_success)
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    val userProfile by homeViewModel.userProfile.collectAsStateWithLifecycle()
+    val homeState by homeViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(homeState.loggedOut) {
+        if (homeState.loggedOut) {
+            navController.navigate("${AppScreens.LOGIN.name}?message=${Uri.encode(successText)}&type=${MessageType.Success.name}") {
+                popUpTo("${AppScreens.HOME.name}?message={message}&type={type}") { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, homeViewModel, bookingsViewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                bookingsViewModel.loadBookings()
+                homeViewModel.loadPendingOperation()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
     val bookingsState by bookingsViewModel.state.collectAsStateWithLifecycle()
 
     HomeContent(
         modifier = modifier,
         messageData = messageData,
-        isLoading = homeViewModel.isLoading,
-        errorMessage = errorMessage,
-        userProfile = userProfile,
+        isLoading = homeState.loggingOut,
+        errorMessage = homeState.logoutError?.let { stringResource(it) },
+        userProfile = homeState.userProfile,
+        pendingOperation = homeState.pendingOperation,
+        profileError = homeState.profileError,
+        pendingError = homeState.pendingError,
+        onRetryProfile = homeViewModel::loadUserProfile,
+        onRetryPending = homeViewModel::loadPendingOperation,
         bluetoothAvailability = bluetooth.availability,
         onResolveBluetooth = bluetooth.resolve,
         onFindTerminal = { bookingId ->
@@ -73,18 +103,7 @@ fun HomeScreen(
         bookingsState = bookingsState,
         onRetryBookings = bookingsViewModel::loadBookings,
         onSeeAllBookings = { navController.navigate(AppScreens.BOOKINGS.name) { launchSingleTop = true } },
-        onLogout = {
-            errorMessage = null
-            homeViewModel.logout(
-                onSuccess = {
-                    navController.navigate("${AppScreens.LOGIN.name}?message=${Uri.encode(successText)}&type=${MessageType.Success.name}") {
-                        popUpTo("${AppScreens.HOME.name}?message={message}&type={type}") { inclusive = true }
-                        launchSingleTop = true
-                    }
-                },
-                onError = { message -> errorMessage = message },
-            )
-        },
+        onLogout = homeViewModel::logout,
     )
 }
 
@@ -95,6 +114,11 @@ private fun HomeContent(
     isLoading: Boolean = false,
     errorMessage: String? = null,
     userProfile: UserProfile? = null,
+    pendingOperation: ch.hslu.blebooking.mobile.feature.terminal.model.PendingOperationInfo? = null,
+    profileError: Int? = null,
+    pendingError: Int? = null,
+    onRetryProfile: () -> Unit = {},
+    onRetryPending: () -> Unit = {},
     onLogout: () -> Unit = {},
     bluetoothAvailability: BleAvailability = BleAvailability.UNSUPPORTED,
     onResolveBluetooth: () -> Unit = {},
@@ -122,6 +146,26 @@ private fun HomeContent(
                 // Error and message banners
                 errorMessage?.let { Message(text = it, type = MessageType.Error) }
                 if (errorMessage == null) messageData?.let { Message(text = it.text, type = it.type) }
+                profileError?.let {
+                    Message(text = stringResource(it), type = MessageType.Error)
+                    TextButton(onClick = onRetryProfile) { Text(stringResource(R.string.home_retry)) }
+                }
+                pendingError?.let {
+                    Message(text = stringResource(it), type = MessageType.Error)
+                    TextButton(onClick = onRetryPending) { Text(stringResource(R.string.home_retry)) }
+                }
+                pendingOperation?.let { pending ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.pending_operation_title),
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.pending_operation_description))
+                            Button(onClick = { onFindTerminal(pending.bookingId.toString()) }) {
+                                Text(stringResource(R.string.pending_operation_action))
+                            }
+                        }
+                    }
+                }
 
                 // User Header Row (Avatar, Name, Online Badge)
                 Row(
@@ -143,7 +187,7 @@ private fun HomeContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "👤",
+                                text = "\uD83D\uDC64",
                                 fontSize = 20.sp
                             )
                         }
@@ -206,11 +250,35 @@ private fun HomeContent(
 
                 }
 
-                BookingsFeedback(bookingsState, onRetryBookings)
+                BookingsFeedback(bookingsState, onRetryBookings, showEmptyState = false)
+                val now = rememberCurrentInstant()
                 val bookings = (bookingsState as? BookingsState.Ready)?.bookings.orEmpty()
-                val featured = bookings.firstOrNull { it.status == BookingStatus.CHECKED_IN }
-                    ?: bookings.firstOrNull()
-                featured?.let { booking -> BookingCard(booking, onFindTerminal = { onFindTerminal(booking.id) }) }
+                val availableBookings = bookings.filter {
+                    it.status == BookingStatus.CHECKED_IN ||
+                        (it.status == BookingStatus.BOOKED &&
+                            canCheckInNow(it.startTime, it.endTime, now))
+                }
+                if (bookingsState is BookingsState.Ready) {
+                    if (availableBookings.isNotEmpty()) {
+                        availableBookings.forEach { booking ->
+                            BookingCard(booking, onFindTerminal = { onFindTerminal(booking.id) })
+                        }
+                    } else {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_no_checkin_available),
+                                modifier = Modifier.padding(20.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
                 TextButton(onClick = onSeeAllBookings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.bookings_see_all), textDecoration = TextDecoration.Underline)
                 }
@@ -275,7 +343,3 @@ private fun HomeLightPreview() {
 private fun HomeDarkPreview() {
     BleTheme(darkTheme = true) { HomeContent() }
 }
-
-
-
-

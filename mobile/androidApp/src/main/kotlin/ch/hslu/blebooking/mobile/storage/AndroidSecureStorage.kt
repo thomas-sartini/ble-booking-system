@@ -1,6 +1,7 @@
 
 package ch.hslu.blebooking.mobile.storage
 
+import android.util.AtomicFile
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -22,11 +23,11 @@ class AndroidSecureStorage(
 
     private val storageDir = context.noBackupFilesDir
 
-    private val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply {
-        load(null)
+    private val keyStore by lazy {
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
     }
 
-    private fun getKey(): SecretKey {
+    private fun getKey(createIfMissing: Boolean = true): SecretKey {
         val existingKey = keyStore.getEntry(
             KEY_ALIAS,
             null
@@ -35,6 +36,8 @@ class AndroidSecureStorage(
         if (existingKey != null) {
             return existingKey.secretKey
         }
+
+        check(createIfMissing) { "Secure storage key is unavailable" }
 
         val keyGenerator = KeyGenerator.getInstance(
             ALGORITHM,
@@ -69,7 +72,7 @@ class AndroidSecureStorage(
         return Cipher.getInstance(TRANSFORMATION).apply {
             init(
                 Cipher.DECRYPT_MODE,
-                getKey(),
+                getKey(createIfMissing = false),
                 GCMParameterSpec(GCM_TAG_LENGTH, iv)
             )
         }
@@ -91,22 +94,30 @@ class AndroidSecureStorage(
         iv: ByteArray,
         encryptedBytes: ByteArray
     ) {
-        DataOutputStream(getFile(key).outputStream()).use { output ->
+        require(encryptedBytes.size in 16..MAX_ENCRYPTED_SIZE)
+        val file = AtomicFile(getFile(key))
+        val stream = file.startWrite()
+        try {
+            val output = DataOutputStream(stream)
             output.writeInt(iv.size)
             output.write(iv)
-
             output.writeInt(encryptedBytes.size)
             output.write(encryptedBytes)
+            output.flush()
+            file.finishWrite(stream)
+        } catch (error: Exception) {
+            file.failWrite(stream)
+            throw error
         }
     }
 
     private fun getEncryptedData(
         key: String
     ): Pair<ByteArray, ByteArray>? {
-        val file = getFile(key)
+        val file = AtomicFile(getFile(key))
 
         return try {
-            DataInputStream(file.inputStream()).use { input ->
+            DataInputStream(file.openRead()).use { input ->
                 val ivSize = input.readInt()
                 require(ivSize == IV_SIZE) {
                     "Invalid IV size"
@@ -126,6 +137,7 @@ class AndroidSecureStorage(
                 Pair(iv, encryptedBytes)
             }
         } catch (e: FileNotFoundException) {
+            if (file.baseFile.exists()) throw e
             null
         }
     }
@@ -161,9 +173,10 @@ class AndroidSecureStorage(
 
     override fun remove(key: String) {
         synchronized(storageLock) {
-            val file = getFile(key)
-
-            if (file.exists() && !file.delete()) {
+            val file = AtomicFile(getFile(key))
+            file.delete()
+            if (file.baseFile.exists() || File(file.baseFile.path + ".bak").exists() ||
+                File(file.baseFile.path + ".new").exists()) {
                 throw IllegalStateException("Cannot delete secure storage file")
             }
         }

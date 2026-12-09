@@ -47,6 +47,19 @@ final class PreviewMobileCoreApi: NSObject, MobileCoreApi {
         ], nil)
     }
 
+    func getPendingOperationInfo(
+        completionHandler: @escaping (PendingOperationInfo?, Error?) -> Void
+    ) {
+        completionHandler(nil, nil)
+    }
+
+    func recoverPendingOperation(
+        terminal: Terminal,
+        completionHandler: @escaping (BleAccessResult?, Error?) -> Void
+    ) {
+        completionHandler(nil, unsupportedOperation)
+    }
+
     func checkIn(
         booking: Booking,
         terminal: Terminal,

@@ -1,23 +1,30 @@
 package ch.hslu.blebooking.mobile.api.ble
 
-import ch.hslu.blebooking.mobile.ble.BleError
+import ch.hslu.blebooking.mobile.communication.ble.model.BleError
 
-/** Implemented by core; native Android/iOS code forwards events without interpreting packets. */
+/** Implemented by core; receives authenticated application records, never transport fragments. */
 interface BleConnectionListener {
     /**
-     * Emitted once after service/characteristics are found and TX notifications are confirmed.
-     * Android reports the negotiated ATT MTU minus 3; iOS reports its with-response write limit.
-     * This is transport readiness, not an authenticated secure channel.
-     * The capacity must remain safe for this connection; close if it can no longer be honoured.
+     * Once, after CoC and authenticated TLS 1.2 with Extended Master Secret are ready.
+     * No application data before this event. Core next exchanges HELLO v4 and validates
+     * tid/rid before sending tickets, proofs or synchronization data. The terminal profile
+     * uses no TLS exporter; proof channel binding is the literal "-".
      */
-    fun onReady(maxWritePayloadBytes: Int)
-
-    /** One TX notification, as raw packet bytes; no JSON decoding, reassembly or decryption. */
-    fun onPacketReceived(packet: ByteArray)
+    fun onReady()
 
     /**
-     * Exactly once, including connection setup failure; null means requested local closure.
-     * Pending write completion precedes this event. No later connection events are delivered.
+     * One decrypted JSON object without delimiters, only after onReady. Adapter reconstructs
+     * arbitrary stream reads with strict RFC 7464 (RS + compact JSON + LF), enforcing the
+     * 2048-byte UTF-8 body limit before unbounded allocation. Close on malformed delimiters,
+     * UTF-8/JSON, BOM, raw CR/LF, oversize or incomplete record 2 s after RS.
+     * Adapter validates syntax only; core validates message fields and protocol state.
+     */
+    fun onMessageReceived(json: String)
+
+    /**
+     * Exactly once, including setup failure; null only for requested local closure.
+     * Pending send completions precede this event; no later listener events are delivered.
+     * Unexpected EOF is an error, including when interrupting a partial record.
      */
     fun onClosed(error: BleError?)
 }

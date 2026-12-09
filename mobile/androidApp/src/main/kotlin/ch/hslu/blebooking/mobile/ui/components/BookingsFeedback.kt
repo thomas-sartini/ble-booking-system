@@ -11,7 +11,11 @@ import ch.hslu.blebooking.mobile.R
 import ch.hslu.blebooking.mobile.ui.screens.bookings.BookingsState
 
 @Composable
-fun BookingsFeedback(state: BookingsState, onRetry: (() -> Unit)? = null) {
+fun BookingsFeedback(
+    state: BookingsState,
+    onRetry: (() -> Unit)? = null,
+    showEmptyState: Boolean = true,
+) {
     when (state) {
         BookingsState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -23,7 +27,7 @@ fun BookingsFeedback(state: BookingsState, onRetry: (() -> Unit)? = null) {
                 TextButton(onClick = onRetry) { Text(stringResource(R.string.session_restore_retry)) }
             }
         }
-        is BookingsState.Ready -> if (state.bookings.isEmpty()) {
+        is BookingsState.Ready -> if (showEmptyState && state.bookings.isEmpty()) {
             Text(stringResource(R.string.bookings_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

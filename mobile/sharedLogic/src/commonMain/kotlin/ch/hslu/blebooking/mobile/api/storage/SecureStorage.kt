@@ -6,9 +6,8 @@ package ch.hslu.blebooking.mobile.api.storage
  * Implemented natively by each platform (e.g. EncryptedSharedPreferences /
  * Keystore on Android, Keychain Services on iOS).
  *
- * Used primarily to persist sensitive, long-lived credentials (such as refresh tokens).
- * Short-lived access tokens or transient session data must be managed in memory
- * and should not be stored here.
+ * Persists refresh tokens and the core's durable recovery data. Short-lived access
+ * tokens stay in memory.
  *
  * Implementations should throw a runtime exception if an unrecoverable hardware or
  * OS security service failure occurs during read/write operations.

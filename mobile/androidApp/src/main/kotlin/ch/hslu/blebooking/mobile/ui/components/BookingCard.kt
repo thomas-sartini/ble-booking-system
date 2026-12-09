@@ -10,15 +10,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.hslu.blebooking.mobile.R
-import ch.hslu.blebooking.mobile.model.Booking
-import ch.hslu.blebooking.mobile.model.BookingStatus
+import ch.hslu.blebooking.mobile.feature.booking.model.Booking
+import ch.hslu.blebooking.mobile.feature.booking.model.BookingStatus
 import androidx.compose.ui.platform.LocalConfiguration
 import ch.hslu.blebooking.mobile.ui.helpers.BookingDateFormatter
+import ch.hslu.blebooking.mobile.ui.helpers.canCheckInNow
+import ch.hslu.blebooking.mobile.ui.helpers.rememberCurrentInstant
 
 @Composable
 fun BookingCard(booking: Booking, modifier: Modifier = Modifier, onFindTerminal: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
+    val now = rememberCurrentInstant()
     val status = when (booking.status) {
         BookingStatus.BOOKED -> R.string.booking_status_booked
         BookingStatus.CHECKED_IN -> R.string.booking_status_checked_in
@@ -55,9 +58,12 @@ fun BookingCard(booking: Booking, modifier: Modifier = Modifier, onFindTerminal:
                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 Text(position, style = MaterialTheme.typography.bodyMedium)
             }
-            if (onFindTerminal != null && booking.status == BookingStatus.BOOKED) {
+            if (onFindTerminal != null && (booking.status == BookingStatus.CHECKED_IN ||
+                (booking.status == BookingStatus.BOOKED &&
+                    canCheckInNow(booking.startTime, booking.endTime, now)))) {
                 Button(onClick = onFindTerminal, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.booking_find_terminal))
+                    Text(stringResource(if (booking.status == BookingStatus.CHECKED_IN)
+                        R.string.booking_check_out else R.string.booking_check_in))
                 }
             }
         }
