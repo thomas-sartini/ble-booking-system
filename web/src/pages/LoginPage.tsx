@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/services/apiClient';
 import { messageForError } from '@/services/errorMessages';
+import { HsluLogo } from '@/components/HsluLogo';
 
 export function LoginPage() {
     const [email, setEmail] = useState('');
@@ -45,9 +46,10 @@ export function LoginPage() {
         <div className="flex min-h-svh flex-col items-center px-4 py-8">
             <div className="self-end"><ThemeToggle /></div>
             <main className="flex w-full flex-1 flex-col items-center justify-center">
+                <HsluLogo className="mb-6 h-8 w-auto text-foreground" />
                 <div className="mb-8 flex items-center gap-3 text-lg font-medium">
-                    <span className="flex h-9 items-center rounded-md bg-primary px-2.5 text-sm font-bold text-primary-foreground">BLE</span>
-                    Booking System
+                    <img src="/favicon.svg" alt="" className="size-9" />
+                    BLE Booking System
                 </div>
 
                 <Card className="w-full max-w-115 gap-6 p-2 sm:p-4">
