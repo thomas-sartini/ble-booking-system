@@ -32,13 +32,13 @@ import ch.hslu.blebooking.backend.ticket.internal.ReceiptFormat.ParsedReceipt;
 
 /**
  * Receipt format, {@code RCPT} signing string and signature against the shared test vectors
- * (docs/api/ble-test-vectors.json, sections {@code receipt} and {@code negative}; docs/api/ble-protocol.md §4, §9.6,
+ * (tools/ble-ref/ble-test-vectors.json, sections {@code receipt} and {@code negative}; docs/api/ble-protocol.md §4, §9.6,
  * §17).
  */
 class ReceiptFormatTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
-	private static final Path VECTORS = Path.of("..", "docs", "old", "api", "ble-test-vectors.json");
+	private static final Path VECTORS = Path.of("..", "tools", "ble-ref", "ble-test-vectors.json");
 
 	private static JsonNode vectors;
 	private static ECPublicKey terminalKey;

@@ -1,4 +1,4 @@
-"""Builds the content of docs/api/ble-test-vectors.json (§17).
+"""Builds the content of tools/ble-ref/ble-test-vectors.json (§17).
 
 Everything is derived from the TEST-ONLY material in :mod:`bleref.testkeys`.
 ECDSA signatures use RFC 6979 (deterministic) only so that the file is

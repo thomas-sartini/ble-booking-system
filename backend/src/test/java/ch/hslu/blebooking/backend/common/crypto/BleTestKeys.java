@@ -10,7 +10,7 @@ import java.util.Base64;
  * Key helpers for tests.
  * <p>
  * The backend test key is the shared test-vector key ({@code kid tk-test}, docs/api/ble-protocol.md §17,
- * docs/api/ble-test-vectors.json), the same as in {@code application-test.properties}, so backend tests, the
+ * tools/ble-ref/ble-test-vectors.json), the same as in {@code application-test.properties}, so backend tests, the
  * reference tool and the terminal firmware tests use one key. It is public test data and never used outside tests.
  * Other keys (another backend key, device keys) are random per call.
  */
