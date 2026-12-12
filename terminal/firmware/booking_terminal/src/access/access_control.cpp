@@ -7,6 +7,7 @@
 #include <Arduino.h>
 #include <string.h>
 
+#include "../config/terminal_config.h"
 #include "../crypto/b64u.h"
 #include "../device/box_hardware.h"
 #include "../device/terminal_clock.h"
@@ -35,6 +36,15 @@ int64_t acceptedUpdateIat = 0;
 bool warningShown = true;
 uint32_t warningCheckedMs = 0;
 
+// Automatic end of an overdue loan (T-120), checked once a second like the warning blink.
+constexpr uint32_t kOverdueCheckMs = 1000;
+uint32_t overdueCheckedMs = 0;
+bool overdueWarning = false;    // overdue loan, door open: repeating door-open signal
+uint32_t overdueSignalMs = 0;   // start of the last repetition
+bool autoEndRetryWait = false;  // the last try failed: wait kAutoEndRetryMs
+uint32_t autoEndFailedMs = 0;
+const char* autoEndError = nullptr;  // logged once until it changes
+
 void log(const char* message) {
   Serial.print("[access] ");
   Serial.println(message);
@@ -57,7 +67,69 @@ bool warning(uint32_t nowMs) {
     warningShown = !records.ready() || !current.clockTrusted ||
                    records.unacknowledged(current.ack) >= ledger::kCheckInLimit;
   }
-  return warningShown;
+  return warningShown || overdueWarning;
+}
+
+void stopOverdueWarning() {
+  if (!overdueWarning) return;
+  overdueWarning = false;
+  log("Overdue warning stopped.");
+}
+
+// T-120: ends an overdue loan without a request. With the door open the box warns every
+// kOverdueWarningPeriodMs and keeps the loan; once the door has been closed for
+// kDoorStableMs the AUTO_END is committed and the latch locks (through pendingLock, so a
+// door opened during the lock is handled as for every other lock). The latch never locks
+// without a committed AUTO_END, so an UNTRUSTED clock, a full queue or a storage error leave
+// the box open.
+void handleOverdueLoan(uint32_t nowMs) {
+  if (nowMs - overdueCheckedMs < kOverdueCheckMs) return;
+  overdueCheckedMs = nowMs;
+  const ledger::Conditions current = conditions();
+  if (!records.ready() || !records.overdue(current)) {
+    stopOverdueWarning();
+    autoEndRetryWait = false;
+    autoEndError = nullptr;
+    return;
+  }
+  const int64_t bookingId = records.loan().bookingId;
+  if (!current.doorClosed) {
+    if (!overdueWarning) {
+      overdueWarning = true;
+      overdueSignalMs = nowMs - terminal_config::kOverdueWarningPeriodMs;
+      Serial.printf("[access] Booking %lld is overdue and the door is open: warning until it "
+                    "is closed.\n",
+                    static_cast<long long>(bookingId));
+    }
+    if (nowMs - overdueSignalMs >= terminal_config::kOverdueWarningPeriodMs) {
+      overdueSignalMs = nowMs;
+      feedback::doorOpen(nowMs);
+    }
+    return;
+  }
+  stopOverdueWarning();
+  if (autoEndRetryWait && nowMs - autoEndFailedMs < terminal_config::kAutoEndRetryMs) return;
+  bool created = false;
+  const char* error = records.commitAutoEnd(current, &created);
+  if (error != nullptr) {
+    autoEndRetryWait = true;
+    autoEndFailedMs = nowMs;
+    if (error != autoEndError) {
+      autoEndError = error;
+      Serial.printf("[access] AUTO_END of booking %lld failed (%s): the latch stays released, "
+                    "next try in %lu s.\n",
+                    static_cast<long long>(bookingId), error,
+                    static_cast<unsigned long>(terminal_config::kAutoEndRetryMs / 1000));
+    }
+    return;
+  }
+  autoEndRetryWait = false;
+  autoEndError = nullptr;
+  if (!created) return;
+  terminal_clock::saveLastSeen();
+  pendingLock = true;
+  Serial.printf("[access] AUTO_END booking %lld, event %lld: latch locks.\n",
+                static_cast<long long>(bookingId), static_cast<long long>(records.lastEvent()));
 }
 
 // Moves the latch after a committed event and logs it. A repeated op only gets its saved
@@ -136,6 +208,7 @@ void update(uint32_t nowMs) {
     feedback::doorOpen(nowMs);
     log("Door opened while locking: latch released, locks again once the door is closed.");
   }
+  handleOverdueLoan(nowMs);
   if (pendingLock && !latch::moving()) {
     if (latch::target() == latch::Position::kLocked) {
       pendingLock = false;

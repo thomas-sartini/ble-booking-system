@@ -409,6 +409,44 @@ const char* Ledger::commitCheckOut(const CheckOut& checkOut, const Conditions& c
   return nullptr;
 }
 
+const char* Ledger::commitAutoEnd(const Conditions& conditions, bool* created) {
+  if (created == nullptr) return "STORAGE_ERROR";
+  *created = false;
+  if (!ready_) return "STORAGE_ERROR";
+  if (!overdue(conditions)) return nullptr;
+  if (unacknowledged(conditions.ack) >= kQueueCapacity) return "STORAGE_FULL";
+  if (!conditions.doorClosed) return "DOOR_OPEN";
+
+  const int64_t eventNumber = lastEvent_ + 1;
+  JsonDocument event;
+  char dpkText[kPublicKeyText + 1];
+  if (!encodeKey(loan_.devicePublicKey, dpkText) ||
+      !buildReceipt(eventNumber, "-", "AUTO_END", loan_.bookingId, loan_.dkid, "-",
+                    conditions.now, conditions.clockTrusted, event["r"].to<JsonObject>())) {
+    return "STORAGE_ERROR";
+  }
+  event["dpk"] = dpkText;
+  // No operation log entry: an AUTO_END has no op. Its receipt waits in the queue for SYNC.
+  JsonDocument next = state_;
+  next["last"] = eventNumber;
+  next["loan"] = nullptr;
+
+  // One atomic write: the event file, then the state as the commit point. After a power
+  // loss in between, begin() deletes the event file and the loan is still active, so the
+  // next check writes the same AUTO_END again: never twice.
+  char name[24];
+  eventName(eventNumber, name, sizeof(name));
+  std::string text;
+  serializeJson(event, text);
+  if (!store_->writeAtomic(name, text)) return "STORAGE_ERROR";
+  text.clear();
+  serializeJson(next, text);
+  if (!store_->writeAtomic(kStateName, text)) return "STORAGE_ERROR";
+  loadState(text);
+  *created = true;
+  return nullptr;
+}
+
 bool Ledger::queryResult(const char* op, JsonDocument* result) {
   Operation operation;
   return ready_ && result != nullptr && findOperation(op, &operation) &&

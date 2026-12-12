@@ -10,7 +10,8 @@
 //   used tickets    the jti of every ticket used for a check-in, until exp + 10 min
 //
 // The ledger answers the read-only preflight checks before the CHALLENGE, commits
-// authenticated CHECK_INs (with an AUTO_END for an overdue loan) and CHECK_OUTs, returns
+// authenticated CHECK_INs (with an AUTO_END for an overdue loan) and CHECK_OUTs, ends an
+// overdue loan on its own with an AUTO_END once the door is closed, returns
 // saved receipts for retries and QUERY, hands out the unacknowledged receipts for SYNC and
 // prunes what the backend has acknowledged.
 //
@@ -187,6 +188,14 @@ class Ledger {
   // `created` is true.
   const char* commitCheckOut(const CheckOut& checkOut, const Conditions& conditions,
                              JsonDocument* result, bool* created);
+
+  // Ends an overdue loan without a request (T-120): writes one AUTO_END event (op "-",
+  // jti "-") and clears the loan in one atomic step, like commitCheckOut(). Without an
+  // overdue loan (no loan, not yet overdue or an UNTRUSTED clock) it does nothing and
+  // returns nullptr with `created` false. Otherwise the queue must have room (STORAGE_FULL)
+  // and the door must be closed (DOOR_OPEN); a failed write returns STORAGE_ERROR and changes
+  // nothing. `created` tells whether the event was written (only then may the latch lock).
+  const char* commitAutoEnd(const Conditions& conditions, bool* created);
 
   // QUERY: the saved receipt of the operation `op`, as in commitCheckIn(). Changes nothing.
   bool queryResult(const char* op, JsonDocument* result);

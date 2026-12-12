@@ -425,7 +425,19 @@ can drain it with `SYNC`.
 
 A loan is **overdue** when the clock is trusted and `now > bend + 900` (§10.4). A check-in over
 an overdue loan first writes an `AUTO_END` event for the old loan, then the `CHECK_IN`, both in
-the same commit.
+the same commit. Usually the terminal has ended the loan on its own before (below).
+
+### AUTO_END without a check-in
+
+`commitAutoEnd()` ends an overdue loan without any request. The terminal calls it once a second
+(section 11). It does nothing without an overdue loan, so an untrusted clock never ends a loan.
+Otherwise the queue must have room (fewer than 200 unacknowledged events, `STORAGE_FULL`) and the
+door must be closed (`DOOR_OPEN`). Then it signs one `AUTO_END` receipt (`op = -`, `jti = -`,
+`bid` and `dkid` of the loan, `ts = now`) and writes the event file and the state without the
+loan, like a check-out. The `AUTO_END` has no entry in the operation log; its receipt waits in
+the queue for `SYNC`. After a power loss between the two writes the event file is deleted at the
+next start and the loan is still active, so the same `AUTO_END` is written again later, never
+twice.
 
 ### CHECK_OUT
 
@@ -457,6 +469,7 @@ least the newest 64), and deletes event files nothing refers to any more.
 | Start | `begin(store, identity)`, `ready()`, `erase()` |
 | Before the challenge | `findOperation`, `preflightCheckIn`, `preflightCheckOut`, `preflightQuery` |
 | After a valid proof | `commitCheckIn`, `commitCheckOut`, `queryResult`, `savedResult` |
+| Without a request | `overdue`, `commitAutoEnd` |
 | Upload to the backend | `pendingReceipts`, `unacknowledged`, `prune` |
 | State | `loan()`, `lastEvent()` |
 
@@ -476,8 +489,13 @@ the latch moves.
 - **No loan** means the latch should be locked. `pendingLock` stays set until it is: the loop
   locks as soon as the door has read closed for 500 ms.
 - **Door opened while locking:** the latch goes back to released at once (it would otherwise
-  stand in the way of the hook), yellow feedback, and the box locks again once the door is
-  closed.
+  stand in the way of the hook), yellow feedback, and `pendingLock` makes the box lock again
+  once the door is closed.
+- **Overdue loan:** once a second the loop checks whether the loan is overdue. With the door open
+  the loan stays active, the `DOOR_OPEN` signal repeats every 10 s and the idle blink is yellow.
+  Once the door has read closed for 500 ms the warning stops, the ledger commits the `AUTO_END`
+  and `pendingLock` locks the latch. If the commit fails (`STORAGE_FULL`, `STORAGE_ERROR`) the
+  latch stays released and the next try follows after 60 s.
 - **Start-up:** an active loan releases the latch. Without a loan an open door is released first,
   so that it can be closed, and then locked.
 - After every committed event `lastSeenTime` is stored (§10.5).
@@ -497,8 +515,9 @@ the latch moves.
 | Success (check-in, check-out, retry) | green 3 s | 1 short |
 | Rejection | red 2 s | 3 short |
 | `DOOR_OPEN`, door opened while locking | yellow 3 s | 2 long |
+| Overdue loan, door open | yellow 3 s, repeated every 10 s | 2 long, repeated |
 | Idle | green blink every 5 s | – |
-| Clock untrusted, records unreadable, or 190+ unacknowledged events | yellow blink every 5 s | – |
+| Clock untrusted, records unreadable, 190+ unacknowledged events, or an overdue loan with the door open | yellow blink every 5 s | – |
 | Setup mode | steady blue | – |
 
 ### Updates and sync

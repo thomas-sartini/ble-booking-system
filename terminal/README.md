@@ -29,6 +29,9 @@ without Internet access.
    receipt signed by the terminal, and only then is the latch released or locked.
 5. **It syncs through the phones.** Phones bring signed updates from the backend (time,
    acknowledged receipts) and carry pending receipts back to it.
+6. **It ends forgotten loans.** 15 minutes after the booking end the terminal ends the loan on
+   its own with a signed `AUTO_END` receipt and locks, once the door is closed. While the door
+   is open it warns every 10 seconds.
 
 Green light and one beep mean success, red light and three beeps a rejection, yellow light and
 two long beeps an open door.

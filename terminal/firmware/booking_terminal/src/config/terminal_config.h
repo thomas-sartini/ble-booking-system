@@ -37,6 +37,13 @@ constexpr uint32_t kServoMoveMs = 600;
 // The door counts as closed after the contact has read closed this long without a break.
 constexpr uint32_t kDoorStableMs = 500;
 
+// Overdue loan with the door open (T-120): the yellow signal with two long beeps repeats this
+// often until the door is closed.
+constexpr uint32_t kOverdueWarningPeriodMs = 10000;
+// After a failed automatic AUTO_END (queue full or storage error) the next try waits this
+// long, so that a broken flash is not written every second.
+constexpr uint32_t kAutoEndRetryMs = 60000;
+
 // Longest command line over USB. A bundle with two backend keys and a label needs about
 // 450 characters.
 constexpr size_t kMaxCommandLength = 1024;

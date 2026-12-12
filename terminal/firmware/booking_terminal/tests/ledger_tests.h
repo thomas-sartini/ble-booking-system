@@ -339,6 +339,93 @@ static void testLedgerAutoEnd() {
   CHECK(strcmp(l.commitCheckIn(first, at(now), &again, &created), "ALREADY_STARTED") == 0);
 }
 
+// T-120: an overdue loan ends on its own with an AUTO_END once the door is closed.
+static void testLedgerAutoEndWithoutCheckIn() {
+  using namespace ledger_harness;
+  MemoryStore store = checkedInStore();
+  ledger::Ledger l;
+  CHECK(l.begin(&store, identity()));
+  const int64_t overdueAt = kBookingEnd + ledger::kOverdueGraceSeconds + 1;
+  const std::string stateBefore = store.files["state"];
+  bool created = true;
+
+  // Nothing to do: not yet overdue, or an UNTRUSTED clock (section 10.4).
+  CHECK(l.commitAutoEnd(at(overdueAt - 1), &created) == nullptr && !created);
+  CHECK(l.commitAutoEnd(at(overdueAt, true, 0, false), &created) == nullptr && !created);
+  // Overdue, but the door is open: the loan stays active, nothing is written.
+  CHECK(strcmp(l.commitAutoEnd(at(overdueAt, false), &created), "DOOR_OPEN") == 0 && !created);
+  CHECK(l.loan().active && l.lastEvent() == 1 && store.files["state"] == stateBefore);
+  CHECK(store.files.size() == 2);
+
+  // Door closed: one AUTO_END for the loan, signed, and the loan is gone.
+  CHECK(l.commitAutoEnd(at(overdueAt + 60), &created) == nullptr && created);
+  CHECK(!l.loan().active && l.lastEvent() == 2 && store.has("e2"));
+  JsonDocument reply;
+  CHECK(l.pendingReceipts(1, &reply) && reply["receipts"].size() == 1);
+  JsonObjectConst autoEnd = reply["receipts"][0];
+  CHECK(autoEnd["en"] == 2 && strcmp(autoEnd["act"] | "", "AUTO_END") == 0);
+  CHECK(autoEnd["bid"] == kBookingId && strcmp(autoEnd["dkid"] | "", "6eKELOPC1xF8xKNJWprDIQ") == 0);
+  CHECK(strcmp(autoEnd["op"] | "", "-") == 0 && strcmp(autoEnd["jti"] | "", "-") == 0);
+  CHECK(autoEnd["ts"] == overdueAt + 60 && strcmp(autoEnd["tq"] | "", "T") == 0);
+  CHECK(receiptSignatureValid(autoEnd));
+
+  // Exactly once: later checks and a restart write nothing more.
+  CHECK(l.commitAutoEnd(at(overdueAt + 120), &created) == nullptr && !created);
+  ledger::Ledger reloaded;
+  CHECK(reloaded.begin(&store, identity()));
+  CHECK(!reloaded.loan().active && reloaded.lastEvent() == 2);
+  CHECK(reloaded.commitAutoEnd(at(overdueAt + 180), &created) == nullptr && !created);
+  CHECK(store.files.size() == 3);
+
+  // After the AUTO_END the owner's CHECK_OUT finds no loan; its booking stays used.
+  ledger::CheckOut checkOut = {};
+  checkOut.op = kOp2;
+  checkOut.bookingId = kBookingId;
+  CHECK(strcmp(reloaded.preflightCheckOut(&checkOut), "NO_ACTIVE_LOAN") == 0);
+  ledger::CheckIn again = vectorCheckIn();
+  again.op = kOp3;
+  again.jti = kJti3;
+  again.ticketExpiry = overdueAt + 600;
+  JsonDocument result;
+  CHECK(strcmp(reloaded.commitCheckIn(again, at(overdueAt + 200), &result, &created),
+               "ALREADY_STARTED") == 0);
+
+  // A full queue (200 unacknowledged events): no AUTO_END, the loan stays.
+  MemoryStore full = checkedInStore();
+  const size_t last = full.files["state"].find("\"last\":1,");
+  CHECK(last != std::string::npos);
+  full.files["state"].replace(last, 9, "\"last\":200,");
+  ledger::Ledger fullLedger;
+  CHECK(fullLedger.begin(&full, identity()));
+  CHECK(strcmp(fullLedger.commitAutoEnd(at(overdueAt), &created), "STORAGE_FULL") == 0);
+  CHECK(!created && fullLedger.loan().active);
+  CHECK(fullLedger.commitAutoEnd(at(overdueAt, true, 1), &created) == nullptr && created);
+  CHECK(!fullLedger.loan().active && fullLedger.lastEvent() == 201);
+
+  // A write that fails (event file or state) leaves the loan, now and after a restart.
+  for (int allowed = 0; allowed < 2; ++allowed) {
+    MemoryStore failing = checkedInStore();
+    const std::string before = failing.files["state"];
+    ledger::Ledger f;
+    CHECK(f.begin(&failing, identity()));
+    failing.writesLeft = allowed;
+    CHECK(strcmp(f.commitAutoEnd(at(overdueAt), &created), "STORAGE_ERROR") == 0);
+    CHECK(!created && f.loan().active && f.lastEvent() == 1);
+    CHECK(failing.files["state"] == before);
+    failing.writesLeft = -1;
+    ledger::Ledger restarted;
+    CHECK(restarted.begin(&failing, identity()));
+    CHECK(restarted.loan().active && failing.files.size() == 2);
+    CHECK(restarted.commitAutoEnd(at(overdueAt), &created) == nullptr && created);
+    CHECK(restarted.lastEvent() == 2 && !restarted.loan().active);
+  }
+
+  // Without records nothing happens.
+  ledger::Ledger notStarted;
+  CHECK(strcmp(notStarted.commitAutoEnd(at(overdueAt), &created), "STORAGE_ERROR") == 0);
+  CHECK(strcmp(notStarted.commitAutoEnd(at(overdueAt), nullptr), "STORAGE_ERROR") == 0);
+}
+
 // A commit interrupted at any write leaves the old state, now and after a restart.
 static void testLedgerAtomicity() {
   using namespace ledger_harness;
@@ -517,6 +604,7 @@ static void runLedgerTests() {
   testLedgerQuery();
   testLedgerCheckOutCommitAndRetry();
   testLedgerAutoEnd();
+  testLedgerAutoEndWithoutCheckIn();
   testLedgerAtomicity();
   testLedgerCheckInOrder();
   testLedgerLimits();
