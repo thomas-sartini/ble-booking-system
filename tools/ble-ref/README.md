@@ -1,6 +1,6 @@
 # ble-ref – BLE Access Protocol reference tool
 
-Python 3 reference implementation of the [BLE Access Protocol v1](../../docs/api/ble-protocol.md) (§17, task S2 / T-109), together with the shared test vectors in [`docs/api/ble-test-vectors.json`](../../docs/api/ble-test-vectors.json).
+Python 3 reference implementation of the [BLE Access Protocol v1](../../docs/api/ble-protocol.md) (§17, task S2 / T-109), together with the shared test vectors in [`tools/ble-ref/ble-test-vectors.json`](ble-test-vectors.json).
 
 > **TEST-ONLY.** Every key, nonce and ID built into this tool or written to the vector file is public. Never provision these keys on a terminal that guards anything, and never configure them in a deployed backend. Never pass a production key to `mint-ticket` or `mint-update`.
 
@@ -38,7 +38,7 @@ On macOS the terminal app running the tool needs Bluetooth permission (System Se
 
 ```sh
 .venv/bin/python -m pytest                     # all tests
-.venv/bin/python generate_vectors.py           # rewrite docs/api/ble-test-vectors.json
+.venv/bin/python generate_vectors.py           # rewrite tools/ble-ref/ble-test-vectors.json
 .venv/bin/python generate_vectors.py --check   # fail if the file is out of date
 ```
 

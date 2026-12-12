@@ -40,7 +40,7 @@ dependencies {
 
 android {
     testOptions.unitTests.all {
-        it.systemProperty("ble.testVectors", rootProject.file("../docs/api/ble-test-vectors.json").absolutePath)
+        it.systemProperty("ble.testVectors", rootProject.file("../tools/ble-ref/ble-test-vectors.json").absolutePath)
     }
     namespace = "ch.hslu.blebooking.mobile"
     compileSdk = libs.versions.android.compileSdk.get().toInt()

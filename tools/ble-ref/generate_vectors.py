@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write docs/api/ble-test-vectors.json from the TEST-ONLY material in bleref.testkeys.
+"""Write tools/ble-ref/ble-test-vectors.json from the TEST-ONLY material in bleref.testkeys.
 
 Usage:
     python generate_vectors.py            # write the file
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from bleref import vectors
 
-DEFAULT_OUT = Path(__file__).resolve().parents[2] / "docs" / "api" / "ble-test-vectors.json"
+DEFAULT_OUT = Path(__file__).resolve().parent / "ble-test-vectors.json"
 
 
 def main(argv=None) -> int:

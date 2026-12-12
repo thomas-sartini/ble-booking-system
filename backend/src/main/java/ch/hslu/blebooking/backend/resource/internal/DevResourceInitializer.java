@@ -48,7 +48,7 @@ class DevResourceInitializer implements ApplicationRunner {
 	static final String TERMINAL_RESOURCE = "Nintendo Game Boy";
 
 	/**
-	 * Public key of the test-vector terminal ({@code keys.terminal.public_b64u} in docs/api/ble-test-vectors.json).
+	 * Public key of the test-vector terminal ({@code keys.terminal.public_b64u} in tools/ble-ref/ble-test-vectors.json).
 	 * Its private key is public test data, so this terminal is only ever seeded in the dev profile.
 	 */
 	static final String TEST_VECTOR_TERMINAL_PUBLIC_KEY =

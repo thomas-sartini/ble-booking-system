@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-VECTOR_FILE = ROOT.parents[1] / "docs" / "api" / "ble-test-vectors.json"
+VECTOR_FILE = ROOT / "ble-test-vectors.json"
 
 
 @pytest.fixture(scope="session")
