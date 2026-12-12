@@ -130,6 +130,9 @@ void update(uint32_t nowMs) {
   latch::update(nowMs);
   if (latch::moving() && latch::target() == latch::Position::kLocked && door::openNow()) {
     latch::release(nowMs);
+    // Needed after a CHECK_OUT: afterCommit() cleared pendingLock, and without it the latch
+    // stayed released.
+    pendingLock = true;
     feedback::doorOpen(nowMs);
     log("Door opened while locking: latch released, locks again once the door is closed.");
   }
