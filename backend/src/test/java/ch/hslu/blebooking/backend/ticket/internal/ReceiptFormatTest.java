@@ -38,7 +38,7 @@ import ch.hslu.blebooking.backend.ticket.internal.ReceiptFormat.ParsedReceipt;
 class ReceiptFormatTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
-	private static final Path VECTORS = Path.of("..", "docs", "api", "ble-test-vectors.json");
+	private static final Path VECTORS = Path.of("..", "docs", "old", "api", "ble-test-vectors.json");
 
 	private static JsonNode vectors;
 	private static ECPublicKey terminalKey;

@@ -487,7 +487,7 @@ class ReceiptUploadIT {
 
 	@Test
 	void testVectorReceiptsAreAcceptedEndToEnd() throws Exception {
-		JsonNode vectors = JSON.readTree(Path.of("..", "docs", "api", "ble-test-vectors.json").toFile());
+		JsonNode vectors = JSON.readTree(Path.of("..", "docs", "old", "api", "ble-test-vectors.json").toFile());
 		JsonNode receipt = vectors.get("receipt");
 		long tid = vectors.at("/keys/terminal/tid").longValue();
 		long rid = receipt.at("/json/rid").longValue();
