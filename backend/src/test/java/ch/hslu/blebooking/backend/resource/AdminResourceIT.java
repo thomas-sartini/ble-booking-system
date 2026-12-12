@@ -387,7 +387,7 @@ class AdminResourceIT {
 		for (int day = 0; day < 7; day++) {
 			data.window(id, day, "00:00", "23:30", "STUDENT");
 		}
-		ZonedDateTime tomorrow = ZonedDateTime.now(ZONE).plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
+		ZonedDateTime tomorrow = NOW.atZone(ZONE).plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
 		long first = bookingId(book(id, tomorrow));
 		assertThat(price(first)).isEqualTo("10.00");
 
@@ -405,6 +405,24 @@ class AdminResourceIT {
 	}
 
 	// --- status (FR-03.02) ---
+
+	@Test
+	void deactivatingKeepsBookingsWhoseCheckInWindowHasOpened() throws Exception {
+		long room = data.resource("Room", null, "FIXED", "5.00", "ACTIVE", null);
+		// the check-in window opens at start − 10 min (D12); adjacent bookings, so no overlap
+		long inWindow = data.booking(student, room, NOW.plusSeconds(300), NOW.plusSeconds(600), "BOOKED");
+		long atCutoff = data.booking(student, room, NOW.plusSeconds(600), NOW.plusSeconds(900), "BOOKED");
+		long changeable = data.booking(student, room, NOW.plusSeconds(900), NOW.plusSeconds(2_700), "BOOKED");
+
+		setStatus(room, "INACTIVE")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.cancelledBookings").value(1));
+
+		assertThat(data.bookingStatus(inWindow)).isEqualTo("BOOKED");   // start = now + 5 min
+		assertThat(data.bookingStatus(atCutoff)).isEqualTo("BOOKED");   // start = now + 10 min, window just opened
+		assertThat(data.bookingStatus(changeable)).isEqualTo("CANCELLED"); // start = now + 15 min
+		assertThat(events.stream(BookingCancelled.class)).containsExactly(new BookingCancelled(changeable));
+	}
 
 	@Test
 	void deactivatingCancelsOnlyFutureBookedBookings() throws Exception {
@@ -467,7 +485,7 @@ class AdminResourceIT {
 			.andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
 		mvc.perform(get("/resources/{id}", room).header(HttpHeaders.AUTHORIZATION, studentAuth))
 			.andExpect(status().isNotFound());
-		ZonedDateTime tomorrow = ZonedDateTime.now(ZONE).plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
+		ZonedDateTime tomorrow = NOW.atZone(ZONE).plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
 		book(room, tomorrow).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
 		mvc.perform(post("/resources/{id}/walk-in", room).header(HttpHeaders.AUTHORIZATION, studentAuth)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"durationMinutes\":30}"))

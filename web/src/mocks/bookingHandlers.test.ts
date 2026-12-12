@@ -103,15 +103,78 @@ describe('GET and DELETE /bookings (mock)', () => {
     expect((await apiRequest<Booking>(`/bookings/${id}`)).status).toBe('CANCELLED')
   })
 
-  it('answers INVALID_STATUS for checked-in, started and locked bookings', async () => {
+  it('answers INVALID_STATUS for checked-in and locked bookings', async () => {
     const checkedIn = seedBooking({ ...slot('2026-11-17', '10:00', '11:00'), status: 'CHECKED_IN' })
-    const started = seedBooking(slot('2026-11-16', '09:30', '11:00'))
     const locked = seedBooking(slot('2026-11-18', '10:00', '11:00'))
     lockBooking(locked)
     expect((await apiRequest<Booking>(`/bookings/${locked}`)).cancellable).toBe(true)
-    for (const id of [checkedIn, started, locked]) {
+    for (const id of [checkedIn, locked]) {
       expect(await code(apiRequest(`/bookings/${id}`, { method: 'DELETE' }))).toBe('409 INVALID_STATUS')
     }
+  })
+
+  it('answers CHANGE_WINDOW_CLOSED from start − 10 min (D12), also after the start', async () => {
+    // now is 10:00: 10:10 is exactly the cutoff, 10:11 is still open
+    const atCutoff = seedBooking(slot('2026-11-16', '10:10', '11:00'))
+    const open = seedBooking(slot('2026-11-16', '10:11', '11:00'))
+    const started = seedBooking(slot('2026-11-16', '09:30', '11:00'))
+    expect((await apiRequest<Booking>(`/bookings/${atCutoff}`)).cancellable).toBe(false)
+    expect((await apiRequest<Booking>(`/bookings/${open}`)).cancellable).toBe(true)
+    for (const id of [atCutoff, started]) {
+      expect(await code(apiRequest(`/bookings/${id}`, { method: 'DELETE' }))).toBe('409 CHANGE_WINDOW_CLOSED')
+    }
+    await expect(apiRequest(`/bookings/${open}`, { method: 'DELETE' })).resolves.toBeUndefined()
+  })
+})
+
+describe('PATCH /bookings/{id} (mock)', () => {
+  const extend = (id: number, end: string) => apiRequest<Booking>(`/bookings/${id}`, { method: 'PATCH', body: { end } })
+
+  it('moves only the end, keeps id and start and reprices', async () => {
+    const id = seedBooking(slot('2026-11-17', '10:00', '11:00'))
+    await expect(extend(id, '2026-11-17T12:00:00+01:00')).resolves.toMatchObject({
+      id, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T12:00:00+01:00', price: '10.00', cancellable: true,
+    })
+    expect((await apiRequest<Booking>(`/bookings/${id}`)).end).toBe('2026-11-17T12:00:00+01:00')
+  })
+
+  it('refuses in the backend order', async () => {
+    const id = seedBooking(slot('2026-11-17', '10:00', '11:00'))
+    expect(await code(apiRequest(`/bookings/${id}`, { method: 'PATCH', body: {} }))).toBe('400 VALIDATION_ERROR')
+    expect(await code(extend(id + 9, '2026-11-17T12:00:00+01:00'))).toBe('404 NOT_FOUND')
+    expect(await code(extend(id, '2026-11-17T11:00:00+01:00'))).toBe('400 VALIDATION_ERROR') // not later
+    expect(await code(extend(id, '2026-11-17T11:15:00+01:00'))).toBe('400 VALIDATION_ERROR') // off the grid
+    expect(await code(extend(id, '2026-11-17T15:00:00+01:00'))).toBe('400 VALIDATION_ERROR') // 5 h
+    const late = seedBooking(slot('2026-11-18', '16:00', '17:00'))
+    expect(await code(extend(late, '2026-11-18T18:30:00+01:00'))).toBe('409 OUTSIDE_AVAILABILITY') // window ends 18:00
+    addForeignBooking(RES, '2026-11-17T11:30:00+01:00', '2026-11-17T12:00:00+01:00')
+    expect(await code(extend(id, '2026-11-17T12:00:00+01:00'))).toBe('409 BOOKING_OVERLAP')
+    await expect(extend(id, '2026-11-17T11:30:00+01:00')).resolves.toMatchObject({ end: '2026-11-17T11:30:00+01:00' })
+  })
+
+  it('answers INVALID_STATUS and CHANGE_WINDOW_CLOSED', async () => {
+    const checkedIn = seedBooking({ ...slot('2026-11-17', '10:00', '11:00'), status: 'CHECKED_IN' })
+    const soon = seedBooking(slot('2026-11-16', '10:05', '11:00'))
+    expect(await code(extend(checkedIn, '2026-11-17T12:00:00+01:00'))).toBe('409 INVALID_STATUS')
+    expect(await code(extend(soon, '2026-11-16T12:00:00+01:00'))).toBe('409 CHANGE_WINDOW_CLOSED')
+  })
+})
+
+describe('POST /admin/bookings/{id}/cancel (mock)', () => {
+  const adminCancel = (id: number) => apiRequest(`/admin/bookings/${id}/cancel`, { method: 'POST' })
+
+  it("cancels any user's booking, is idempotent and answers 404 for unknown ones", async () => {
+    const foreign = seedBooking({ ...slot('2026-11-17', '10:00', '11:00'), owner: 'other' })
+    await expect(adminCancel(foreign)).resolves.toBeUndefined()
+    await expect(adminCancel(foreign)).resolves.toBeUndefined()
+    expect(await code(adminCancel(foreign + 9))).toBe('404 NOT_FOUND')
+  })
+
+  it('uses the same status and window rules', async () => {
+    const checkedIn = seedBooking({ ...slot('2026-11-17', '10:00', '11:00'), status: 'CHECKED_IN', owner: 'other' })
+    const soon = seedBooking({ ...slot('2026-11-16', '10:05', '11:00'), owner: 'other' })
+    expect(await code(adminCancel(checkedIn))).toBe('409 INVALID_STATUS')
+    expect(await code(adminCancel(soon))).toBe('409 CHANGE_WINDOW_CLOSED')
   })
 })
 

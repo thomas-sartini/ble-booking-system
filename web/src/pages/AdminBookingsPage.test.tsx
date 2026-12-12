@@ -2,10 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { seedBooking } from '../mocks/bookingStore'
+import { lockBooking, seedBooking } from '../mocks/bookingStore'
 import { adminUser, mockUser } from '../mocks/fixtures'
 import { server } from '../mocks/server'
-import { API, renderApp, signIn } from '../test/utils'
+import { API, renderApp, setNow, signIn } from '../test/utils'
 
 beforeEach(() => signIn(adminUser))
 
@@ -140,5 +140,118 @@ describe('AdminBookingsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This page is only available to administrators.')
     expect(screen.queryByRole('navigation', { name: 'Admin' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
+  })
+})
+
+describe('AdminBookingsPage cancel', () => {
+  // now: Monday 2026-11-16 10:00 Zurich
+  beforeEach(() => setNow())
+
+  const cancelButton = (row: HTMLElement) => within(row).queryByRole('button', { name: /^Cancel booking #/ })
+
+  it('offers Cancel booking only for BOOKED bookings before start − 10 min', async () => {
+    const open = seedBooking({ resourceId: 1, start: '2026-11-16T10:11:00+01:00', end: '2026-11-16T11:00:00+01:00', owner: 'other' })
+    const cutoff = seedBooking({ resourceId: 1, start: '2026-11-16T10:10:00+01:00', end: '2026-11-16T11:00:00+01:00', owner: 'other' })
+    const checkedIn = seedBooking({
+      resourceId: 2, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T11:00:00+01:00', status: 'CHECKED_IN',
+    })
+    const cancelled = seedBooking({
+      resourceId: 2, start: '2026-11-18T10:00:00+01:00', end: '2026-11-18T11:00:00+01:00', status: 'CANCELLED',
+    })
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    const row = (id: number) => rows().find((r) => r.textContent?.includes(`#${id}`))!
+    expect(cancelButton(row(open))).toBeInTheDocument()
+    expect(cancelButton(row(cutoff))).not.toBeInTheDocument()
+    expect(cancelButton(row(checkedIn))).not.toBeInTheDocument()
+    expect(cancelButton(row(cancelled))).not.toBeInTheDocument()
+  })
+
+  it('confirms with resource, owner and time, cancels, reloads and shows CANCELLED', async () => {
+    const id = seedBooking({ resourceId: 2, start: '2026-11-18T14:00:00+01:00', end: '2026-11-18T15:30:00+01:00', owner: 'other' })
+    const posts: string[] = []
+    server.use(http.post(`${API}/admin/bookings/:id/cancel`, ({ params }) => {
+      posts.push(String(params.id))
+      return undefined // the mock store handles it and answers 204
+    }))
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    await userEvent.click(cancelButton(rows()[0])!)
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Cancel this booking?')
+    expect(dialog).toHaveTextContent('Project Room D2.14')
+    expect(dialog).toHaveTextContent('other (other@example.com)')
+    expect(dialog).toHaveTextContent('Wed, 18 Nov 2026')
+    expect(dialog).toHaveTextContent('14:00–15:30')
+    expect(posts).toEqual([]) // nothing sent before confirming
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await screen.findByText(`Booking #${id} cancelled. The owner is notified by email.`)).toBeInTheDocument()
+    expect(posts).toEqual([String(id)])
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(rows()[0]).toHaveTextContent('Cancelled'))
+    expect(cancelButton(rows()[0])).not.toBeInTheDocument()
+  })
+
+  it('does nothing when the admin keeps the booking', async () => {
+    seedBooking({ resourceId: 2, start: '2026-11-18T14:00:00+01:00', end: '2026-11-18T15:30:00+01:00', owner: 'other' })
+    let posts = 0
+    server.use(http.post(`${API}/admin/bookings/:id/cancel`, () => { posts += 1; return undefined }))
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    await userEvent.click(cancelButton(rows()[0])!)
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep booking' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(posts).toBe(0)
+    expect(rows()[0]).toHaveTextContent('Booked')
+  })
+
+  it.each([
+    ['CHANGE_WINDOW_CLOSED', 409, 'The check-in window has opened, the booking can no longer be changed.'],
+    ['INVALID_STATUS', 409, 'This booking can no longer be cancelled.'],
+    ['NOT_FOUND', 404, 'This resource or booking is not available.'],
+  ])('closes the dialog on %s, explains and reloads the list', async (code, status, expected) => {
+    seedBooking({ resourceId: 2, start: '2026-11-18T14:00:00+01:00', end: '2026-11-18T15:30:00+01:00', owner: 'other' })
+    let lists = 0
+    server.use(
+      http.get(`${API}/admin/bookings`, () => { lists += 1; return undefined }),
+      http.post(`${API}/admin/bookings/:id/cancel`, () => HttpResponse.json({ code }, { status })),
+    )
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    await userEvent.click(cancelButton(rows()[0])!)
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(lists).toBe(2))
+  })
+
+  it('shows the server refusal of a locked booking (checked in after the list loaded)', async () => {
+    const id = seedBooking({ resourceId: 2, start: '2026-11-18T14:00:00+01:00', end: '2026-11-18T15:30:00+01:00', owner: 'other' })
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    lockBooking(id)
+    await userEvent.click(cancelButton(rows()[0])!)
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This booking can no longer be cancelled.')
+  })
+
+  it('keeps the dialog with the admin-only message on 403 and with the generic one on other errors', async () => {
+    seedBooking({ resourceId: 2, start: '2026-11-18T14:00:00+01:00', end: '2026-11-18T15:30:00+01:00', owner: 'other' })
+    let status = 403
+    server.use(http.post(`${API}/admin/bookings/:id/cancel`, () =>
+      status === 403 ? HttpResponse.json({ code: 'FORBIDDEN' }, { status }) : HttpResponse.text('boom', { status })))
+    renderApp('/admin/bookings')
+    await screen.findByRole('table')
+    await userEvent.click(cancelButton(rows()[0])!)
+    const confirm = await screen.findByRole('button', { name: 'Yes, cancel booking' })
+    await userEvent.click(confirm)
+    const dialog = screen.getByRole('alertdialog')
+    expect(await within(dialog).findByText('This page is only available to administrators.')).toBeInTheDocument()
+    status = 500
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await within(dialog).findByText('Something went wrong. Please try again.')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 })

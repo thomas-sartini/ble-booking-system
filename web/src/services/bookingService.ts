@@ -12,6 +12,10 @@ export const bookingService = {
   getBooking(id: number | string, signal?: AbortSignal) {
     return apiRequest<Booking>(`/bookings/${id}`, { signal })
   },
+  /** #222: moves the end to a later time; start and id stay the same. Answers the updated booking. */
+  extendBooking(id: number | string, end: string) {
+    return apiRequest<Booking>(`/bookings/${id}`, { method: 'PATCH', body: { end } })
+  },
   cancelBooking(id: number | string) {
     return apiRequest<void>(`/bookings/${id}`, { method: 'DELETE' })
   },

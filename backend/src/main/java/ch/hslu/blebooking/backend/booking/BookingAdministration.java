@@ -14,4 +14,12 @@ public interface BookingAdministration {
 	 */
 	PageResult<AdminBookingDto> search(AdminBookingFilter filter, int page, int size);
 
+	/**
+	 * Cancels any user's booking (#225) with the same rules as {@link BookingService#cancel}: publishes
+	 * {@link BookingCancelled} (mail to the owner) and audits {@code BOOKING_CANCELLED_BY_ADMIN}. Does nothing if it
+	 * is already CANCELLED. NOT_FOUND if unknown, INVALID_STATUS if not BOOKED, CHANGE_WINDOW_CLOSED if the
+	 * check-in window (start − 10 min) has opened.
+	 */
+	void cancel(long bookingId, long adminUserId);
+
 }

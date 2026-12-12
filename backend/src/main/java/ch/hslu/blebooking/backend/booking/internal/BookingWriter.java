@@ -13,7 +13,7 @@ import ch.hslu.blebooking.backend.common.error.ApiException;
 import ch.hslu.blebooking.backend.common.error.ErrorCode;
 
 /**
- * Inserts new bookings for POST /bookings and the walk-in. Overlaps are prevented by the exclusion constraint
+ * Inserts new bookings for POST /bookings and the walk-in, and flushes extended bookings (#222). Overlaps are prevented by the exclusion constraint
  * {@code booking_active_overlap_excl} (V4), not by a prior SELECT, so concurrent requests cannot both succeed. The
  * losing request gets {@code BOOKING_OVERLAP}, whether PostgreSQL reports the exclusion violation (23P01) or a
  * deadlock between the two inserts (40P01). Runs in the caller's transaction.
@@ -25,8 +25,9 @@ class BookingWriter {
 	private static final String EXCLUSION_VIOLATION = "23P01";
 	/**
 	 * SQLState of a deadlock in PostgreSQL. Two concurrent inserts for overlapping slots can wait for each other while
-	 * checking the exclusion constraint; PostgreSQL then aborts one of them with 40P01 instead of 23P01. The insert
-	 * is the only statement here that can deadlock, so it means the same as an overlap.
+	 * checking the exclusion constraint; PostgreSQL then aborts one of them with 40P01 instead of 23P01 (the same holds
+	 * for an extension racing an insert or another extension). The write is the only statement here that can
+	 * deadlock, so it means the same as an overlap.
 	 */
 	private static final String DEADLOCK_DETECTED = "40P01";
 	private static final BigDecimal MINUTES_PER_HOUR = BigDecimal.valueOf(60);
@@ -39,6 +40,18 @@ class BookingWriter {
 
 	/** Saves and flushes, so an overlap is reported here as {@code BOOKING_OVERLAP}. */
 	Booking insert(Booking booking) {
+		return overlapSafe(booking);
+	}
+
+	/**
+	 * Flushes a changed (extended) booking. The exclusion constraint is not deferrable, so PostgreSQL checks it for
+	 * the UPDATE as well; an overlap with another blocking booking is reported here as {@code BOOKING_OVERLAP}.
+	 */
+	Booking update(Booking booking) {
+		return overlapSafe(booking);
+	}
+
+	private Booking overlapSafe(Booking booking) {
 		try {
 			return bookingRepository.saveAndFlush(booking);
 		}

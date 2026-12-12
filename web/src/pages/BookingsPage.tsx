@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BookingStatusBadge } from '@/components/BookingStatusBadge';
+import { ExtendBookingDialog } from '@/components/ExtendBookingDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCards, type Stat } from '@/components/section-cards';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
@@ -68,6 +69,7 @@ export function BookingsPage() {
     // Success is announced by a toast; a stale-list error (INVALID_STATUS / NOT_FOUND) stays visible as an alert.
     const [errorNotice, setErrorNotice] = useState<string | null>(null);
     const [toCancel, setToCancel] = useState<Booking | null>(null);
+    const [toExtend, setToExtend] = useState<Booking | null>(null);
     const [busy, setBusy] = useState(false);
     const isMobile = useIsMobile();
     const [cancelError, setCancelError] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function BookingsPage() {
             reload();
         } catch (err) {
             const message = messageForError(err);
-            if (err instanceof ApiError && (err.code === 'INVALID_STATUS' || err.code === 'NOT_FOUND')) {
+            if (err instanceof ApiError && ['INVALID_STATUS', 'CHANGE_WINDOW_CLOSED', 'NOT_FOUND'].includes(err.code)) {
                 // The list is out of date: close the dialog, explain, and refresh.
                 setToCancel(null);
                 setErrorNotice(message);
@@ -103,6 +105,8 @@ export function BookingsPage() {
 
     const current = TABS.find((t) => t.value === tab)!;
     const cancelLabel = (b: Booking) => `Cancel booking of ${b.resource.name}, ${dateOf(b)}, ${timeOf(b)}`;
+    const extendLabel = (b: Booking) => `Extend booking of ${b.resource.name}, ${dateOf(b)}, ${timeOf(b)}`;
+    const startExtend = (b: Booking) => { setErrorNotice(null); setToExtend(b); };
     const startCancel = (b: Booking) => { opener.current = document.activeElement; setCancelError(null); setToCancel(b); };
 
     return (
@@ -167,9 +171,14 @@ export function BookingsPage() {
                                                         <dd>{b.currency} {b.price}</dd>
                                                     </dl>
                                                     {b.cancellable && (
-                                                        <Button variant="outline" className="h-10" aria-label={cancelLabel(b)} onClick={() => startCancel(b)}>
-                                                            Cancel
-                                                        </Button>
+                                                        <div className="flex gap-2">
+                                                            <Button variant="outline" className="h-10 flex-1" aria-label={extendLabel(b)} onClick={() => startExtend(b)}>
+                                                                Extend
+                                                            </Button>
+                                                            <Button variant="outline" className="h-10 flex-1" aria-label={cancelLabel(b)} onClick={() => startCancel(b)}>
+                                                                Cancel
+                                                            </Button>
+                                                        </div>
                                                     )}
                                                 </CardContent>
                                             </Card>
@@ -207,9 +216,14 @@ export function BookingsPage() {
                                                     <TableCell className="text-right tabular-nums">{b.currency} {b.price}</TableCell>
                                                     <TableCell className="px-4">
                                                         {b.cancellable && (
-                                                            <Button variant="outline" size="sm" aria-label={cancelLabel(b)} onClick={() => startCancel(b)}>
-                                                                Cancel
-                                                            </Button>
+                                                            <div className="flex gap-2">
+                                                                <Button variant="outline" size="sm" aria-label={extendLabel(b)} onClick={() => startExtend(b)}>
+                                                                    Extend
+                                                                </Button>
+                                                                <Button variant="outline" size="sm" aria-label={cancelLabel(b)} onClick={() => startCancel(b)}>
+                                                                    Cancel
+                                                                </Button>
+                                                            </div>
                                                         )}
                                                     </TableCell>
                                                 </TableRow>
@@ -225,6 +239,19 @@ export function BookingsPage() {
                     )}
                 </TabsContent>
             </Tabs>
+
+            {toExtend && (
+                <ExtendBookingDialog
+                    booking={toExtend}
+                    onClose={(refresh) => { setToExtend(null); if (refresh) reload(); }}
+                    onExtended={(updated) => {
+                        setToExtend(null);
+                        toast.success(`Booking extended until ${isoTime(updated.end)}.`);
+                        reload();
+                    }}
+                    onStale={(message) => { setToExtend(null); setErrorNotice(message); reload(); }}
+                />
+            )}
 
             <AlertDialog open={!!toCancel} onOpenChange={(open) => { if (!open && !busy) setToCancel(null); }}>
                 {toCancel && (

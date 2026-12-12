@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import ch.hslu.blebooking.backend.booking.BookingDto;
 import ch.hslu.blebooking.backend.booking.BookingResource;
-import ch.hslu.blebooking.backend.booking.BookingStatus;
 import ch.hslu.blebooking.backend.resource.ResourceCatalog;
 import ch.hslu.blebooking.backend.resource.ResourceSummary;
 
@@ -54,13 +53,8 @@ class BookingMapper {
 
 	BookingDto toDto(Booking b, BookingResource resource, Instant now) {
 		return new BookingDto(b.getId(), resource, local(b.getStartTime()), local(b.getEndTime()), b.getStatus(),
-				price(b), CURRENCY, isCancellable(b, now), local(b.getCreatedAt()), local(b.getActualStart()),
+				price(b), CURRENCY, rules.isChangeable(b, now), local(b.getCreatedAt()), local(b.getActualStart()),
 				local(b.getActualEnd()), b.getEndReason());
-	}
-
-	/** D12: status BOOKED and the start has not been reached. */
-	boolean isCancellable(Booking b, Instant now) {
-		return b.getStatus() == BookingStatus.BOOKED && !rules.isPast(b.getStartTime(), now);
 	}
 
 	static String price(Booking b) {

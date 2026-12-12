@@ -1,4 +1,5 @@
 import type { AdminBooking, Booking, BookingEndReason, BookingStatus, Page } from '../services/types'
+import { CHANGE_CUTOFF_MINUTES } from '../utils/booking'
 import { priceFor } from '../utils/price'
 import { addDays, todayIn } from '../utils/week'
 import { mockUser, resourceDetails } from './fixtures'
@@ -80,7 +81,7 @@ export function toDto(b: StoredBooking): Booking {
     price: priceFor(resource.pricePerHour, minutes),
     currency: 'CHF',
     // D12. `locked` is deliberately not part of this, see lockBooking().
-    cancellable: b.status === 'BOOKED' && b.startMs > Date.now(),
+    cancellable: isChangeable(b),
     createdAt: toZoneIso(b.createdMs, resource.timeZone),
     actualStart: b.actualStartMs === null ? null : toZoneIso(b.actualStartMs, resource.timeZone),
     actualEnd: b.actualEndMs === null ? null : toZoneIso(b.actualEndMs, resource.timeZone),
@@ -123,16 +124,42 @@ export function listAll(q: AdminBookingQuery): Page<AdminBooking> {
   }
 }
 
-export function cancelStored(b: StoredBooking): 'ok' | 'invalid' {
+/** D12 (#222, #225): BOOKED and now < start − 10 min. */
+const isChangeable = (b: StoredBooking) => b.status === 'BOOKED' && Date.now() < b.startMs - CHANGE_CUTOFF_MINUTES * 60_000
+
+/** Why a change (cancel, extend) is refused, in the backend's order: status first, then the window. */
+export function changeRefusal(b: StoredBooking): 'INVALID_STATUS' | 'CHANGE_WINDOW_CLOSED' | null {
+  if (b.status !== 'BOOKED' || b.locked) return 'INVALID_STATUS'
+  return isChangeable(b) ? null : 'CHANGE_WINDOW_CLOSED'
+}
+
+export function cancelStored(b: StoredBooking): 'ok' | 'INVALID_STATUS' | 'CHANGE_WINDOW_CLOSED' {
   if (b.status === 'CANCELLED') return 'ok'
-  if (b.status !== 'BOOKED' || b.startMs <= Date.now() || b.locked) return 'invalid'
+  const refusal = changeRefusal(b)
+  if (refusal) return refusal
   b.status = 'CANCELLED'
   return 'ok'
 }
 
-/** Resource set INACTIVE (FR-03.02): future BOOKED bookings are cancelled, the rest stays. Returns how many. */
+/** Any user's booking by id, for the admin endpoints. */
+export const getAny = (id: number) => bookings.find((b) => b.id === id)
+
+/** Same as findOverlap, ignoring one booking (an extension must not collide with itself). */
+export function findOverlapExcept(id: number, resourceId: number, startMs: number, endMs: number) {
+  return bookings.find((b) => b.id !== id && b.resourceId === resourceId && isBlocking(b) && b.startMs < endMs && b.endMs > startMs)
+}
+
+export function extendStored(b: StoredBooking, endMs: number) {
+  b.endMs = endMs
+}
+
+/**
+ * Resource set INACTIVE (FR-03.02): BOOKED bookings that can still be changed (start > now + 10 min) are cancelled,
+ * the rest stays, also bookings whose check-in window has opened. Returns how many.
+ */
 export function cancelFutureBooked(resourceId: number, nowMs = Date.now()): number {
-  const future = bookings.filter((b) => b.resourceId === resourceId && b.status === 'BOOKED' && b.startMs > nowMs)
+  const future = bookings.filter((b) => b.resourceId === resourceId && b.status === 'BOOKED'
+    && b.startMs > nowMs + CHANGE_CUTOFF_MINUTES * 60_000)
   future.forEach((b) => { b.status = 'CANCELLED' })
   return future.length
 }

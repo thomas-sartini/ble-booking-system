@@ -43,7 +43,7 @@ import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
  * GET /bookings, GET /bookings/{id}, DELETE /bookings/{id} (T-057, T-058): scopes and sorting, ownership (D13),
- * cancellation rules (D12), the cancellable flag and the BookingCancelled event.
+ * cancellation rules (D12: BOOKED and now < start − 10 min), the cancellable flag and the BookingCancelled event.
  * No @Transactional, so real commits are tested.
  */
 @SpringBootTest
@@ -162,7 +162,7 @@ class MyBookingsIT {
 	void cancellableFlagFollowsD12() throws Exception {
 		list(me, "")
 			.andExpect(jsonPath("$[0].cancellable").value(false))   // inUse, CHECKED_IN
-			.andExpect(jsonPath("$[1].cancellable").value(true))    // tomorrow, BOOKED in the future
+			.andExpect(jsonPath("$[1].cancellable").value(true))    // tomorrow, BOOKED, change window open
 			.andExpect(jsonPath("$[2].cancellable").value(true))    // later
 			.andExpect(jsonPath("$[3].cancellable").value(false))   // cancelled
 			.andExpect(jsonPath("$[4].cancellable").value(false))   // completed
@@ -261,17 +261,20 @@ class MyBookingsIT {
 	}
 
 	@Test
-	void bookedBookingCannotBeCancelledAfterItsStart() throws Exception {
-		// started but not ended yet
+	void bookedBookingCannotBeCancelledOnceTheCheckInWindowOpened() throws Exception {
+		// D12: the change window closes at start − 10 min (fixed-clock edges: BookingExtensionIT, AdminBookingCancelIT)
 		long otherRoom = data.resource("Other Room", null, "FIXED", "0", "ACTIVE", null);
 		Instant now = Instant.now();
+		long soon = data.booking(me, otherRoom, now.plus(Duration.ofMinutes(5)), now.plus(Duration.ofMinutes(35)),
+				"BOOKED");
 		long started = data.booking(me, otherRoom, now.minus(Duration.ofMinutes(10)),
-				now.plus(Duration.ofMinutes(20)), "BOOKED");
+				now.plus(Duration.ofMinutes(4)), "BOOKED");
 
-		for (long id : new long[] { started, ended }) {
+		getBooking(me, soon).andExpect(jsonPath("$.cancellable").value(false));
+		for (long id : new long[] { soon, started, ended }) {
 			cancel(me, id)
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+				.andExpect(jsonPath("$.code").value("CHANGE_WINDOW_CLOSED"));
 			assertThat(data.bookingStatus(id)).isEqualTo("BOOKED");
 		}
 		assertThat(events.stream(BookingCancelled.class)).isEmpty();

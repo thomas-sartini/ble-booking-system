@@ -85,6 +85,12 @@ public class Booking {
 		this.endReason = endReason;
 	}
 
+	/** #222: a later end with the price for the new duration; the caller checks that extending is allowed. */
+	void extend(Instant newEndTime, BigDecimal newLockedPrice) {
+		this.endTime = newEndTime;
+		this.lockedPrice = newLockedPrice;
+	}
+
 	/** D12: the caller checks that cancelling is allowed. */
 	void cancel() {
 		this.status = BookingStatus.CANCELLED;

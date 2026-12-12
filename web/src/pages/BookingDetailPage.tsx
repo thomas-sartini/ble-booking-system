@@ -1,8 +1,13 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { BookingStatusBadge } from '@/components/BookingStatusBadge';
+import { ExtendBookingDialog } from '@/components/ExtendBookingDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorView, LoadingView } from '@/components/StateViews';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLoad } from '@/hooks/useLoad';
 import { bookingService } from '@/services/bookingService';
@@ -31,6 +36,9 @@ function BackLink() {
 export function BookingDetailPage() {
     const { id = '' } = useParams();
     const { state, reload } = useLoad((signal) => bookingService.getBooking(id, signal), id);
+    const [extending, setExtending] = useState(false);
+    // A stale-page error (the booking changed meanwhile) stays visible after the reload.
+    const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
     if (state.status === 'loading') return <LoadingView label="Loading booking…" rows={2} />;
     if (state.status === 'error') {
@@ -52,7 +60,19 @@ export function BookingDetailPage() {
                 back={<BackLink />}
                 subtitle={`Booking #${b.id}`}
                 meta={<div className="mt-2"><BookingStatusBadge status={b.status} /></div>}
+                // `cancellable` = changeable (BOOKED, now < start − 10 min). Only a hint: the server decides.
+                action={b.cancellable ? <Button onClick={() => setExtending(true)}>Extend booking</Button> : undefined}
             />
+            {errorNotice && (
+                <Alert variant="destructive" className="mb-4 border-danger-foreground/25 bg-danger pr-12">
+                    <AlertDescription className="text-danger-foreground">{errorNotice}</AlertDescription>
+                    <AlertAction>
+                        <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => setErrorNotice(null)}>
+                            <X aria-hidden="true" />
+                        </Button>
+                    </AlertAction>
+                </Alert>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardHeader><CardTitle>Booked time</CardTitle></CardHeader>
@@ -97,6 +117,19 @@ export function BookingDetailPage() {
                     </Card>
                 )}
             </div>
+            {extending && (
+                <ExtendBookingDialog
+                    booking={b}
+                    onClose={(refresh) => { setExtending(false); if (refresh) reload(); }}
+                    onExtended={(updated) => {
+                        setExtending(false);
+                        setErrorNotice(null);
+                        toast.success(`Booking extended until ${isoTime(updated.end)}.`);
+                        reload();
+                    }}
+                    onStale={(message) => { setExtending(false); setErrorNotice(message); reload(); }}
+                />
+            )}
         </>
     );
 }

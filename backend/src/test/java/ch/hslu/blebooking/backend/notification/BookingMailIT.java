@@ -186,6 +186,26 @@ class BookingMailIT {
 	}
 
 	@Test
+	void adminCancellationSendsTheCancellationMailToTheOwner() throws Exception {
+		long admin = data.user("admin", "ADMIN");
+		long id = createBooking(anna, "09:00", "10:00");
+		awaitMails(1);
+		publications.awaitAllCompleted();
+
+		mvc.perform(post("/admin/bookings/" + id + "/cancel")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TestJwt.token(secret, "ADMIN", String.valueOf(admin))))
+			.andExpect(status().isNoContent());
+		MimeMessage cancellation = awaitMails(2)[1];
+		publications.awaitAllCompleted();
+
+		assertThat(cancellation.getSubject()).isEqualTo("Booking cancelled: Cargo Bike on " + longDate(day));
+		assertThat(cancellation.getRecipients(Message.RecipientType.TO))
+			.extracting(a -> ((InternetAddress) a).getAddress())
+			.containsExactly("anna@test.com");
+		assertThat(body(cancellation)).contains("Hello Anna,").contains("Booking ID: " + id);
+	}
+
+	@Test
 	void rejectedCancellationsSendNothing() throws Exception {
 		long othersBooking = data.booking(other, bike, at("09:00"), at("10:00"), "BOOKED");
 		long checkedIn = data.booking(anna, bike, at("10:00"), at("11:00"), "CHECKED_IN");

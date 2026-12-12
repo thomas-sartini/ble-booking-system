@@ -13,11 +13,16 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.AdminBookingDto;
 import ch.hslu.blebooking.backend.booking.AdminBookingFilter;
 import ch.hslu.blebooking.backend.booking.BookingAdministration;
 import ch.hslu.blebooking.backend.booking.BookingOwner;
 import ch.hslu.blebooking.backend.booking.BookingResource;
+import ch.hslu.blebooking.backend.common.error.ApiException;
+import ch.hslu.blebooking.backend.common.error.ErrorCode;
 import ch.hslu.blebooking.backend.common.paging.PageResult;
 import ch.hslu.blebooking.backend.common.paging.Paging;
 import ch.hslu.blebooking.backend.user.UserDto;
@@ -25,7 +30,7 @@ import ch.hslu.blebooking.backend.user.UserManagementService;
 
 /**
  * Lists the bookings of all users for admins (FR-04.05). Owners and resources of a page are looked up in one call
- * each.
+ * each. Admins can also cancel any booking (#225), with the same rules as the owner.
  */
 @Service
 class BookingAdministrationService implements BookingAdministration {
@@ -35,12 +40,16 @@ class BookingAdministrationService implements BookingAdministration {
 	private final BookingRepository bookingRepository;
 	private final BookingMapper mapper;
 	private final UserManagementService users;
+	private final BookingCancellation cancellation;
+	private final AuditTrail audit;
 
 	BookingAdministrationService(BookingRepository bookingRepository, BookingMapper mapper,
-			UserManagementService users) {
+			UserManagementService users, BookingCancellation cancellation, AuditTrail audit) {
 		this.bookingRepository = bookingRepository;
 		this.mapper = mapper;
 		this.users = users;
+		this.cancellation = cancellation;
+		this.audit = audit;
 	}
 
 	@Override
@@ -49,6 +58,19 @@ class BookingAdministrationService implements BookingAdministration {
 		var request = Paging.request(page, size, LATEST_START_FIRST);
 		Paging.checkRange(filter.from(), filter.to());
 		return PageResult.of(bookingRepository.findAll(matching(filter), request), this::toDtos);
+	}
+
+	/** Audited as BOOKING_CANCELLED_BY_ADMIN (adminId, bookingId, ownerId) only if the booking was really cancelled. */
+	@Override
+	@Transactional
+	public void cancel(long bookingId, long adminUserId) {
+		Booking booking = bookingRepository.lockById(bookingId)
+			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Booking not found"));
+		if (cancellation.cancelLocked(booking)) {
+			audit.record(new AuditEntry(adminUserId, "BOOKING_CANCELLED_BY_ADMIN", "BOOKING", bookingId,
+					AuditOutcome.SUCCESS,
+					Map.of("adminId", adminUserId, "bookingId", bookingId, "ownerId", booking.getUserId())));
+		}
 	}
 
 	private static Specification<Booking> matching(AdminBookingFilter f) {
