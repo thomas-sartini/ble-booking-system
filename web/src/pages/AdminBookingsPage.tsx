@@ -1,15 +1,25 @@
-import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { ADMIN_ONLY_MESSAGE } from '@/components/AdminRoute';
 import { FilterField, Pagination } from '@/components/AdminList';
 import { BookingStatusBadge } from '@/components/BookingStatusBadge';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import {
+    AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+    AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useLoad } from '@/hooks/useLoad';
 import { dateRange, selectClass } from '@/utils/adminFilters';
 import { adminService } from '@/services/adminService';
+import { ApiError } from '@/services/apiClient';
+import { messageForError } from '@/services/errorMessages';
+import { isChangeable } from '@/utils/booking';
 import { resourceService } from '@/services/resourceService';
 import type { AdminBooking, AdminBookingFilter, BookingEndReason, BookingStatus, ResourceSummary } from '@/services/types';
 import { isoTime, longDateLabel } from '@/utils/week';
@@ -53,6 +63,14 @@ export function AdminBookingsPage() {
     const [filter, setFilter] = useState<AdminBookingFilter>({});
     const [page, setPage] = useState(0);
     const [formError, setFormError] = useState<string | null>(null);
+    const [toCancel, setToCancel] = useState<AdminBooking | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [cancelError, setCancelError] = useState<string | null>(null);
+    // A stale-list error (the booking changed meanwhile) stays visible after the reload.
+    const [errorNotice, setErrorNotice] = useState<string | null>(null);
+    const submitting = useRef(false);
+    // The dialog is opened by state, so remember the opener to give focus back on close.
+    const opener = useRef<Element | null>(null);
     const { state, reload } = useLoad(
         (signal) => adminService.listBookings(filter, page, signal),
         JSON.stringify({ filter, page }),
@@ -77,6 +95,39 @@ export function AdminBookingsPage() {
             ...range,
         });
         setPage(0);
+    };
+
+    const startCancel = (b: AdminBooking) => {
+        opener.current = document.activeElement;
+        setCancelError(null);
+        setToCancel(b);
+    };
+
+    const confirmCancel = async () => {
+        if (!toCancel || submitting.current) return;
+        submitting.current = true;
+        setBusy(true);
+        setCancelError(null);
+        try {
+            await adminService.cancelBooking(toCancel.id);
+            setToCancel(null);
+            setErrorNotice(null);
+            toast.success(`Booking #${toCancel.id} cancelled. The owner is notified by email.`);
+            reload();
+        } catch (err) {
+            const message = messageForError(err, { FORBIDDEN: ADMIN_ONLY_MESSAGE });
+            if (err instanceof ApiError && ['INVALID_STATUS', 'CHANGE_WINDOW_CLOSED', 'NOT_FOUND'].includes(err.code)) {
+                // The list is out of date: close the dialog, explain, and refresh.
+                setToCancel(null);
+                setErrorNotice(message);
+                reload();
+            } else {
+                setCancelError(message);
+            }
+        } finally {
+            submitting.current = false;
+            setBusy(false);
+        }
     };
 
     const filtered = Object.values(filter).some((v) => v !== undefined);
@@ -118,6 +169,16 @@ export function AdminBookingsPage() {
                 </div>
             </form>
 
+            {errorNotice && (
+                <Alert variant="destructive" className="mb-4 border-danger-foreground/25 bg-danger pr-12">
+                    <AlertDescription className="text-danger-foreground">{errorNotice}</AlertDescription>
+                    <AlertAction>
+                        <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => setErrorNotice(null)}>
+                            <X aria-hidden="true" />
+                        </Button>
+                    </AlertAction>
+                </Alert>
+            )}
             {state.status === 'loading' && <LoadingView label="Loading bookings…" rows={3} />}
             {state.status === 'error' && (
                 <ErrorView message={state.code === 'FORBIDDEN' ? ADMIN_ONLY_MESSAGE : state.message} code={state.code} onRetry={reload} />
@@ -142,7 +203,8 @@ export function AdminBookingsPage() {
                                     <TableHead>Time</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Actual use</TableHead>
-                                    <TableHead className="px-4 text-right">Price</TableHead>
+                                    <TableHead className="text-right">Price</TableHead>
+                                    <TableHead className="px-4">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -160,7 +222,19 @@ export function AdminBookingsPage() {
                                         </TableCell>
                                         <TableCell><BookingStatusBadge status={b.status} /></TableCell>
                                         <TableCell><Usage b={b} /></TableCell>
-                                        <TableCell className="px-4 text-right tabular-nums">{b.currency} {b.price}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{b.currency} {b.price}</TableCell>
+                                        <TableCell className="px-4">
+                                            {/* Only a hint (BOOKED and now < start − 10 min): the server decides. */}
+                                            {isChangeable(b) && (
+                                                <Button
+                                                    variant="outline" size="sm"
+                                                    aria-label={`Cancel booking #${b.id} of ${b.owner.username ?? `user #${b.owner.id}`}`}
+                                                    onClick={() => startCancel(b)}
+                                                >
+                                                    Cancel booking
+                                                </Button>
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -169,6 +243,46 @@ export function AdminBookingsPage() {
                     <Pagination page={page} size={state.data.size} total={state.data.total} noun={['booking', 'bookings']} onPage={setPage} />
                 </>
             )}
+
+            <AlertDialog open={!!toCancel} onOpenChange={(open) => { if (!open && !busy) setToCancel(null); }}>
+                {toCancel && (
+                    <AlertDialogContent
+                        onCloseAutoFocus={(e) => {
+                            e.preventDefault();
+                            if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
+                        }}
+                    >
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                The slot becomes available again and the owner receives a cancellation email.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                            <dt className="text-muted-foreground">Resource</dt>
+                            <dd>{toCancel.resource.name ?? `Resource #${toCancel.resource.id}`}</dd>
+                            <dt className="text-muted-foreground">Owner</dt>
+                            <dd>{toCancel.owner.username ?? `User #${toCancel.owner.id}`}{toCancel.owner.email && ` (${toCancel.owner.email})`}</dd>
+                            <dt className="text-muted-foreground">Date</dt>
+                            <dd>{longDateLabel(toCancel.start.slice(0, 10))}</dd>
+                            <dt className="text-muted-foreground">Time</dt>
+                            <dd>{isoTime(toCancel.start)}–{isoTime(toCancel.end)}</dd>
+                        </dl>
+                        {cancelError && (
+                            <Alert variant="destructive" className="border-danger-foreground/25 bg-danger">
+                                <AlertDescription className="text-danger-foreground">{cancelError}</AlertDescription>
+                            </Alert>
+                        )}
+                        <AlertDialogFooter>
+                            <AlertDialogCancel disabled={busy}>Keep booking</AlertDialogCancel>
+                            {/* A plain Button, not AlertDialogAction: the dialog must stay open while the request runs or fails. */}
+                            <Button variant="destructive" onClick={() => void confirmCancel()} disabled={busy}>
+                                {busy ? 'Please wait…' : 'Yes, cancel booking'}
+                            </Button>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                )}
+            </AlertDialog>
         </>
     );
 }

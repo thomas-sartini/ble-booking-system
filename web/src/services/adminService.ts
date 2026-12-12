@@ -40,6 +40,10 @@ export const adminService = {
       query: { ...filter, page, size: ADMIN_PAGE_SIZE }, signal,
     })
   },
+  /** #225: cancels any user's booking (same rules as the owner's cancel). 204, also if already CANCELLED. */
+  cancelBooking(id: number | string) {
+    return apiRequest<void>(`/admin/bookings/${id}/cancel`, { method: 'POST' })
+  },
   /** FR-03.01: all resources including INACTIVE, sorted by name. */
   listResources(filter: AdminResourceFilter, page: number, signal?: AbortSignal) {
     return apiRequest<Page<AdminResourceSummary>>('/admin/resources', {

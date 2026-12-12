@@ -7,6 +7,7 @@ describe('messageForError', () => {
     ['BOOKING_OVERLAP', 'Someone just booked this time. Please choose another slot.'],
     ['OUTSIDE_AVAILABILITY', 'This time is not bookable for you.'],
     ['INVALID_STATUS', 'This booking can no longer be cancelled.'],
+    ['CHANGE_WINDOW_CLOSED', 'The check-in window has opened, the booking can no longer be changed.'],
     ['NOT_FOUND', 'This resource or booking is not available.'],
     ['FORBIDDEN', 'Your account is not active. Please contact an administrator.'],
     ['DEVICE_EXISTS', 'This device key is already registered to another account.'],

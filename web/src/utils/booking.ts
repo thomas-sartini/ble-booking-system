@@ -13,6 +13,17 @@ export const MAX_DURATION_MINUTES = 4 * 60
  */
 export const BOOKING_HORIZON_DAYS = 30
 
+/**
+ * A booking can be extended or cancelled while it is BOOKED and now < start − 10 min, i.e. before the check-in window
+ * opens (booking-api.md D12). The server decides; the UI only uses this to hide actions that cannot work.
+ */
+export const CHANGE_CUTOFF_MINUTES = 10
+
+/** The client-side hint for D12, for bookings that carry no `cancellable` flag (admin list). */
+export function isChangeable(b: { status: string; start: string }, now: number = Date.now()): boolean {
+  return b.status === 'BOOKED' && now < Date.parse(b.start) - CHANGE_CUTOFF_MINUTES * 60_000
+}
+
 export const MAX_DURATION_MESSAGE = `A booking can last at most ${MAX_DURATION_MINUTES / 60} hours.`
 export const NOT_AVAILABLE_MESSAGE = 'The selection must only contain available, consecutive slots.'
 
@@ -66,4 +77,24 @@ export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ')
+}
+
+/**
+ * The new ends a booking can be extended to: the end of every AVAILABLE slot that follows the current end without a
+ * gap, as long as the whole booking stays within the maximum duration. These are the slot-grid ends of the resource's
+ * windows, so it is the same grid as when booking. Ends are ISO strings, earliest first.
+ */
+export function extensionEnds(day: DayAvailability | undefined, start: string, currentEnd: string): string[] {
+  if (!day) return []
+  const startMs = Date.parse(start)
+  const ends: string[] = []
+  let cursor = currentEnd
+  for (const slot of day.slots) {
+    if (slot.start !== cursor) continue
+    if (slot.status !== 'AVAILABLE') break
+    if ((Date.parse(slot.end) - startMs) / 60_000 > MAX_DURATION_MINUTES) break
+    ends.push(slot.end)
+    cursor = slot.end
+  }
+  return ends
 }

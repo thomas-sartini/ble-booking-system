@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { DayAvailability, Slot, SlotStatus } from '../services/types'
 import {
-  formatDuration, MAX_DURATION_MESSAGE, MAX_DURATION_MINUTES, NOT_AVAILABLE_MESSAGE, pickSlot,
+  extensionEnds, formatDuration, isChangeable, MAX_DURATION_MESSAGE, MAX_DURATION_MINUTES, NOT_AVAILABLE_MESSAGE,
+  pickSlot,
 } from './booking'
 import { priceFor } from './price'
 
@@ -97,5 +98,49 @@ describe('priceFor (D11)', () => {
     expect(priceFor('0.01', 30)).toBe('0.01') // 0.005
     expect(priceFor('0.01', 29)).toBe('0.00') // 0.00483
     expect(priceFor('2.00', 20)).toBe('0.67') // 0.6666
+  })
+})
+
+describe('extensionEnds', () => {
+  const START = at(2) // 09:00
+  const END = at(4) // 10:00
+
+  it('offers the end of every free slot that follows the current end without a gap', () => {
+    expect(extensionEnds(makeDay(10), START, END)).toEqual([at(5), at(6), at(7), at(8), at(9), at(10)])
+  })
+
+  it('stops at the first slot that is not available', () => {
+    expect(extensionEnds(makeDay(10, { 6: 'BOOKED' }), START, END)).toEqual([at(5), at(6)])
+    expect(extensionEnds(makeDay(10, { 4: 'BOOKED_BY_ME' }), START, END)).toEqual([])
+  })
+
+  it('stops at the end of the day grid and keeps the whole booking within the maximum duration', () => {
+    expect(extensionEnds(makeDay(6), START, END)).toEqual([at(5), at(6)])
+    const ends = extensionEnds(makeDay(30), START, END)
+    expect(ends.at(-1)).toBe(at(2 + MAX_DURATION_MINUTES / 30))
+  })
+
+  it('offers nothing without availability or when the next slot is not adjacent', () => {
+    expect(extensionEnds(undefined, START, END)).toEqual([])
+    const gap = makeDay(10)
+    gap.slots.splice(4, 1) // no slot starts at the current end
+    expect(extensionEnds(gap, START, END)).toEqual([])
+  })
+})
+
+describe('isChangeable', () => {
+  const start = '2026-11-17T10:00:00+01:00'
+  const cutoff = Date.parse(start) - 10 * 60_000
+
+  it('is true for BOOKED strictly before start − 10 min', () => {
+    expect(isChangeable({ status: 'BOOKED', start }, cutoff - 1)).toBe(true)
+    expect(isChangeable({ status: 'BOOKED', start }, cutoff)).toBe(false)
+    expect(isChangeable({ status: 'BOOKED', start }, Date.parse(start) + 1)).toBe(false)
+  })
+
+  it('is false for every other status', () => {
+    for (const status of ['CHECKED_IN', 'COMPLETED', 'CANCELLED', 'NO_SHOW']) {
+      expect(isChangeable({ status, start }, cutoff - 1)).toBe(false)
+    }
   })
 })

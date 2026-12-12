@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { lockBooking, seedBooking } from '../mocks/bookingStore'
+import { addForeignBooking, lockBooking, seedBooking } from '../mocks/bookingStore'
 import { server } from '../mocks/server'
 import { API, renderApp, setNow, signIn } from '../test/utils'
 
@@ -219,5 +219,160 @@ describe('cancel flow', () => {
     expect(confirm).toBeDisabled()
     await screen.findByText('Booking cancelled.')
     expect(deletes).toBe(1)
+  })
+})
+
+describe('change window (start − 10 min)', () => {
+  it('hides Extend and Cancel from exactly 10 minutes before the start', async () => {
+    // now is 10:00
+    seedBooking({ resourceId: 1, ...at('2026-11-16', '10:10', '11:00') }) // exactly the cutoff: closed
+    seedBooking({ resourceId: 1, ...at('2026-11-16', '10:30', '11:30') }) // 30 min ahead: open
+    await openBookings()
+    expect(rows()).toHaveLength(2)
+    expect(rows()[0]).toHaveTextContent('10:10–11:00')
+    expect(within(rows()[0]).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(rows()[1]).getByRole('button', { name: /^Extend booking of/ })).toBeInTheDocument()
+    expect(within(rows()[1]).getByRole('button', { name: /^Cancel booking of/ })).toBeInTheDocument()
+  })
+
+  it('answers a stale Cancel with the CHANGE_WINDOW_CLOSED message, closes the dialog and reloads', async () => {
+    const { soon } = seedTypical()
+    server.use(http.delete(`${API}/bookings/${soon}`, () =>
+      HttpResponse.json({ code: 'CHANGE_WINDOW_CLOSED' }, { status: 409 })))
+    await openBookings()
+    await userEvent.click(within(rows()[0]).getByRole('button', { name: /^Cancel booking of/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The check-in window has opened, the booking can no longer be changed.')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('extend flow', () => {
+  const openExtend = async () => {
+    await userEvent.click(within(rows()[0]).getByRole('button', { name: /^Extend booking of Cargo Bike 1/ }))
+    return screen.findByRole('dialog')
+  }
+
+  it('shows start and current end, offers only later ends, extends and refreshes the list', async () => {
+    seedTypical()
+    const patches: unknown[] = []
+    server.use(http.patch(`${API}/bookings/:id`, async ({ request }) => {
+      patches.push(await request.clone().json())
+      return undefined // the mock store handles it
+    }))
+    await openBookings()
+    const dialog = await openExtend()
+    expect(dialog).toHaveTextContent('Extend booking')
+    expect(dialog).toHaveTextContent('Cargo Bike 1')
+    expect(dialog).toHaveTextContent('Start10:00')
+    expect(dialog).toHaveTextContent('Current end11:30')
+
+    const select = await within(dialog).findByLabelText('New end')
+    const options = within(select).getAllByRole('option').map((o) => o.textContent)
+    expect(options[0]).toBe('12:00 (2 h in total)')
+    expect(options.at(-1)).toBe('14:00 (4 h in total)') // at most 4 h from the start
+    expect(options.some((o) => o?.startsWith('11:30'))).toBe(false) // only ends after the current one
+    expect(patches).toEqual([]) // nothing sent before confirming
+
+    await userEvent.selectOptions(select, '12:30 (2 h 30 min in total)')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+
+    expect(await screen.findByText('Booking extended until 12:30.')).toBeInTheDocument()
+    expect(patches).toEqual([{ end: '2026-11-17T12:30:00+01:00' }])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(rows()[0]).toHaveTextContent('10:00–12:30'))
+    expect(rows()[0]).toHaveTextContent('CHF 12.50')
+  })
+
+  it('stops the choice at the next booking and says so when nothing is free', async () => {
+    seedBooking({ resourceId: 1, ...at('2026-11-17', '10:00', '11:30') })
+    addForeignBooking(1, '2026-11-17T12:00:00+01:00', '2026-11-17T13:00:00+01:00')
+    await openBookings()
+    const dialog = await openExtend()
+    const select = await within(dialog).findByLabelText('New end')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['12:00 (2 h in total)'])
+
+    // the next slot is blocked as well: nothing to choose
+    addForeignBooking(1, '2026-11-17T11:30:00+01:00', '2026-11-17T12:00:00+01:00')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep as is' }))
+    await userEvent.click(within(rows()[0]).getByRole('button', { name: /^Extend booking of/ }))
+    const again = await screen.findByRole('dialog')
+    expect(await within(again).findByRole('status')).toHaveTextContent('not free after the current end')
+    expect(within(again).queryByLabelText('New end')).not.toBeInTheDocument()
+    expect(within(again).getByRole('button', { name: 'Extend booking' })).toBeDisabled()
+  })
+
+  it('keeps the dialog on BOOKING_OVERLAP, shows the message and refreshes the choosable ends', async () => {
+    seedBooking({ resourceId: 1, ...at('2026-11-17', '10:00', '11:30') })
+    await openBookings()
+    const dialog = await openExtend()
+    await within(dialog).findByLabelText('New end')
+    addForeignBooking(1, '2026-11-17T12:00:00+01:00', '2026-11-17T13:00:00+01:00') // taken after the dialog loaded
+
+    await userEvent.selectOptions(within(dialog).getByLabelText('New end'), '12:30 (2 h 30 min in total)')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+
+    expect(await within(dialog).findByText('Someone just booked this time. Please choose another slot.')).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getAllByRole('option').map((o) => o.textContent)).toEqual(['12:00 (2 h in total)']))
+    expect(screen.getByRole('dialog')).toBe(dialog)
+  })
+
+  it.each([
+    ['OUTSIDE_AVAILABILITY', 409, 'This time is not bookable for you.'],
+    ['VALIDATION_ERROR', 400, 'A booking must not last longer than 4 hours.'],
+  ])('keeps the dialog on %s with its message', async (code, status, expected) => {
+    seedBooking({ resourceId: 1, ...at('2026-11-17', '10:00', '11:30') })
+    server.use(http.patch(`${API}/bookings/:id`, () => HttpResponse.json({ code, detail: expected }, { status })))
+    await openBookings()
+    const dialog = await openExtend()
+    await within(dialog).findByLabelText('New end')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+    expect(await within(dialog).findByText(expected)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['CHANGE_WINDOW_CLOSED', 409, 'The check-in window has opened, the booking can no longer be changed.'],
+    ['INVALID_STATUS', 409, 'This booking can no longer be extended.'],
+    ['FORBIDDEN', 403, 'Your account is not active. Please contact an administrator.'],
+    ['NOT_FOUND', 404, 'This resource or booking is not available.'],
+  ])('closes the dialog on %s, explains and reloads the list', async (code, status, expected) => {
+    seedTypical()
+    let lists = 0
+    server.use(
+      http.get(`${API}/bookings`, () => { lists += 1; return undefined }),
+      http.patch(`${API}/bookings/:id`, () => HttpResponse.json({ code }, { status })),
+    )
+    await openBookings()
+    const dialog = await openExtend()
+    await within(dialog).findByLabelText('New end')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(lists).toBe(2))
+  })
+
+  it('shows INVALID_STATUS from a booking that was locked after the list loaded', async () => {
+    const { soon } = seedTypical()
+    await openBookings()
+    lockBooking(soon)
+    const dialog = await openExtend()
+    await within(dialog).findByLabelText('New end')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This booking can no longer be extended.')
+  })
+
+  it('does not extend when the user keeps the booking as is', async () => {
+    seedTypical()
+    let patches = 0
+    server.use(http.patch(`${API}/bookings/:id`, () => { patches += 1; return undefined }))
+    await openBookings()
+    const dialog = await openExtend()
+    await within(dialog).findByLabelText('New end')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep as is' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(patches).toBe(0)
+    expect(rows()[0]).toHaveTextContent('10:00–11:30')
   })
 })

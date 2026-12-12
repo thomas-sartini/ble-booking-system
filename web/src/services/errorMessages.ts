@@ -17,6 +17,8 @@ export function messageForError(err: unknown, overrides: Partial<Record<string, 
       return 'This time is not bookable for you.'
     case 'INVALID_STATUS':
       return 'This booking can no longer be cancelled.'
+    case 'CHANGE_WINDOW_CLOSED':
+      return 'The check-in window has opened, the booking can no longer be changed.'
     case 'NOT_FOUND':
       return 'This resource or booking is not available.'
     case 'FORBIDDEN':

@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { seedBooking } from '../mocks/bookingStore'
+import { addForeignBooking, seedBooking } from '../mocks/bookingStore'
 import { server } from '../mocks/server'
 import { API, renderApp, setNow, signIn } from '../test/utils'
 
@@ -87,5 +87,75 @@ describe('BookingDetailPage', () => {
     const crumbs = screen.getByRole('navigation', { name: 'breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
     expect(within(crumbs).getByText('Booking details')).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('BookingDetailPage extend', () => {
+  it('shows Extend booking only while the booking is changeable (BOOKED, now < start − 10 min)', async () => {
+    const open = seedBooking({ resourceId: 1, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T11:00:00+01:00' })
+    const cutoff = seedBooking({ resourceId: 1, start: '2026-11-16T10:10:00+01:00', end: '2026-11-16T11:00:00+01:00' })
+    const checkedIn = seedBooking({
+      resourceId: 1, start: '2026-11-18T10:00:00+01:00', end: '2026-11-18T11:00:00+01:00', status: 'CHECKED_IN',
+    })
+    const { unmount } = renderApp(`/bookings/${open}`)
+    expect(await screen.findByRole('button', { name: 'Extend booking' })).toBeInTheDocument()
+    unmount()
+    for (const id of [cutoff, checkedIn]) {
+      const view = renderApp(`/bookings/${id}`)
+      await screen.findByRole('heading', { name: 'Cargo Bike 1' })
+      expect(screen.queryByRole('button', { name: 'Extend booking' })).not.toBeInTheDocument()
+      view.unmount()
+    }
+  })
+
+  it('extends and shows the new end and price from the backend', async () => {
+    const id = seedBooking({ resourceId: 1, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T11:00:00+01:00' })
+    renderApp(`/bookings/${id}`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend booking' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Start10:00')
+    expect(dialog).toHaveTextContent('Current end11:00')
+    await userEvent.selectOptions(await within(dialog).findByLabelText('New end'), '12:00 (2 h in total)')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+
+    expect(await screen.findByText('Booking extended until 12:00.')).toBeInTheDocument()
+    expect(await screen.findByText('10:00–12:00')).toBeInTheDocument()
+    expect(screen.getByText('CHF 10.00')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('explains a stale page (CHANGE_WINDOW_CLOSED), closes the dialog and reloads the booking', async () => {
+    const id = seedBooking({ resourceId: 1, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T11:00:00+01:00' })
+    let loads = 0
+    server.use(
+      http.get(`${API}/bookings/${id}`, () => { loads += 1; return undefined }),
+      http.patch(`${API}/bookings/${id}`, () => HttpResponse.json({ code: 'CHANGE_WINDOW_CLOSED' }, { status: 409 })),
+    )
+    renderApp(`/bookings/${id}`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend booking' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByLabelText('New end')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The check-in window has opened, the booking can no longer be changed.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(loads).toBe(2))
+  })
+
+  it('keeps the dialog on BOOKING_OVERLAP and reloads the booking when the dialog is closed', async () => {
+    const id = seedBooking({ resourceId: 1, start: '2026-11-17T10:00:00+01:00', end: '2026-11-17T11:00:00+01:00' })
+    let loads = 0
+    server.use(http.get(`${API}/bookings/${id}`, () => { loads += 1; return undefined }))
+    renderApp(`/bookings/${id}`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend booking' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByLabelText('New end')
+    addForeignBooking(1, '2026-11-17T11:00:00+01:00', '2026-11-17T12:00:00+01:00')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend booking' }))
+
+    expect(await within(dialog).findByText('Someone just booked this time. Please choose another slot.')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep as is' }))
+    await waitFor(() => expect(loads).toBe(2))
   })
 })

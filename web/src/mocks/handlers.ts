@@ -7,7 +7,8 @@ import { contractAvailability, loginResponse, resourceDetails, resourceSummaries
 import { BOOKING_HORIZON_DAYS, MAX_DURATION_MINUTES } from '../utils/booking'
 import { addDays } from '../utils/week'
 import {
-  blockingBookings, cancelStored, createStored, findOverlap, getMine, listAll, listMine, toDto,
+  blockingBookings, cancelStored, changeRefusal, createStored, extendStored, findOverlap, findOverlapExcept, getAny,
+  getMine, listAll, listMine, toDto,
 } from './bookingStore'
 import {
   acceptInvitation, createInvitation, findInvitation, listInvitations, listUsers, revokeInvitation, updateUser,
@@ -83,6 +84,26 @@ function buildDays(resourceId: number, from: string, to: string): DayAvailabilit
     days.push({ date, slots })
   }
   return days
+}
+
+/** Both ends inside one window of the resource on one day (D7). */
+function inBookableWindow(resource: { timeZone: string; windows: { dayOfWeek: DayName; start: string; end: string }[] }, startMs: number, endMs: number): boolean {
+  const startLocal = toZoneIso(startMs, resource.timeZone)
+  const endLocal = toZoneIso(endMs, resource.timeZone)
+  const sameDay = startLocal.slice(0, 10) === toZoneIso(endMs - 1, resource.timeZone).slice(0, 10)
+  const dayName = DAY_NAMES[(new Date(`${startLocal.slice(0, 10)}T00:00:00Z`).getUTCDay() + 6) % 7]
+  const startMin = toMinutes(startLocal.slice(11, 16))
+  const endMin = toMinutes(endLocal.slice(11, 16))
+  return sameDay && resource.windows.some(
+    (w) => w.dayOfWeek === dayName && toMinutes(w.start) <= startMin && endMin <= toMinutes(w.end),
+  )
+}
+
+/** 409 for a refused cancel or extension: wrong status, or BOOKED but the check-in window has opened. */
+function changeRefused(code: 'INVALID_STATUS' | 'CHANGE_WINDOW_CLOSED', instance: string) {
+  return problem(409, code, code === 'INVALID_STATUS'
+    ? 'The booking can no longer be changed.'
+    : 'The check-in window has opened.', instance)
 }
 
 const WALK_IN_DURATIONS = [30, 60, 90, 120]
@@ -290,12 +311,7 @@ export const handlers = [
     if (startMs > now + BOOKING_HORIZON_DAYS * 86_400_000) return bad('start is beyond the booking horizon.')
 
     if (!resource) return problem(404, 'NOT_FOUND', 'Resource not found.', '/bookings')
-    const sameDay = startLocal.slice(0, 10) === toZoneIso(endMs - 1, zone).slice(0, 10)
-    const dayName = DAY_NAMES[(new Date(`${startLocal.slice(0, 10)}T00:00:00Z`).getUTCDay() + 6) % 7]
-    const inWindow = sameDay && resource.windows.some(
-      (w) => w.dayOfWeek === dayName && toMinutes(w.start) <= startMin && endMin <= toMinutes(w.end),
-    )
-    if (!inWindow) {
+    if (!inBookableWindow(resource, startMs, endMs)) {
       return problem(409, 'OUTSIDE_AVAILABILITY', 'The interval is not inside a bookable window.', '/bookings')
     }
     if (findOverlap(resource.id, startMs, endMs)) {
@@ -328,9 +344,50 @@ export const handlers = [
     if (!request.headers.get('Authorization')) return unauthorized(instance)
     const booking = getMine(Number(params.id))
     if (!booking) return problem(404, 'NOT_FOUND', 'Booking not found.', instance)
-    if (cancelStored(booking) === 'invalid') {
-      return problem(409, 'INVALID_STATUS', 'The booking can no longer be cancelled.', instance)
+    const refused = cancelStored(booking)
+    if (refused !== 'ok') return changeRefused(refused, instance)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // #222: only a later end; start and id stay. Checks in the backend's order, window and overlap like POST.
+  http.patch(`${BASE}/bookings/:id`, async ({ request, params }) => {
+    const instance = `/bookings/${params.id}`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { end?: unknown } | null
+    const endMs = typeof body?.end === 'string' ? Date.parse(body.end) : NaN
+    if (isNaN(endMs)) return problem(400, 'VALIDATION_ERROR', 'end is required.', instance)
+    const booking = getMine(Number(params.id))
+    if (!booking) return problem(404, 'NOT_FOUND', 'Booking not found.', instance)
+    const refused = changeRefusal(booking)
+    if (refused) return changeRefused(refused, instance)
+    const bad = (detail: string) => problem(400, 'VALIDATION_ERROR', detail, instance)
+    if (endMs <= booking.endMs) return bad('The new end must be after the current end.')
+
+    const resource = resourceDetails.find((r) => r.id === booking.resourceId)!
+    const zone = resource.timeZone
+    const endMin = toMinutes(toZoneIso(endMs, zone).slice(11, 16))
+    if (endMin % SLOT_MINUTES !== 0 || toZoneIso(endMs, zone).slice(17, 19) !== '00') {
+      return bad('start and end must lie on the slot grid.')
     }
+    if ((endMs - booking.startMs) / 60_000 > MAX_DURATION_MINUTES) return bad('The booking is too long.')
+    if (!inBookableWindow(resource, booking.startMs, endMs)) {
+      return problem(409, 'OUTSIDE_AVAILABILITY', 'The interval is not inside a bookable window.', instance)
+    }
+    if (findOverlapExcept(booking.id, booking.resourceId, booking.startMs, endMs)) {
+      return problem(409, 'BOOKING_OVERLAP', 'The resource is already booked at this time.', instance)
+    }
+    extendStored(booking, endMs)
+    return HttpResponse.json(toDto(booking))
+  }),
+
+  // #225: ADMIN only (the mock does not check the role); any owner, same rules as the owner's cancel.
+  http.post(`${BASE}/admin/bookings/:id/cancel`, ({ request, params }) => {
+    const instance = `/admin/bookings/${params.id}/cancel`
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const booking = getAny(Number(params.id))
+    if (!booking) return problem(404, 'NOT_FOUND', 'Booking not found.', instance)
+    const refused = cancelStored(booking)
+    if (refused !== 'ok') return changeRefused(refused, instance)
     return new HttpResponse(null, { status: 204 })
   }),
 

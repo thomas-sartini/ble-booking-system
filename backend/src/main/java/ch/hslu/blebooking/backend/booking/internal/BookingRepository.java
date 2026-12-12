@@ -25,6 +25,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
 
 	Optional<Booking> findByIdAndUserId(Long id, Long userId);
 
+	/**
+	 * The fields needed to check an extension before any lock is taken, as a plain value: the entity is not loaded
+	 * into the persistence context, so the following {@link #findForUpdate} reads the current row.
+	 */
+	@Query("select new ch.hslu.blebooking.backend.booking.internal.BookingRef(b.resourceId, b.startTime, b.endTime, b.status) from Booking b where b.id = :id and b.userId = :userId")
+	Optional<BookingRef> findRef(Long id, Long userId);
+
 	/** Same as {@link #findByIdAndUserId}, but locks the row until the transaction ends. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select b from Booking b where b.id = :id and b.userId = :userId")

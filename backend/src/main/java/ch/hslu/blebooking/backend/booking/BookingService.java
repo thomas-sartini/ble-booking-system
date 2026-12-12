@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Public API for creating, reading and cancelling the current user's bookings (contract §4).
+ * Public API for creating, reading, extending and cancelling the current user's bookings (contract §4).
  * Errors are thrown as {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  */
 public interface BookingService {
@@ -26,8 +26,18 @@ public interface BookingService {
 	BookingDto get(long bookingId, long userId);
 
 	/**
+	 * Moves the end of one of the user's bookings to a later time (#222) and recomputes the locked price. The new
+	 * interval must pass the same checks as {@link #create}. Errors in this order: FORBIDDEN, VALIDATION_ERROR (end
+	 * missing), NOT_FOUND (unknown or not owned), INVALID_STATUS (not BOOKED), CHANGE_WINDOW_CLOSED (now ≥ start −
+	 * 10 min), VALIDATION_ERROR (end not after the current end, duration, slot grid), NOT_FOUND (resource not visible
+	 * or inactive), OUTSIDE_AVAILABILITY, BOOKING_OVERLAP.
+	 */
+	BookingDto extend(long bookingId, ExtendBookingRequest request, long userId, String role);
+
+	/**
 	 * Cancels one of the user's bookings and publishes {@link BookingCancelled}. Does nothing if it is
-	 * already CANCELLED. NOT_FOUND if unknown or not owned, INVALID_STATUS if cancelling is not allowed (D12).
+	 * already CANCELLED. NOT_FOUND if unknown or not owned, INVALID_STATUS if not BOOKED, CHANGE_WINDOW_CLOSED if
+	 * the check-in window (start − 10 min) has opened (D12).
 	 */
 	void cancel(long bookingId, long userId);
 
