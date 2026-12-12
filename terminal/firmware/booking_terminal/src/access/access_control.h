@@ -112,7 +112,8 @@ bool eraseRecords();
 
 #ifdef CHECKIN_FIXTURE_DEV
 // Development build only: USB commands that run a CHECK_IN with a fixed TEST-ONLY device key,
-// show the state and delete the records, for tests at the box without the app (README.md).
+// show the state and the next SYNC_RESULT and delete the records, for tests at the box without
+// the app (README.md).
 // Returns false if `cmd` is none of them.
 bool handleFixtureCommand(const char* cmd, JsonObjectConst command);
 #endif

@@ -145,22 +145,43 @@ def main() -> int:
     report("same op, other booking: OP_CONFLICT", terminal.check_in(9002, now + 3600, op).get("error") == "OP_CONFLICT")
     report("rejections: latch unchanged", terminal.state().get("latch") == "released")
 
-    # 5. Overdue loan: AUTO_END with the door closed, DOOR_OPEN otherwise.
+    # 5. Overdue loan (T-120). a) Door open: the loan stays, the box warns every 10 s and a new
+    #    CHECK_IN gets DOOR_OPEN; once the door is closed it writes one AUTO_END and locks.
+    ask("Open the door and keep it open.")
     report("erase records", terminal.send({"cmd": "testErase"}).get("ok") is True)
     overdue = terminal.check_in(9101, now - 1000)
-    report("overdue loan created", overdue.get("ok") is True)
-    ask("Open the door and keep it open.")
+    report("overdue loan created", overdue.get("ok") is True, json.dumps(overdue))
+    state = wait_for(terminal, "overdueWarning", True, 3.0)
+    report("overdue, door open: loan kept, warning on", state.get("overdue") is True and
+           state.get("overdueWarning") is True and (state.get("loan") or {}).get("bid") == 9101 and
+           state.get("latch") == "released" and state.get("last") == 1, json.dumps(state))
     answer = terminal.check_in(9102, now + 3600)
-    report("overdue loan, door open: DOOR_OPEN", answer.get("error") == "DOOR_OPEN", json.dumps(answer))
-    ask("Check: yellow 3 s, two long beeps. Now close the door.")
+    report("overdue, door open: new CHECK_IN gets DOOR_OPEN", answer.get("error") == "DOOR_OPEN", json.dumps(answer))
+    ask("Check for about 20 s: yellow 3 s with two long beeps, repeated every 10 s. "
+        "Now close the door and leave it closed.")
+    state = wait_for(terminal, "latch", "locked", 4.0)
+    report("door closed: AUTO_END written, latch locked", state.get("loan") is None and state.get("last") == 2 and
+           state.get("latch") == "locked" and state.get("overdueWarning") is False, json.dumps(state))
+    receipts = terminal.send({"cmd": "testSync"}).get("result", {}).get("receipts", [])
+    auto_end = receipts[1] if len(receipts) == 2 else {}
+    report("AUTO_END receipt", auto_end.get("act") == "AUTO_END" and auto_end.get("bid") == 9101 and
+           auto_end.get("en") == 2 and auto_end.get("op") == "-" and auto_end.get("jti") == "-" and
+           auto_end.get("dkid") == DKID and auto_end.get("tq") == "T", json.dumps(receipts))
+    report("AUTO_END signature", bool(auto_end) and receipt_valid(auto_end, key))
+    time.sleep(3.0)
+    report("AUTO_END only once", terminal.state().get("last") == 2)
+
+    # b) Door closed when the loan becomes overdue: AUTO_END and lock at once.
+    report("erase records", terminal.send({"cmd": "testErase"}).get("ok") is True)
+    wait_for(terminal, "latch", "locked", 4.0)
+    overdue = terminal.check_in(9201, now - 1000)
+    report("overdue loan created (door closed)", overdue.get("ok") is True, json.dumps(overdue))
     time.sleep(1.0)
-    answer = terminal.check_in(9102, now + 3600)
-    result = answer.get("result", {})
-    related = result.get("related", [{}])[0]
-    report("overdue loan, door closed: CHECK_IN with AUTO_END", answer.get("ok") is True and
-           related.get("act") == "AUTO_END" and related.get("bid") == 9101 and related.get("en") == 2 and
-           result.get("receipt", {}).get("en") == 3, json.dumps(answer))
-    report("AUTO_END signature", bool(related) and receipt_valid(related, key))
+    state = wait_for(terminal, "latch", "locked", 4.0)
+    report("door closed: AUTO_END at once, latch locked", state.get("loan") is None and state.get("last") == 2 and
+           state.get("latch") == "locked", json.dumps(state))
+    time.sleep(3.0)
+    report("AUTO_END only once (door closed)", terminal.state().get("last") == 2)
 
     # 6. Lock aborted by the door.
     ask("Open the door and keep it open.")
@@ -176,6 +197,8 @@ def main() -> int:
 
     print("\nRestart check (manual): run a CHECK_IN, unplug and replug USB, then {\"cmd\":\"testState\"}:"
           " the loan must still be there and the latch released.")
+    print("Overdue restart check (manual): open the door, run a CHECK_IN with a bend 1000 s in the past,"
+          " unplug and replug USB: the warning starts again; close the door: one AUTO_END, latch locked.")
     failed = [name for name, ok, _ in results if not ok]
     print(f"\n{len(results) - len(failed)} of {len(results)} checks passed")
     return 1 if failed else 0

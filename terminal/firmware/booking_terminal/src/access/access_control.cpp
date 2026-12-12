@@ -372,6 +372,8 @@ void answerState() {
   }
   int64_t now = 0;
   document["now"] = terminal_clock::now(&now) ? now : -1;
+  document["overdue"] = records.ready() && records.overdue(conditions());
+  document["overdueWarning"] = overdueWarning;
   document["clock"] = terminal_clock::trusted() ? "trusted" : "untrusted";
   document["door"] = door::closed() ? "closed" : "open";
   document["latch"] = latchName();
@@ -429,6 +431,17 @@ bool handleFixtureCommand(const char* cmd, JsonObjectConst command) {
     answerErase();
   } else if (strcmp(cmd, "testCheckIn") == 0) {
     answerCheckIn(command);
+  } else if (strcmp(cmd, "testSync") == 0) {
+    // The next SYNC_RESULT, e.g. to check an AUTO_END receipt without the app.
+    JsonDocument reply;
+    if (!sync(&reply)) {
+      answerError("STORAGE_ERROR");
+    } else {
+      JsonDocument document;
+      document["ok"] = true;
+      document["result"] = reply;
+      answer(document);
+    }
   } else {
     return false;
   }
