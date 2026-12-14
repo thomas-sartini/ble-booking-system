@@ -336,8 +336,6 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
   1 KB for the TLS handshake, under 1 KB per answer), so a phone rarely runs out of credits.
 - **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
   the terminal needs a reset; it does not retry by itself.
-- **Setup pin:** D4 is not used by the box wiring in
-  `docs/verification/terminal-hardware-prototype.md`; the wiring table does not list the jumper yet.
 - **Link diagnostics** are on by default (`kLinkDiagnostics`); switch them off once the link is
   considered stable.
 - **No flash or NVS encryption** in the prototype (protocol section 10.8, D-S14).
