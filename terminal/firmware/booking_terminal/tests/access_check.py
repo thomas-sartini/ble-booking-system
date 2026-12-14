@@ -10,7 +10,10 @@ Power for the servo: 5 V adapter on K1/K3, the Nano on the laptop USB, K4 jumper
 of the Nano, the USB-C cable of the box unplugged.
 
 Setup:  pip install pyserial cryptography
-Usage:  python access_check.py COM7 --terminal-key <publicKey from {"cmd":"status"}>
+Usage:  python access_check.py COM7 --terminal-key <publicKey>
+
+The terminal public key is the publicKey that {"cmd":"keygen"} printed during provisioning; the
+backend stores it as public_key of the terminal. The web admin shows only its fingerprint.
 """
 
 import argparse

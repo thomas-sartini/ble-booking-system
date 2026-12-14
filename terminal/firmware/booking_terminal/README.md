@@ -302,6 +302,9 @@ arduino-cli upload -p <PORT> --fqbn arduino:esp32:nano_nora --input-dir build/te
 python terminal/firmware/booking_terminal/tests/access_check.py <PORT> --terminal-key <publicKey>
 ```
 
+`<publicKey>` is the key that `keygen` printed during provisioning; the backend stores it as
+`public_key` of the terminal. The web admin shows only its fingerprint.
+
 Flash the normal build again afterwards. `CHECKIN_FIXTURE_DEV` must not be set in any other build:
 anyone with a USB cable could open the box with it.
 
