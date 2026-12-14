@@ -1,7 +1,7 @@
 // b64u.h
 //
 // base64url without padding, as the protocol contract requires for all binary values in
-// JSON (docs/api/ble-protocol.md, section 3.2).
+// JSON (docs/specs/ble/protocol.md, section 3.2).
 //
 // The decoder is strict, so that every byte array has exactly one accepted string. It
 // rejects padding, '+', '/', whitespace, any other character outside the URL-safe

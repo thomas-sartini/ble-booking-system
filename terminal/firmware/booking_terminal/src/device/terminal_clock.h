@@ -1,7 +1,7 @@
 // terminal_clock.h
 //
 // The terminal clock: a DS3231 on I2C (SDA = A4, SCL = A5), UTC in Unix seconds
-// (docs/api/ble-protocol.md, section 10.6).
+// (docs/specs/ble/protocol.md, section 10.6).
 //
 // The clock is TRUSTED only if the DS3231 answers, has not lost power and does not run
 // behind the last time the terminal has seen (lastSeenTime in NVS). The rules themselves are

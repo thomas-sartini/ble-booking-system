@@ -1,7 +1,7 @@
 // provisioning_bundle.h
 //
 // Terminal configuration and the rules for the provisioning command
-// {"cmd":"provision","bundle":{...},"label":"..."} (docs/api/ble-protocol.md,
+// {"cmd":"provision","bundle":{...},"label":"..."} (docs/specs/ble/protocol.md,
 // sections 3, 10.9 and 15.1).
 //
 // No Arduino dependencies apart from the header-only ArduinoJson library, so the host

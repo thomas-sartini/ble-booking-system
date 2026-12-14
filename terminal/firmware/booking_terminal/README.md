@@ -1,9 +1,9 @@
 # Booking terminal firmware
 
 Firmware for the Arduino Nano ESP32 inside a lending box. It implements the terminal side of
-the [BLE Access Protocol, contract v4](../../../docs/api/ble-protocol.md):
+the [BLE Access Protocol, contract v4](../../../docs/specs/ble/protocol.md):
 
-- discovery as defined in [BLE Advertising and Discovery](../../../docs/ble-advertising-and-discovery.md),
+- discovery as defined in [BLE Advertising and Discovery](../../../docs/specs/ble/advertising-and-discovery.md),
 - an L2CAP channel with TLS 1.2 and JSON messages,
 - check-in, check-out and query with signed receipts, the latch rules, and the sync of receipts
   and updates through the phones,

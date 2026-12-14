@@ -1,6 +1,6 @@
 // clock_policy.h
 //
-// Rules for the terminal clock (docs/api/ble-protocol.md, sections 10.2, 10.4 and 10.6),
+// Rules for the terminal clock (docs/specs/ble/protocol.md, sections 10.2, 10.4 and 10.6),
 // without hardware access, so that the host tests in tests/ check them directly.
 // terminal_clock applies them to the DS3231.
 

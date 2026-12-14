@@ -1,9 +1,9 @@
 // ble_config.h
 //
 // Single source of the BLE constants for the terminal firmware.
-// The values follow the discovery contract in docs/ble-advertising-and-discovery.md
+// The values follow the discovery contract in docs/specs/ble/advertising-and-discovery.md
 // (sections 4 to 6) and, for GATT and L2CAP, the protocol contract in
-// docs/api/ble-protocol.md (section 7.1). Change them there first, then here.
+// docs/specs/ble/protocol.md (section 7.1). Change them there first, then here.
 
 #pragma once
 

@@ -5,7 +5,7 @@ It is for developers who change the code. How to build, flash, provision and tes
 is in [README.md](README.md) and in the
 [firmware README](firmware/booking_terminal/README.md).
 
-The binding specification is the [BLE Access Protocol, contract v4](../docs/api/ble-protocol.md).
+The binding specification is the [BLE Access Protocol, contract v4](../docs/specs/ble/protocol.md).
 Section numbers in this document (for example "§10.3") and in the code comments refer to it.
 
 ## Contents

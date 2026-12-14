@@ -1,6 +1,6 @@
 // ble_session.h
 //
-// Terminal side of one BLE v4 connection (docs/api/ble-protocol.md, sections 7.3, 8 and
+// Terminal side of one BLE v4 connection (docs/specs/ble/protocol.md, sections 7.3, 8 and
 // 10.1): L2CAP channel -> TLS -> RFC 7464 JSON messages -> HELLO / HELLO_ACK -> requests.
 //
 // One Session object lives as long as the firmware runs; one BLE connection at a time is a

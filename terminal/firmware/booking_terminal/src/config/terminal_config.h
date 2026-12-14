@@ -10,7 +10,7 @@
 
 namespace terminal_config {
 
-// Reported by {"cmd":"status"} (docs/api/ble-protocol.md, section 10.9).
+// Reported by {"cmd":"status"} (docs/specs/ble/protocol.md, section 10.9).
 constexpr char kFirmwareVersion[] = "0.1.0";
 constexpr int kProtocolVersion = 4;
 

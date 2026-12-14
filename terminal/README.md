@@ -11,7 +11,7 @@ without Internet access.
 | [CODE-DOCUMENTATION.md](CODE-DOCUMENTATION.md) | How the firmware works: architecture, modules, state machines, records, storage |
 | [firmware/booking_terminal/README.md](firmware/booking_terminal/README.md) | Toolchain, build and flash, provisioning, serial log, tests on the host and on the box |
 | [firmware/README.md](firmware/README.md) | The hardware bring-up sketches T1 to T6 |
-| [BLE Access Protocol](../docs/api/ble-protocol.md) | The binding contract between terminal, app, backend and web |
+| [BLE Access Protocol](../docs/specs/ble/protocol.md) | The binding contract between terminal, app, backend and web |
 | [Hardware assembly](../docs/hardware/assembly.md) | Enclosure, latch, power supply and wiring of the box |
 | [Hardware bring-up tests](../docs/hardware/bring-up-tests.md) | Hardware test results and known hardware limits |
 

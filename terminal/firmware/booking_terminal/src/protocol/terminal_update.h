@@ -1,7 +1,7 @@
 // terminal_update.h
 //
 // Verification of the terminal update: the backend-signed acknowledgement and time that the
-// app relays in an UPDATE message (docs/api/ble-protocol.md, sections 6.2, 9.2 and 10.6).
+// app relays in an UPDATE message (docs/specs/ble/protocol.md, sections 6.2, 9.2 and 10.6).
 //
 // verifyAndParseSignedUpdate() has no side effects: it neither changes the clock nor the
 // acknowledgement state. The caller applies a verified update
