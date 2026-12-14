@@ -2,7 +2,7 @@
 
 The terminal must have booted in setup mode (jumper from D4 to GND). The check erases the
 terminal first and leaves it provisioned for the test scenario of
-docs/api/ble-test-vectors.json: terminal 7, resource 3, the TEST-ONLY backend key
+tools/ble-ref/ble-test-vectors.json: terminal 7, resource 3, the TEST-ONLY backend key
 "tk-test" and the label "Box 01". Never use this on a terminal that guards anything.
 
 Setup:  pip install pyserial cryptography
@@ -23,7 +23,7 @@ from pathlib import Path
 import serial
 from cryptography.hazmat.primitives.asymmetric import ec
 
-VECTORS = Path(__file__).resolve().parents[4] / "docs" / "api" / "ble-test-vectors.json"
+VECTORS = Path(__file__).resolve().parents[4] / "tools" / "ble-ref" / "ble-test-vectors.json"
 ANSWER_TIMEOUT = 5.0
 # keygen with a fresh key and provision (DS3231, NVS) take longer than the other commands.
 SLOW_TIMEOUT = 15.0

@@ -1,6 +1,6 @@
 // json_records.h
 //
-// Application message delimitation inside TLS (docs/api/ble-protocol.md, section 7.3): a
+// Application message delimitation inside TLS (docs/specs/ble/protocol.md, section 7.3): a
 // strict profile of JSON Text Sequences (RFC 7464) in each direction:
 //
 //   0x1E || UTF-8 JSON object (compact, one line) || 0x0A

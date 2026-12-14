@@ -19,8 +19,9 @@ Monitor, without Bluetooth.
 | `hardware_tests/T5_Servo_Calibration/` | Servo on D9: set the centre, find the end positions of the latch |
 | `hardware_tests/T6_Loan_Flow/` | Complete loan flow, controlled from the Serial Monitor |
 
-Wiring, test results, deviations from the original hardware design and known limitations are in the
-[verification of the terminal hardware prototype](../../docs/verification/terminal-hardware-prototype.md).
+Wiring and the changes from the original hardware design are in
+[assembly.md](../../docs/hardware/assembly.md), the test results and known limitations in
+[bring-up-tests.md](../../docs/hardware/bring-up-tests.md).
 
 ### Setup
 

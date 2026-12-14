@@ -256,7 +256,7 @@ bool eraseRecords() {
 
 namespace {
 
-// The TEST-ONLY device key of docs/api/ble-test-vectors.json (keys.device).
+// The TEST-ONLY device key of tools/ble-ref/ble-test-vectors.json (keys.device).
 constexpr char kFixtureDeviceKey[] =
     "BIxhz3ckZFFCclt3UcZotR1N8XPUNJ7v3QCIoutn6y9hiOiB7bA2O5K6Ebc-wFckrJEVpaz7lbZ9MzTx8K_Mx-A";
 

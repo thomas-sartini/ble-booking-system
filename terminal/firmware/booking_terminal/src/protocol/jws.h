@@ -1,7 +1,7 @@
 // jws.h
 //
 // Verification of the backend-signed objects: JWS compact serialization with ES256
-// (docs/api/ble-protocol.md, sections 3.3 and 6). Used for the terminal update (section 6.2)
+// (docs/specs/ble/protocol.md, sections 3.3 and 6). Used for the terminal update (section 6.2)
 // and the check-in ticket (section 6.1).
 //
 // A token is accepted only if

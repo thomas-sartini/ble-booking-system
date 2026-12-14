@@ -1,6 +1,6 @@
 // authorization.h
 //
-// Authorization of CHECK_IN, CHECK_OUT and QUERY on the terminal (docs/api/ble-protocol.md,
+// Authorization of CHECK_IN, CHECK_OUT and QUERY on the terminal (docs/specs/ble/protocol.md,
 // sections 4, 9.3, 9.4 and 10.2): checks AUTH_REQ (and the ticket of a CHECK_IN), asks the
 // records whether the action may happen, creates the CHALLENGE and checks the PROOF. The
 // result is an authenticated request for the records (ledger::CheckIn, ledger::CheckOut or

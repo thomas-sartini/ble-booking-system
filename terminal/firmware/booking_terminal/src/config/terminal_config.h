@@ -10,7 +10,7 @@
 
 namespace terminal_config {
 
-// Reported by {"cmd":"status"} (docs/api/ble-protocol.md, section 10.9).
+// Reported by {"cmd":"status"} (docs/specs/ble/protocol.md, section 10.9).
 constexpr char kFirmwareVersion[] = "0.1.0";
 constexpr int kProtocolVersion = 4;
 
@@ -20,7 +20,7 @@ constexpr int kProtocolVersion = 4;
 // "Pin Numbering" setting of the board.
 constexpr uint8_t kSetupPin = D4;
 
-// Box hardware (docs/verification/terminal-hardware-prototype.md). Pin names, not numbers,
+// Box hardware (docs/hardware/assembly.md). Pin names, not numbers,
 // as for the setup pin.
 constexpr uint8_t kDoorPin = D2;    // door contact to GND, internal pull-up: LOW = closed
 constexpr uint8_t kBuzzerPin = D3;  // active buzzer: HIGH = sound

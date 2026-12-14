@@ -1,6 +1,6 @@
 // terminal_store.h
 //
-// Persistent terminal data in NVS, namespace "terminal" (docs/api/ble-protocol.md, section
+// Persistent terminal data in NVS, namespace "terminal" (docs/specs/ble/protocol.md, section
 // 10.5):
 //
 //   identity      the identity key pair (private and public key)

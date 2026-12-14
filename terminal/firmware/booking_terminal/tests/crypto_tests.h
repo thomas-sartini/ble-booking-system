@@ -1,7 +1,7 @@
 // crypto_tests.h
 //
 // Tests for the P-256 and SHA-256 functions (p256.h) with the shared test vectors of
-// docs/api/ble-test-vectors.json, plus helpers the later test files use (toHex, textBytes,
+// tools/ble-ref/ble-test-vectors.json, plus helpers the later test files use (toHex, textBytes,
 // decodeB64u, keyVector, testRandom). Included by host_tests.cpp.
 
 #pragma once

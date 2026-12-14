@@ -1,6 +1,6 @@
 // tls_certificate.h
 //
-// The TLS server certificate of the terminal (docs/api/ble-protocol.md, sections 8.2, 10.5
+// The TLS server certificate of the terminal (docs/specs/ble/protocol.md, sections 8.2, 10.5
 // and 10.9): a self-signed X.509 v3 certificate for the existing P-256 identity key,
 // created on the terminal during provisioning. No CA and no Internet are involved; the
 // app trusts the certificate only because its public key equals the terminal key it got

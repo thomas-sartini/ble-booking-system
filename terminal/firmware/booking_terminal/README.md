@@ -1,9 +1,9 @@
 # Booking terminal firmware
 
 Firmware for the Arduino Nano ESP32 inside a lending box. It implements the terminal side of
-the [BLE Access Protocol, contract v4](../../../docs/api/ble-protocol.md):
+the [BLE Access Protocol, contract v4](../../../docs/specs/ble/protocol.md):
 
-- discovery as defined in [BLE Advertising and Discovery](../../../docs/ble-advertising-and-discovery.md),
+- discovery as defined in [BLE Advertising and Discovery](../../../docs/specs/ble/advertising-and-discovery.md),
 - an L2CAP channel with TLS 1.2 and JSON messages,
 - check-in, check-out and query with signed receipts, the latch rules, and the sync of receipts
   and updates through the phones,
@@ -237,7 +237,7 @@ It reduces the range but sets no sharp limit; the app decides the distance by RS
 ### Host tests
 
 The host tests compile the hardware-independent modules on a PC and check them, including the
-shared vectors in `docs/api/ble-test-vectors.json` where they apply to v4 (keys, tickets,
+shared vectors in `tools/ble-ref/ble-test-vectors.json` where they apply to v4 (keys, tickets,
 updates, proofs, receipts). An mbedTLS client plays the app: it runs the TLS 1.2 handshake in
 pieces down to 5 bytes, pins the terminal key and exchanges messages. The tests cover the
 cryptography, the certificate, the framing, the TLS server, the session limits and rate limit,
@@ -336,8 +336,6 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
   1 KB for the TLS handshake, under 1 KB per answer), so a phone rarely runs out of credits.
 - **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
   the terminal needs a reset; it does not retry by itself.
-- **Setup pin:** D4 is not used by the box wiring in
-  `docs/verification/terminal-hardware-prototype.md`; the wiring table does not list the jumper yet.
 - **Link diagnostics** are on by default (`kLinkDiagnostics`); switch them off once the link is
   considered stable.
 - **No flash or NVS encryption** in the prototype (protocol section 10.8, D-S14).

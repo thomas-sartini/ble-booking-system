@@ -1,11 +1,11 @@
 // booking_terminal.ino
 //
 // Firmware of the BLE Booking terminal: an Arduino Nano ESP32 that guards one lending box
-// (docs/api/ble-protocol.md, BLE protocol v4).
+// (docs/specs/ble/protocol.md, BLE protocol v4).
 //
 // What the terminal does:
 //   1. It advertises the BLE Booking Service so that the mobile app can find it
-//      (docs/ble-advertising-and-discovery.md).
+//      (docs/specs/ble/advertising-and-discovery.md).
 //   2. The app reads the LE_PSM characteristic, opens an L2CAP channel and runs TLS 1.2
 //      against the terminal's certificate (section 8). Inside TLS both sides exchange JSON
 //      messages (section 7.3) within the time limits of section 10.1.

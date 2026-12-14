@@ -1,6 +1,6 @@
 // access_control.h
 //
-// The access logic of the box (docs/api/ble-protocol.md, sections 9.3 to 10.7). It owns the
+// The access logic of the box (docs/specs/ble/protocol.md, sections 9.3 to 10.7). It owns the
 // ledger on flash and connects it to the hardware: the ledger decides and records, then this
 // module moves the latch and gives feedback with the LED and the buzzer.
 //

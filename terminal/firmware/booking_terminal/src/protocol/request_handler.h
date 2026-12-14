@@ -1,6 +1,6 @@
 // request_handler.h
 //
-// The order of the messages after HELLO_ACK (docs/api/ble-protocol.md, sections 9.1 and
+// The order of the messages after HELLO_ACK (docs/specs/ble/protocol.md, sections 9.1 and
 // 10.1). The session (ble_session.h) is in its state kReady; this handler keeps the protocol
 // states inside it:
 //

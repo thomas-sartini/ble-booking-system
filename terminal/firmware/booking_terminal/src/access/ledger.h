@@ -1,6 +1,6 @@
 // ledger.h
 //
-// The durable records of the terminal (docs/api/ble-protocol.md, sections 3.4, 9.3, 9.6 and
+// The durable records of the terminal (docs/specs/ble/protocol.md, sections 3.4, 9.3, 9.6 and
 // 10.3 to 10.5):
 //
 //   loan            the active loan: booking, end time, device key, op of the check-in

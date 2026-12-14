@@ -1,6 +1,6 @@
 // p256.h
 //
-// The public-key cryptography of the terminal, built on mbedTLS (docs/api/ble-protocol.md,
+// The public-key cryptography of the terminal, built on mbedTLS (docs/specs/ble/protocol.md,
 // sections 3.2, 3.3 and 4): SHA-256, ECDSA on P-256 with raw r || s signatures, key pairs
 // and key checks.
 //

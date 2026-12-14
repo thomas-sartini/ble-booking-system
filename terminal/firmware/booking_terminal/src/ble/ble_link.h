@@ -1,7 +1,7 @@
 // ble_link.h
 //
-// The BLE side of the terminal with NimBLE-Arduino (docs/ble-advertising-and-discovery.md and
-// docs/api/ble-protocol.md, section 7.1):
+// The BLE side of the terminal with NimBLE-Arduino (docs/specs/ble/advertising-and-discovery.md and
+// docs/specs/ble/protocol.md, section 7.1):
 //
 //   advertising   ADV_IND with flags and the Booking Service UUID, the label in the scan
 //                 response, 152.5 ms, -24 dBm; stopped while a phone is connected

@@ -1,7 +1,7 @@
 // box_hardware.h
 //
 // The latch servo, the door contact and the feedback (RGB LED, buzzer) of the box
-// (docs/verification/terminal-hardware-prototype.md, docs/api/ble-protocol.md section 10.7).
+// (docs/hardware/assembly.md, docs/specs/ble/protocol.md section 10.7).
 // Nothing here blocks: every module is driven by update() from loop(). The decisions when
 // to move the latch are in access_control.cpp.
 
