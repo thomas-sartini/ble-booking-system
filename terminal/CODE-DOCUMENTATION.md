@@ -602,7 +602,7 @@ Never ship a build with one of the two development flags.
 
 `firmware/booking_terminal/tests/run_host_tests.py` compiles the host-portable modules together
 with `host_tests.cpp` on a PC (`-std=gnu++11 -Wall -Wextra -Werror`) and runs it. It turns the
-shared vectors of `docs/api/ble-test-vectors.json` into a generated header first.
+shared vectors of `tools/ble-ref/ble-test-vectors.json` into a generated header first.
 
 | File | What it checks |
 |---|---|

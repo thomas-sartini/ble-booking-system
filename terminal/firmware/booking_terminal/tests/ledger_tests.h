@@ -2,7 +2,7 @@
 //
 // Tests for the durable terminal records (ledger), included by host_tests.cpp after
 // crypto_tests.h. They run the ledger on an in-memory store that can fail writes, to check
-// the CHECK_IN receipt against docs/api/ble-test-vectors.json and that an interrupted commit
+// the CHECK_IN receipt against tools/ble-ref/ble-test-vectors.json and that an interrupted commit
 // never leaves a mix of old and new state.
 
 #pragma once

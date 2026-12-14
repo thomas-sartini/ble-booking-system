@@ -2,7 +2,7 @@
 
 Needs the development build with CHECKIN_FIXTURE_DEV on a provisioned terminal with a TRUSTED
 clock (normal mode). The USB test commands of that build run a CHECK_IN with the TEST-ONLY device
-key of docs/api/ble-test-vectors.json; this script checks the answers and the receipt signatures
+key of tools/ble-ref/ble-test-vectors.json; this script checks the answers and the receipt signatures
 with the terminal public key and asks you to open and close the door at some steps. It DELETES
 ALL RECORDS of the terminal (loan, events, receipts). Never use it on a box that guards anything.
 

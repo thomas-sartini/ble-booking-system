@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent / "src"
-VECTORS = HERE.parents[3] / "docs" / "api" / "ble-test-vectors.json"
+VECTORS = HERE.parents[3] / "tools" / "ble-ref" / "ble-test-vectors.json"
 # The modules without hardware access. The others (BLE, NVS, LittleFS, DS3231, GPIO) only
 # build for the board.
 HOST_SOURCES = ["ble/ble_uuid.cpp",

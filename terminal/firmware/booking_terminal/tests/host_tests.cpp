@@ -1,7 +1,7 @@
 // host_tests.cpp
 //
 // Tests for the hardware-independent modules of the terminal firmware. Run them with
-// run_host_tests.py, which creates vectors.h from docs/api/ble-test-vectors.json and builds
+// run_host_tests.py, which creates vectors.h from tools/ble-ref/ble-test-vectors.json and builds
 // mbedTLS for the crypto, TLS and session tests.
 
 #include <stdio.h>

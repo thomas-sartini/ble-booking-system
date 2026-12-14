@@ -237,7 +237,7 @@ It reduces the range but sets no sharp limit; the app decides the distance by RS
 ### Host tests
 
 The host tests compile the hardware-independent modules on a PC and check them, including the
-shared vectors in `docs/api/ble-test-vectors.json` where they apply to v4 (keys, tickets,
+shared vectors in `tools/ble-ref/ble-test-vectors.json` where they apply to v4 (keys, tickets,
 updates, proofs, receipts). An mbedTLS client plays the app: it runs the TLS 1.2 handshake in
 pieces down to 5 bytes, pins the terminal key and exchanges messages. The tests cover the
 cryptography, the certificate, the framing, the TLS server, the session limits and rate limit,

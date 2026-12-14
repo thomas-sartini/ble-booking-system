@@ -2,7 +2,7 @@
 //
 // Tests for jws, terminal_update and clock_policy, included by host_tests.cpp after
 // session_tests.h. They use the ticket, update and negative vectors of
-// docs/api/ble-test-vectors.json and tokens signed here with the TEST-ONLY backend key.
+// tools/ble-ref/ble-test-vectors.json and tokens signed here with the TEST-ONLY backend key.
 
 #pragma once
 
