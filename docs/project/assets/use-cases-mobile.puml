@@ -1,0 +1,34 @@
+@startuml use-cases-mobile
+!include use-cases-style.iuml
+top to bottom direction
+skinparam nodesep 40
+skinparam ranksep 70
+
+actor "Student" as student
+actor "Staff" as staff
+actor "User" as user
+
+rectangle "Mobile app" {
+  usecase "UC-07 Check in at the terminal" as uc07
+  usecase "Recover an interrupted\ncheck-in or check-out" as recover
+  usecase "UC-08 Check out at the terminal" as uc08
+  usecase "UC-02 Sign in and sign out" as uc02
+  usecase "Connect to the terminal" as connect
+  usecase "Report the result\nto the backend" as report
+  usecase "UC-10 Manage own devices" as uc10
+}
+
+user -- uc07
+recover ..> uc07 : <<extend>>
+recover ..> uc08 : <<extend>>
+user -- uc08
+user -- uc02
+
+uc07 ..> connect : <<include>>
+uc08 ..> report : <<include>>
+uc07 ..> report : <<include>>
+uc08 ..> connect : <<include>>
+uc02 ..> uc10 : <<include>>
+student -|> user
+user <|- staff
+@enduml
