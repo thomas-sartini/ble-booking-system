@@ -11,6 +11,16 @@ This document describes how students, staff and admins use the BLE Booking Syste
 
 ## Overview
 
+The diagrams show which actor starts which use case, separately for the web app and the mobile app. Use cases available in both apps appear in both diagrams. Student and staff are both users, and an admin can do everything a user can. The diagrams show this as generalizations to User.
+
+![Use cases of the web app](assets/use-cases-web.svg)
+
+![Use cases of the mobile app](assets/use-cases-mobile.svg)
+
+The use cases without an ID are not separate use cases. They show parts that several use cases share, or optional behaviour.
+
+The diagram sources are in [`assets`](assets): `use-cases-web.puml` and `use-cases-mobile.puml`, rendered with PlantUML.
+
 | ID | Use case | Actor | App |
 |---|---|---|---|
 | [UC-01](#uc-01-register-through-an-invitation) | Register through an invitation | Invited person | Web |
