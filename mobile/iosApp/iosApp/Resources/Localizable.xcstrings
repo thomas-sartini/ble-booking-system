@@ -1,6 +1,358 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "booking_check_in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check in"
+          }
+        }
+      }
+    },
+    "booking_check_out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check out"
+          }
+        }
+      }
+    },
+    "home_no_checkin_available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bookings available for check-in or check-out right now."
+          }
+        }
+      }
+    },
+    "home_pending_error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to check for an unfinished terminal operation. Please try again."
+          }
+        }
+      }
+    },
+    "home_profile_error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to load your profile. Please try again."
+          }
+        }
+      }
+    },
+    "pending_operation_action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recover result"
+          }
+        }
+      }
+    },
+    "pending_operation_description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect to the terminal to check the result of your previous action."
+          }
+        }
+      }
+    },
+    "pending_operation_loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for unfinished terminal actions…"
+          }
+        }
+      }
+    },
+    "pending_operation_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal result needs confirmation"
+          }
+        }
+      }
+    },
+    "terminal_action_completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action completed successfully."
+          }
+        }
+      }
+    },
+    "terminal_action_rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The terminal could not approve this action. Check your booking and try again."
+          }
+        }
+      }
+    },
+    "terminal_door_open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The door is still open. Close it and try again."
+          }
+        }
+      }
+    },
+    "terminal_action_unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not confirm the result. Reconnect to the terminal to check it."
+          }
+        }
+      }
+    },
+    "terminal_bluetooth_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is unavailable. Turn it on and allow Bluetooth access, then try again."
+          }
+        }
+      }
+    },
+    "terminal_connection_timed_out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The terminal did not respond in time. Try again nearby."
+          }
+        }
+      }
+    },
+    "terminal_secure_connection_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not complete the connection. Move closer to the terminal and try again."
+          }
+        }
+      }
+    },
+    "terminal_security_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the terminal securely. Try again or contact support."
+          }
+        }
+      }
+    },
+    "terminal_unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach the terminal. Move closer and try again."
+          }
+        }
+      }
+    },
+    "ticket_booking_loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading booking…"
+          }
+        }
+      }
+    },
+    "ticket_booking_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This booking is no longer available. Refresh your bookings and try again."
+          }
+        }
+      }
+    },
+    "ticket_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This phone is not authorized. Sign in again and retry."
+          }
+        }
+      }
+    },
+    "ticket_expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request expired. Try again."
+          }
+        }
+      }
+    },
+    "ticket_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not complete this action. Try again."
+          }
+        }
+      }
+    },
+    "ticket_forbidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cannot use this booking right now. Refresh your bookings and try again."
+          }
+        }
+      }
+    },
+    "ticket_invalid_response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not verify this request. Try again."
+          }
+        }
+      }
+    },
+    "ticket_network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to reach the server. Check your Internet connection and retry."
+          }
+        }
+      }
+    },
+    "ticket_no_terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terminal is available for this booking right now."
+          }
+        }
+      }
+    },
+    "ticket_not_implemented": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This terminal action is not available yet."
+          }
+        }
+      }
+    },
+    "ticket_outside_window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-in is not available at this time. Check your booking hours."
+          }
+        }
+      }
+    },
+    "ticket_preview_loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to terminal…"
+          }
+        }
+      }
+    },
+    "ticket_storage_retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The terminal cannot complete this action right now. Try again later."
+          }
+        }
+      }
+    },
+    "ticket_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal connection is unavailable. Try again later."
+          }
+        }
+      }
+    },
     "session_restore_error" : {
       "extractionState": "manual",
       "localizations": {

@@ -3,6 +3,7 @@ import SwiftUI
 struct BookingsFeedback: View {
     let state: BookingsViewModel.State
     let onRetry: () -> Void
+    var showsEmpty = true
 
     var body: some View {
         switch state {
@@ -12,7 +13,7 @@ struct BookingsFeedback: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
         case .ready(let bookings):
-            if bookings.isEmpty {
+            if showsEmpty && bookings.isEmpty {
                 ContentUnavailableView {
                     Label("bookings_empty_title", systemImage: "calendar")
                 } description: {
