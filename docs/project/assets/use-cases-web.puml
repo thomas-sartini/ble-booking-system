@@ -1,0 +1,50 @@
+@startuml use-cases-web
+!include use-cases-style.iuml
+
+actor "Invited person" as invited
+actor "Student" as student
+actor "Staff" as staff
+actor "User" as user
+actor "Admin" as admin
+
+rectangle "Web app" {
+  usecase "UC-01 Register through\nan invitation" as uc01
+  usecase "UC-02 Sign in and sign out" as uc02
+  usecase "UC-03 Reset the password" as uc03
+  usecase "UC-04 Find and book\na resource" as uc04
+  usecase "UC-05 Start a walk-in" as uc05
+  usecase "UC-06 Manage own bookings" as uc06
+  usecase "UC-09 View own invoices" as uc09
+  usecase "UC-10 Manage own devices" as uc10
+  usecase "Cancel a booking" as cancel
+  usecase "UC-11 Manage accounts\nand invitations" as uc11
+  usecase "UC-12 Manage resources" as uc12
+  usecase "UC-13 Manage terminals" as uc13
+  usecase "UC-14 Manage bookings" as uc14
+  usecase "UC-15 Manage payment status" as uc15
+  usecase "UC-16 Review receipt conflicts" as uc16
+  usecase "UC-17 Inspect the audit log" as uc17
+}
+
+invited -- uc01
+user -- uc02
+user -- uc04
+user -- uc06
+user -- uc09
+user -- uc10
+user <|- admin
+admin -- uc11
+admin -- uc12
+admin -- uc13
+admin -- uc14
+admin -- uc15
+admin -- uc16
+admin -- uc17
+
+uc03 .> uc02 : <<extend>>
+uc05 .> uc04 : <<extend>>
+uc06 ..> cancel : <<include>>
+uc14 ..> cancel : <<include>>
+student --|> user
+staff --|> user
+@enduml
