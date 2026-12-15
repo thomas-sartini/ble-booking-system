@@ -3,6 +3,12 @@ package ch.hslu.blebooking.mobile.api.crypto
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyException
 
+/** Whether the platform has a usable signing key pair for the requested alias. */
+enum class KeyPairPresence {
+    PRESENT,
+    ABSENT
+}
+
 /**
  * Platform-independent contract for managing user-bound, non-exportable ECDSA P-256
  * device identity keys (Android Keystore / iOS Secure Enclave).
@@ -34,11 +40,11 @@ interface DeviceKeyProvider {
      * Checks whether a usable ECDSA P-256 signing key pair exists for [alias].
      *
      * @param alias User-bound key alias.
-     * @return `true` if a key pair exists for [alias], `false` otherwise.
+     * @return [KeyPairPresence.PRESENT] if a usable key pair exists, or [KeyPairPresence.ABSENT].
      * @throws DeviceKeyException If the platform keystore cannot be queried.
      */
     @Throws(Exception::class)
-    fun hasKeyPair(alias: String): Boolean
+    fun hasKeyPair(alias: String): KeyPairPresence
 
     /**
      * Retrieves the public key for [alias] encoded in SEC1 uncompressed format (65 bytes:

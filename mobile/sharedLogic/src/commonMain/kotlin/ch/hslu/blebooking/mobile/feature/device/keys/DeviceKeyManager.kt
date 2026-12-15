@@ -3,6 +3,7 @@ package ch.hslu.blebooking.mobile.feature.device.keys
 import ch.hslu.blebooking.mobile.feature.device.identity.DeviceIdentityStorage
 
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.KeyPairPresence
 import ch.hslu.blebooking.mobile.feature.device.keys.DeviceKeyEncoding
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceIdentity
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
@@ -52,7 +53,10 @@ internal class DeviceKeyManager(
      */
     suspend fun generateKeyPair(userId: Long): DevicePublicKey = mutex.withLock {
         val alias = DeviceKeyProvider.aliasForUser(userId)
-        if (safeProviderCall("Failed to check device key availability") { deviceKeyProvider.hasKeyPair(alias) }) {
+        val presence = safeProviderCall("Failed to check device key availability") {
+            deviceKeyProvider.hasKeyPair(alias)
+        }
+        if (presence == KeyPairPresence.PRESENT) {
             safeDeleteKey(alias)
         }
         identityStorage.clear(userId)
@@ -129,8 +133,10 @@ internal class DeviceKeyManager(
     private fun readStoredIdentity(userId: Long): DeviceIdentity? {
         val alias = DeviceKeyProvider.aliasForUser(userId)
         val stored = identityStorage.get(userId)?.takeIf { it.keyAlias == alias } ?: return null
-        val hasKey = safeProviderCall("Failed to verify local device key") { deviceKeyProvider.hasKeyPair(alias) }
-        if (!hasKey || readLocalKeyRequired(alias).dkid != stored.dkid) {
+        val presence = safeProviderCall("Failed to verify local device key") {
+            deviceKeyProvider.hasKeyPair(alias)
+        }
+        if (presence == KeyPairPresence.ABSENT || readLocalKeyRequired(alias).dkid != stored.dkid) {
             identityStorage.clear(userId)
             return null
         }
@@ -138,10 +144,10 @@ internal class DeviceKeyManager(
     }
 
     private fun readLocalKeyIfUsable(alias: String): DevicePublicKey? {
-        val exists = safeProviderCall("Failed to check device key availability") {
+        val presence = safeProviderCall("Failed to check device key availability") {
             deviceKeyProvider.hasKeyPair(alias)
         }
-        if (!exists) return null
+        if (presence == KeyPairPresence.ABSENT) return null
 
         return try {
             readLocalKeyRequired(alias)

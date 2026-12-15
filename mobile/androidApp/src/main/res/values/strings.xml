@@ -19,6 +19,7 @@
     <string name="terminal_unreachable">Could not reach the terminal. Move closer and try again.</string>
     <string name="terminal_connection_timed_out">The terminal did not respond in time. Try again nearby.</string>
     <string name="terminal_security_failed">Could not verify the terminal securely. Try again or contact support.</string>
+    <string name="terminal_door_open">The door is still open. Close it and try again.</string>
     <string name="terminal_action_rejected">The terminal could not approve this action. Check your booking and try again.</string>
     <string name="ticket_unavailable">Terminal connection is unavailable. Try again later.</string>
     <string name="ticket_failed">Could not complete this action. Try again.</string>

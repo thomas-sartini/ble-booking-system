@@ -138,7 +138,7 @@ interface MobileCoreApi {
      * @param terminal Selected terminal to contact.
      * @return The access outcome and operation ID.
      */
-    @Throws(BleAccessException::class, MobileCoreException::class, CancellationException::class)
+    @Throws(BleAccessException::class, BleConnectionException::class, MobileCoreException::class, CancellationException::class)
     suspend fun checkOut(booking: Booking, terminal: Terminal): BleAccessResult
 
     /**

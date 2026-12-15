@@ -31,5 +31,6 @@ enum class BleError {
     INVALID_STATE,
     READ_FAILED,
     WRITE_FAILED,
-    DISCONNECTED
+    DISCONNECTED,
+    DOOR_OPEN
 }
