@@ -9,6 +9,7 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.KeyPairPresence
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyException
 import java.security.KeyFactory
@@ -36,13 +37,13 @@ class AndroidDeviceKeyProvider(context: Context) : DeviceKeyProvider {
         Unit
     }
 
-    override fun hasKeyPair(alias: String): Boolean = operation(alias, DeviceKeyErrorReason.HARDWARE_UNAVAILABLE) {
-        val store = store()
-        if (!store.containsAlias(alias)) false else {
+    override fun hasKeyPair(alias: String): KeyPairPresence =
+        operation(alias, DeviceKeyErrorReason.HARDWARE_UNAVAILABLE) {
+            val store = store()
+            if (!store.containsAlias(alias)) return@operation KeyPairPresence.ABSENT
             entry(store, alias)
-            true
+            KeyPairPresence.PRESENT
         }
-    }
 
     override fun getPublicKey(alias: String): ByteArray = operation(alias, DeviceKeyErrorReason.HARDWARE_UNAVAILABLE) {
         DeviceKeyFormats.publicKeySec1(entry(store(), alias).certificate.publicKey)

@@ -124,7 +124,8 @@ final class TerminalDiscoveryManager {
             let updated = DiscoveredTerminal(
                 id: terminal.id,
                 name: terminal.name ?? previous?.name,
-                rssi: terminal.rssi ?? previous?.rssi
+                rssi: terminal.rssi ?? previous?.rssi,
+                peripheral: terminal.peripheral
             )
             observations[terminal.id] = TerminalObservation(terminal: updated, lastSeen: clock.now)
             publishTerminals()

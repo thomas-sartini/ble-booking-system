@@ -1,6 +1,7 @@
 package ch.hslu.blebooking.mobile.feature.device
 
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.KeyPairPresence
 import ch.hslu.blebooking.mobile.communication.networking.ApiResult
 import ch.hslu.blebooking.mobile.feature.device.identity.DeviceIdentityStorage
 import ch.hslu.blebooking.mobile.feature.device.keys.DeviceKeyEncoding
@@ -153,7 +154,8 @@ class DeviceManagerTest {
         private val keys = mutableMapOf<String, ByteArray>()
         var generated = 0
         override fun generateKeyPair(alias: String) { keys[alias] = FakeKeyProvider.publicKey(++generated) }
-        override fun hasKeyPair(alias: String) = keys.containsKey(alias)
+        override fun hasKeyPair(alias: String) =
+            if (keys.containsKey(alias)) KeyPairPresence.PRESENT else KeyPairPresence.ABSENT
         override fun getPublicKey(alias: String): ByteArray = keys.getValue(alias).copyOf()
         override fun sign(alias: String, data: ByteArray) = ByteArray(64)
         override fun deleteKeyPair(alias: String) { keys.remove(alias) }

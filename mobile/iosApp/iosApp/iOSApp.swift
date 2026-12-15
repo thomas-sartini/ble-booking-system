@@ -1,5 +1,6 @@
 import SwiftUI
 import SharedLogic
+import UIKit
 
 @main
 @MainActor
@@ -10,6 +11,9 @@ struct iOSApp: App {
         let secureStorage = IosSecureStorage.shared
         let api = MobileCoreFactory.shared.create(
             secureStorage: NativeSecureStorageAdapter(delegate: secureStorage),
+            deviceKeyProvider: IosDeviceKeyProvider(),
+            deviceName: UIDevice.current.model,
+            bleManager: IosBleManager(),
             httpClientEngine: nil
         )
 

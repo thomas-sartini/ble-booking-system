@@ -58,6 +58,7 @@ private fun CheckInMessage.resourceId(): Int = when (this) {
     CheckInMessage.CONNECTION_TIMED_OUT -> R.string.terminal_connection_timed_out
     CheckInMessage.SECURITY_FAILED -> R.string.terminal_security_failed
     CheckInMessage.TERMINAL_REJECTED -> R.string.terminal_action_rejected
+    CheckInMessage.DOOR_OPEN -> R.string.terminal_door_open
     CheckInMessage.NOT_IMPLEMENTED -> R.string.ticket_not_implemented
     CheckInMessage.FAILED -> R.string.ticket_failed
     CheckInMessage.RETRYABLE -> R.string.ticket_storage_retry
