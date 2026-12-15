@@ -1,5 +1,6 @@
 import CoreBluetooth
 import Foundation
+import SharedLogic
 
 enum BleAvailability {
     case permissionRequired
@@ -22,7 +23,7 @@ protocol TerminalScanner: AnyObject {
 
 @MainActor
 final class BleScanner: NSObject, @preconcurrency CBCentralManagerDelegate, TerminalScanner {
-    static let serviceUUID = "FD698D10-C5C7-429B-9FB3-18A41DD73998"
+    static let serviceUUID = TerminalBleProfile.shared.SERVICE_UUID
 
     var onAvailabilityChanged: ((BleAvailability) -> Void)?
     var onTerminalDiscovered: ((DiscoveredTerminal) -> Void)?
@@ -98,7 +99,8 @@ final class BleScanner: NSObject, @preconcurrency CBCentralManagerDelegate, Term
         onTerminalDiscovered?(DiscoveredTerminal(
             id: peripheral.identifier,
             name: name?.isEmpty == false ? name : nil,
-            rssi: rssi == 127 ? nil : rssi
+            rssi: rssi == 127 ? nil : rssi,
+            peripheral: peripheral
         ))
     }
 }
