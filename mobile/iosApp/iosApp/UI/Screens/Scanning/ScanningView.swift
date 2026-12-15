@@ -3,10 +3,10 @@ import SwiftUI
 @MainActor
 struct ScanningView: View {
     let discovery: TerminalDiscoveryManager
+    let onSelect: (DiscoveredTerminal) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var isVisible = false
-    @State private var selectedTerminal: DiscoveredTerminal?
 
     var body: some View {
         ScrollView {
@@ -16,7 +16,7 @@ struct ScanningView: View {
                 ForEach(discovery.terminals) { terminal in
                     Button {
                         discovery.stopDiscovery()
-                        selectedTerminal = terminal
+                        onSelect(terminal)
                     } label: {
                         TerminalCard(terminal: terminal)
                     }
@@ -29,9 +29,6 @@ struct ScanningView: View {
         .background(BLETheme.background.ignoresSafeArea())
         .navigationTitle(Text("scanning_title"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $selectedTerminal) { terminal in
-            TerminalView(terminal: terminal, discovery: discovery)
-        }
         .onAppear {
             isVisible = true
             updateDiscovery()
@@ -42,7 +39,6 @@ struct ScanningView: View {
         }
         .onChange(of: scenePhase) { _, _ in updateDiscovery() }
         .onChange(of: discovery.availability) { _, _ in updateDiscovery() }
-        .onChange(of: selectedTerminal) { _, _ in updateDiscovery() }
     }
 
     @ViewBuilder
@@ -69,7 +65,7 @@ struct ScanningView: View {
     }
 
     private func updateDiscovery() {
-        if isVisible, scenePhase == .active, selectedTerminal == nil {
+        if isVisible, scenePhase == .active {
             discovery.startDiscovery()
         } else {
             discovery.stopDiscovery()

@@ -15,11 +15,6 @@ final class BookingsViewModel {
     private(set) var state: State = .loading
     private(set) var isLoading = false
 
-    var featuredBooking: Booking? {
-        guard case .ready(let bookings) = state else { return nil }
-        return bookings.first { $0.status == .checkedIn } ?? bookings.first
-    }
-
     init(mobileCoreApi: MobileCoreApi) {
         self.mobileCoreApi = mobileCoreApi
     }

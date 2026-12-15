@@ -5,12 +5,17 @@ import SharedLogic
 @MainActor
 @Observable
 final class HomeViewModel {
-    private let mobileCoreApi: MobileCoreApi
+    let mobileCoreApi: MobileCoreApi
     @ObservationIgnored private var logoutTask: Task<Void, Never>?
 
     private(set) var isLoading = false
     private(set) var isLoadingProfile = false
     private(set) var errorMessage: String?
+    private(set) var profileError: String?
+    private(set) var pendingError: String?
+    private(set) var isLoadingPending = true
+    private(set) var pendingOperation: PendingOperationInfo?
+    @ObservationIgnored private var pendingRequestInFlight = false
     private(set) var didLogout = false
 
     private(set) var userProfile: UserProfile?
@@ -24,6 +29,7 @@ final class HomeViewModel {
 
     func loadUserProfile() async {
         guard userProfile == nil, !isLoadingProfile, !isLoading, !Task.isCancelled else { return }
+        profileError = nil
         isLoadingProfile = true
         defer { isLoadingProfile = false }
 
@@ -32,12 +38,42 @@ final class HomeViewModel {
             guard !Task.isCancelled else { return }
             userProfile = profile
         } catch {
-            // Keep the generic welcome header when the profile is unavailable.
+            if !Task.isCancelled {
+                profileError = Self.loadError(error, fallback: "home_profile_error")
+            }
         }
     }
 
+    func loadPendingOperation() async {
+        guard !pendingRequestInFlight, !isLoading, !didLogout, !Task.isCancelled else { return }
+        pendingRequestInFlight = true
+        isLoadingPending = true
+        pendingError = nil
+        defer {
+            pendingRequestInFlight = false
+            isLoadingPending = false
+        }
+
+        do {
+            let pending = try await mobileCoreApi.getPendingOperationInfo()
+            try Task.checkCancellation()
+            pendingOperation = pending
+        } catch {
+            if !Task.isCancelled {
+                pendingError = Self.loadError(error, fallback: "home_pending_error")
+            }
+        }
+    }
+
+    private static func loadError(_ error: Error, fallback: LocalizedStringResource) -> String {
+        let exception = (error as NSError).userInfo["KotlinException"] as? MobileCoreException
+        return exception?.code == .unauthorized
+            ? String(localized: "bookings_session_expired")
+            : String(localized: fallback)
+    }
+
     func logout() {
-        guard !isLoading, !isLoadingProfile, !bookingsViewModel.isLoading else { return }
+        guard !isLoading, !isLoadingProfile, !isLoadingPending, !bookingsViewModel.isLoading else { return }
 
         errorMessage = nil
         didLogout = false

@@ -5,12 +5,20 @@ import UIKit
 
 @MainActor
 struct HomeView: View {
+    private enum Destination: Hashable {
+        case bookings
+        case scan(bookingID: String)
+        case terminal(bookingID: String, terminal: DiscoveredTerminal)
+    }
+
     let viewModel: HomeViewModel
     var messageData: MessageData? = nil
 
     @State private var bookingsReload = 0
     @State private var discovery = TerminalDiscoveryManager(scanner: BleScanner())
-    @State private var showsDiscovery = false
+    @State private var path: [Destination] = []
+    @State private var profileReload = 0
+    @State private var pendingReload = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -23,8 +31,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        NavigationStack(path: $path) {
+            List {
                 VStack(alignment: .leading, spacing: 20) {
                     if let error = viewModel.errorMessage {
                         Message(text: error, type: .error)
@@ -34,19 +42,25 @@ struct HomeView: View {
 
                     profileHeader
 
+                    if let error = viewModel.profileError {
+                        retryMessage(error) { profileReload += 1 }
+                    }
+
+                    pendingFeedback
+
                     Text("home_title")
                         .font(.largeTitle.bold())
                         .accessibilityAddTraits(.isHeader)
 
-                    BookingsFeedback(state: bookingsViewModel.state, onRetry: reloadBookings)
+                    BookingsFeedback(state: bookingsViewModel.state, onRetry: reloadBookings, showsEmpty: false)
                         .disabled(viewModel.isLoading)
 
-                    if let booking = bookingsViewModel.featuredBooking {
-                        BookingCard(booking: booking)
+                    TimelineView(.periodic(from: .now, by: 15)) { context in
+                        availableBookings(at: context.date)
                     }
 
-                    NavigationLink {
-                        BookingsView(viewModel: bookingsViewModel, onRefresh: reloadBookings)
+                    Button {
+                        path.append(.bookings)
                     } label: {
                         Text("bookings_see_all")
                             .underline()
@@ -66,29 +80,117 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
+                .buttonStyle(.borderless)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollBounceBehavior(.always, axes: .vertical)
+            .refreshable { await bookingsViewModel.loadBookings() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 terminalControls
             }
             .background(BLETheme.background.ignoresSafeArea())
             .navigationTitle(Text("login_brand"))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(isPresented: $showsDiscovery) {
-                ScanningView(discovery: discovery)
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .bookings:
+                    BookingsView(
+                        viewModel: bookingsViewModel, onRefresh: reloadBookings,
+                        canUseTerminal: canUseTerminal, onFindTerminal: findTerminal
+                    )
+                case .scan(let bookingID):
+                    ScanningView(discovery: discovery) { terminal in
+                        path.append(.terminal(bookingID: bookingID, terminal: terminal))
+                    }
+                case .terminal(let bookingID, let terminal):
+                    TerminalView(
+                        terminal: terminal, discovery: discovery,
+                        core: viewModel.mobileCoreApi, bookingID: bookingID
+                    )
+                }
             }
             .toolbar {
                 AppToolbar(
-                    enabled: !viewModel.isLoading && !viewModel.isLoadingProfile && !bookingsViewModel.isLoading,
+                    enabled: !viewModel.isLoading && !viewModel.isLoadingProfile && !viewModel.isLoadingPending && !bookingsViewModel.isLoading,
                     onLogout: { viewModel.logout() }
                 )
             }
-            .task { await viewModel.loadUserProfile() }
+            .task(id: profileReload) { await viewModel.loadUserProfile() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { discovery.prepare() }
         }
         .task(id: bookingsReload) { await bookingsViewModel.loadBookings() }
+        .task(id: pendingReload) { await viewModel.loadPendingOperation() }
+        .onChange(of: path) { previous, current in
+            if case .terminal = previous.last, previous.count > current.count {
+                pendingReload += 1
+                reloadBookings()
+            }
+        }
         .onDisappear { viewModel.cancelLogout() }
+    }
+
+    private var canUseTerminal: Bool {
+        discovery.availability == .ready && !viewModel.isLoading &&
+            !viewModel.isLoadingPending && viewModel.pendingError == nil && viewModel.pendingOperation == nil
+    }
+
+    private func findTerminal(_ bookingID: String) {
+        guard canUseTerminal else { return }
+        path.append(.scan(bookingID: bookingID))
+    }
+
+    @ViewBuilder
+    private func availableBookings(at date: Date) -> some View {
+        if case .ready(let bookings) = bookingsViewModel.state {
+            let available = bookings.filter { BookingAccess.isAvailable($0, at: date) }
+            if available.isEmpty {
+                Text("home_no_checkin_available")
+                    .font(.subheadline)
+                    .foregroundStyle(BLETheme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 20))
+            } else {
+                ForEach(available, id: \.id) { booking in
+                    BookingCard(booking: booking, terminalActionEnabled: canUseTerminal) { findTerminal(booking.id) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pendingFeedback: some View {
+        if viewModel.isLoadingPending {
+            ProgressView()
+                .accessibilityLabel(Text("pending_operation_loading"))
+        } else if let error = viewModel.pendingError {
+            retryMessage(error) { pendingReload += 1 }
+        } else if let pending = viewModel.pendingOperation {
+            VStack(alignment: .leading, spacing: 12) {
+                Message(
+                    text: String(localized: "pending_operation_title"), type: .warning,
+                    description: String(localized: "pending_operation_description")
+                )
+                Button("pending_operation_action") {
+                    path.append(.scan(bookingID: String(pending.bookingId)))
+                }
+                .buttonStyle(BLEPrimaryButtonStyle())
+                .disabled(discovery.availability != .ready || viewModel.isLoading)
+            }
+        }
+    }
+
+    private func retryMessage(_ text: String, retry: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Message(text: text, type: .error)
+            Button("session_restore_retry", action: retry)
+        }
     }
 
     private func reloadBookings() {
@@ -145,13 +247,6 @@ struct HomeView: View {
                 Label("bluetooth_ready", systemImage: "antenna.radiowaves.left.and.right")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(BLETheme.accent)
-                Button {
-                    showsDiscovery = true
-                } label: {
-                    Label("home_connect_terminal", systemImage: "magnifyingglass")
-                }
-                .buttonStyle(BLEPrimaryButtonStyle())
-                .disabled(viewModel.isLoading)
             case .permissionRequired:
                 Button {
                     discovery.prepare(requestPermission: true)
