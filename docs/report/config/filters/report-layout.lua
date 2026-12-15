@@ -18,6 +18,10 @@ function Table(tbl)
   elseif key == 'Topic|Source statements to reconcile' or key == 'Topic|Documentation and repository evidence' then widths = {0.22, 0.78}
   elseif key == 'Where it fails|Result|What the app does' then widths = {0.48, 0.12, 0.40}
   elseif key == 'Level|What is tested|Tools' then widths = {0.16, 0.59, 0.25}
+  elseif key == 'Option in the assignment|Decision|Reason' then widths = {0.26, 0.22, 0.52}
+  elseif key == 'Approach|Advantages|Disadvantages' then widths = {0.36, 0.30, 0.34}
+  elseif key == 'Question|Alternatives|Decision and reason' then widths = {0.20, 0.30, 0.50}
+  elseif key == 'Problem point|Why it is critical|Approach' then widths = {0.24, 0.36, 0.40}
   end
   if widths then
     for i, width in ipairs(widths) do tbl.colspecs[i][2] = width end
