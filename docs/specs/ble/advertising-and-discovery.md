@@ -49,11 +49,11 @@ The terminal sends 21 of the 31 bytes allowed for a legacy advertisement:
 |---|---|---|
 | `02 01 06` | Flags | Discoverable, BLE only |
 | `11 07` | Header | Complete list of 128-bit Service UUIDs |
-| `98 39 D7 1D A4 18 B3 9F 9B 42 C7 C5 10 8D 69 FD` | Service UUID | The UUID above, in the reversed byte order BLE requires |
+| `98 39 D7 1D A4 18 B3 9F 9B 42 C7 C5 10 8D 69 FD` | Service UUID | The UUID above, in reversed byte order (see below) |
 
 Nothing else is included: no terminal ID, resource, booking, version or status. The packet is the same for every terminal.
 
-The phone APIs (`ParcelUuid` on Android, `CBUUID` on iOS) take the normal UUID string and reverse the bytes themselves. Only the firmware writes the raw bytes.
+**Why the UUID is reversed.** BLE sends every field longer than one byte in little-endian order, with the least significant byte first. The usual way to write a UUID is the opposite, with the most significant byte first. In the packet, the 16 bytes of the UUID therefore appear in reverse order. The phone APIs (`ParcelUuid` on Android, `CBUUID` on iOS) take the normal UUID string and reverse the bytes themselves. Only the firmware writes the raw bytes.
 
 ### Scan response
 
@@ -79,6 +79,8 @@ The label is only a name for the user:
 | The phone disconnects | The terminal advertises again at once. |
 | Advertising fails to start | The terminal tries again after 2 seconds. |
 | The transmit power cannot be set | The terminal does not advertise at all. |
+
+**Advertising interval.** A shorter interval lets phones find the terminal faster, a longer one keeps the radio channel freer. The firmware allows 100 to 250 ms and uses 152.5 ms, one of the intervals that Apple's accessory design guidelines recommend because iPhones find such devices quickly. BLE counts the interval in steps of 0.625 ms, so the firmware sets 244 steps (244 × 0.625 ms = 152.5 ms).
 
 **Low transmit power.** −24 dBm is the lowest level of the ESP32-S3. Mainly phones close to the terminal see it. This is not a sharp limit, and it does not change the advertising bytes.
 
