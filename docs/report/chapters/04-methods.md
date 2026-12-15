@@ -1,12 +1,14 @@
 # Methods {#methods}
 
-This chapter describes how the team worked: the development process, the planning, the collaboration, and the technical approach.
+This chapter describes how we worked: the development process, the planning, the collaboration, and the technical approach.
 
 ## Development Process
 
 The project followed an iterative process in sprints. Each sprint selected work from the backlog, implemented it on branches and merged it through pull requests.
 
-The process is based on Scrum [@scrumGuide2020], but it is not Scrum as the guide defines it. The team kept the sprints and an ordered backlog, and adapted the rest to a student project with four members:
+We chose an agile process model instead of a plan-driven one such as the V-model or the waterfall model. We wanted to deliver working results in short iterations, collect feedback regularly and improve the project step by step. Short sprints allowed us to adapt the plan after each coaching.
+
+Our process is based on Scrum [@scrumGuide2020], but it is not Scrum as the guide defines it. We kept the sprints and an ordered backlog, and adapted the rest to a student project with four members:
 
 | Topic | Scrum Guide | This project |
 |---|---|---|
@@ -20,11 +22,11 @@ The process is based on Scrum [@scrumGuide2020], but it is not Scrum as the guid
 
 The added item types are common in agile practice. User stories describe a function from the view of a user [@cohn2004userStories]. Enablers, taken from the Scaled Agile Framework, are backlog items for technical work that supports later functions [@safeEnablers]. Spikes come from Extreme Programming and are short investigations that reduce the risk of a technical decision [@safeSpikes].
 
-The team learned this way of working by doing it. The first sprints were less structured. The conventions for branches, issues and the backlog were written in the first week of the project and changed several times in the following weeks, for example when enablers were added as a new kind of backlog item. User stories were used from the fourth sprint on. Automated checks on GitHub were added one component at a time, between October and November. With each change, the process became clearer and the work more predictable.
+We learned this way of working by doing it. The first sprints were less structured. The conventions for branches, issues and the backlog were written in the first week of the project and changed several times in the following weeks, for example when enablers were added as a new kind of backlog item. User stories were used from the fourth sprint on. Automated checks on GitHub were added one component at a time, between October and November. With each change, the process became clearer and the work more predictable.
 
 ## Requirements and Planning
 
-The work started with an analysis of the [project assignment](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/assignment.md). From it, the team derived:
+The work started with an analysis of the [project assignment](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/assignment.md). From it, we derived:
 
 - a [requirements register](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/requirements.md) with functional and non-functional requirements, each with an ID, a priority and a version,
 - a list of [expected results](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/expected-results.md), each with its source and a verification method,
@@ -52,7 +54,7 @@ Spikes were used where a decision needed research before implementation, for exa
 
 ## Team Organization and Collaboration
 
-The team has four members. Each one was mainly responsible for one area, while documentation and reviews were shared:
+We are four team members. Each of us was mainly responsible for one area, while documentation and reviews were shared:
 
 | Area | Main responsibility |
 |---|---|
@@ -65,11 +67,11 @@ The team has four members. Each one was mainly responsible for one area, while d
 
 ### Working Together
 
-Responsibility for an area did not mean working alone. Where areas meet, the members worked together:
+Responsibility for an area did not mean working alone. Where areas meet, we worked together:
 
-- **Sprint meetings.** At the end of each sprint, the team met in a call on Microsoft Teams. The call combined the sprint review and the sprint planning: each member showed the results of the sprint, and the team then chose and assigned the work for the next sprint.
-- **Shared interfaces.** The interfaces between the areas, such as the BLE protocol between app and terminal, were written as a draft by one member and reviewed by the team. Open points were discussed until the team agreed.
-- **Decisions.** Decisions that affect several areas were recorded with their date, the alternatives that were rejected and their status, for example in the decision log of the BLE protocol. A proposal counted as a decision only after the team had accepted it.
+- **Sprint meetings.** At the end of each sprint, we met in a call on Microsoft Teams. The call combined the sprint review and the sprint planning: each member showed the results of the sprint, and we then chose and assigned the work for the next sprint.
+- **Shared interfaces.** The interfaces between the areas, such as the BLE protocol between app and terminal, were written as a draft by one of us and reviewed by the others. Open points were discussed until we agreed.
+- **Decisions.** Decisions that affect several areas were recorded with their date, the alternatives that were rejected and their status, for example in the decision log of the BLE protocol. A proposal counted as a decision only after we had accepted it together.
 - **Reviews.** Every change was reviewed by another member before it was merged. Pull requests were usually merged by a member other than the author, so each area was regularly read by someone else.
 - **Coaching.** The coaching meetings were used to present intermediate results and to agree changes to the requirements with the stakeholders.
 
@@ -91,4 +93,4 @@ Four principles allowed the four areas to be developed in parallel and to be che
 - **Contracts first.** The interfaces between components were specified before they were implemented: the REST API between the apps and the backend, and the BLE protocol between the app and the terminal. Each side was then implemented against the same contract.
 - **One shared reference.** For the BLE protocol, a reference implementation produces shared test data. The backend, the mobile app and the terminal check their implementations against it, long before they meet on real devices.
 - **Hardware in steps.** The terminal hardware was built and tested part by part, and the complete loan flow was tested before Bluetooth was added.
-- **Testing as part of the work.** Validation was not a separate phase at the end. The developer of a change wrote its tests in the same pull request, and the reviewer checked that the important cases were covered. GitHub runs the checks of a component on every pull request that changes it. Check-in and check-out were finally tested together, with a phone and the terminal. Each expected result names its verification method, so the team could follow which results were already demonstrated.
+- **Testing as part of the work.** Validation was not a separate phase at the end. The developer of a change wrote its tests in the same pull request, and the reviewer checked that the important cases were covered. GitHub runs the checks of a component on every pull request that changes it. Check-in and check-out were finally tested together, with a phone and the terminal. Each expected result names its verification method, so we could follow which results were already demonstrated.
