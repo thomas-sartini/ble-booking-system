@@ -1,8 +1,13 @@
 # Issue Convention
 
-GitHub Issues are used for project **Enablers**, **Tasks**, and **Spikes**.
+GitHub Issues are used for project **User Stories**, **Enablers**, **Tasks**, and **Spikes**.
 
-User Stories are maintained in `product-backlog.md` and are **not** created as GitHub Issues.
+| Item | Maintained in |
+|:--|:--|
+| Epic | `product-backlog.md` only |
+| User Story | A GitHub Issue, indexed in `product-backlog.md` |
+| Enabler | GitHub Issues only |
+| Task and Spike | GitHub Issues only |
 
 Use English for issue titles and descriptions.
 
@@ -286,9 +291,9 @@ Do not use a Spike for implementation work that is already sufficiently understo
 
 ## Backlog Relationships
 
-Epics and User Stories are defined and maintained in `product-backlog.md`.
+Epics are defined and maintained in `product-backlog.md` and have no GitHub Issue.
 
-GitHub Issues must not be created for User Stories.
+Each User Story is a GitHub Issue and is listed in `product-backlog.md` with a link to it.
 
 Enablers are created and maintained as GitHub Issues and reference their parent Epic.
 
