@@ -186,7 +186,8 @@ def main() -> int:
     time.sleep(3.0)
     report("AUTO_END only once (door closed)", terminal.state().get("last") == 2)
 
-    # 6. Lock aborted by the door.
+    # 6. Lock aborted by the door. Step 5b ends with the latch locked, so a CHECK_IN releases it first.
+    report("CHECK_IN releases the latch", terminal.check_in(9301, now + 3600).get("ok") is True)
     ask("Open the door and keep it open.")
     report("erase records", terminal.send({"cmd": "testErase"}).get("ok") is True)
     ask("Close the door and pull it open again at once, while the latch is turning.")
