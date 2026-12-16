@@ -1,63 +1,47 @@
 # Outlook
 
-## Reflection on the Project
+This chapter looks back on the project and ahead. It describes what we learned, the limits of the prototype as it was submitted, and how the project could be continued.
 
-The research question asked how a user's identity can be linked to a reservation and to the actual use of a resource, with security and traceable records. The prototype contains all parts of this process: booking, invoices and administration in the web app and the backend, check-in and check-out with the Android app (the iOS app does not support them yet, see below), and a door terminal that works without a network connection. Chapter 6 shows which parts were verified and how far they were tested together.
+<!-- TODO: Check that Chapter 6 answers the three sub-questions of the research question. If not, add a short answer there, not here. -->
 
-<!-- TODO: Check this chapter against Chapter 6 once it is written (verified parts, open problems, next steps). -->
+## Reflection
 
-The design answers the three sub-questions as follows:
+### Challenges and Lessons Learned
 
-- **Copied or repeated messages:** a ticket is signed by the backend and valid only for a short time and for one booking, one terminal and one phone. At the terminal, the phone also has to sign a random challenge with its device key, inside an encrypted connection. A copied ticket is therefore useless on another phone, and a recorded exchange cannot simply be replayed.
-- **Start and end of use:** the terminal records every check-in and check-out as a signed receipt and saves it before it moves the latch. The phone carries the receipts to the backend, which applies each receipt only once, even if it is uploaded twice.
-- **Invoice:** when the receipt of a check-out completes a booking, the backend calculates the price and creates the PDF invoice.
+- **Test the riskiest assumption early, on real devices.** The secure channel between the phone and the terminal was redesigned at the beginning of December, when standard TLS over an L2CAP channel replaced our own encryption (see Chapter 3). This change affected the backend, the app and the terminal at the same time, and several planned tasks became obsolete. Only then did we find that the BLE library of the board package does not support L2CAP channels and that its TLS library does not support TLS 1.3. If we had built a small prototype of the riskiest part first, we would have found these limits weeks earlier.
+- **Plan integration as its own piece of work.** Each component was tested on its own and worked. The first test of the app together with the terminal still failed: the phone connected, but the secure channel was never opened. Finding the cause across two devices, two code bases and two people was slow. It was solved when the app and the terminal were debugged together at the same place. Integration needs time in the plan and all devices in one place.
+- **Update the specification before the code.** The automatic end of a forgotten loan was specified and implemented at the same time. Both were done, but they differed in details, such as the light and sound signals, and had to be aligned afterwards. When the specification changes first, the implementation can simply follow it.
+- **A hardware design only proves itself on the built object.** On the real box, the door contact had to be moved before it detected the closed door reliably. The latch guide had to be removed because it touched the closing hook. Neither problem was visible in the drawings.
 
-Three lessons stand out:
+### Trade-offs
 
-- **A written protocol with shared test data pays off.** The BLE protocol and its test vectors allowed the backend, the app and the terminal to be developed in parallel and checked against the same messages.
-- **Libraries have to be checked against the complete protocol early.** The terminal had to change its BLE library late in the project, because the library that came with the board package does not support the L2CAP channels that the final protocol uses.
-- **A hardware design only proves itself on the built object.** On the real box the door contact had to be moved before it detected the closed door reliably, and the latch guide had to be removed because it touched the closing hook.
+- **Offline terminal.** The terminal needs no network, so it can stand anywhere and the hardware stays simple. In return, the backend learns about a check-in or check-out late, and a phone that is blocked in the backend can still use a ticket it already has until the ticket expires, because the terminal cannot ask the backend.
+- **The smartphone as the key.** Users need no card and no extra device. In return, the system depends on the BLE support of two mobile platforms and of the terminal board. This connection cost more integration time than any other part.
+- **Security and effort.** We used standard protocols instead of our own cryptography, and checked every message against a shared reference. Where the full solution would have cost too much for a prototype, we accepted known weak points, such as TLS 1.2 instead of TLS 1.3 and no protection against relay attacks.
 
-## Remaining Requirements and Open Problems
+## Limitations of the Final Prototype
 
-The following points were open when this report was written:
+The submitted prototype supports the whole process with the Android and the iOS app. It has the following limits:
 
-- **iOS app:** the iOS app does not yet have the device key and the BLE connection, so check-in and check-out work only with the Android app.
-- **Receipts of other users:** a phone that has proved its own check-in or check-out receives all receipts that the terminal has not yet delivered, including those of other users, and forwards them to the backend. The receipts contain no names or email addresses, but their identifiers and times can still be linked to a person. This was accepted for the prototype; a production system should encrypt these receipts for the backend.
-- **Forgotten check-out:** the terminal ends a forgotten loan by itself 15 minutes after the booking ends, and it warns with light and sound while the door is still open. The end-to-end test with the app and the backend is still open.
-- **Platform security of the terminal:** flash encryption and Secure Boot are not enabled. Someone with physical access to the board could read its keys or install other firmware. Both are switched on with one-time fuses and cannot be undone, so they were left off while the firmware still changes often.
-- **TLS profile:** the TLS library of the board package does not support TLS 1.3, so the terminal and the apps use a TLS 1.2 profile of the protocol.
-- **Reliability of the terminal:** in rare cases the BLE library can block the terminal until it is reset. This happens when the phone stops accepting data while the terminal is sending, because the library then waits without a time limit, even after the connection is lost.
-- **Hardware limits:** the terminal does not know whether the device is in the box: a check-out only needs the door to be closed. It also cannot detect whether the latch really sits in the hook, and it cannot tell a broken door-contact wire from an open door. The wooden box is a demonstrator, not a protection against theft.
+- **The box does not know what is inside.** A check-out only needs the device key and a closed door. The terminal cannot tell whether the device was returned, whether the latch really sits in the hook, or whether the door contact wire is broken. The wooden box is a demonstrator and does not protect against theft.
+- **The terminal is not protected against physical access.** Secure Boot and flash encryption are not enabled, so someone with the board in hand could read its key or install other firmware. Both are switched on with one-time fuses that cannot be undone, so they were left off while the firmware still changed.
+- **Receipts arrive late.** A receipt reaches the backend only with the next phone that connects to the same terminal. If no receipt arrives within 24 hours after the booking end, the backend completes the booking as a missing check-out and charges a fee. A receipt that arrives later is kept as a conflict for the admin.
+- **Phones carry receipts of other users.** The receipts contain no names, but their identifiers and times could still be linked to a person.
+- **The BLE library can block the terminal.** In rare cases, when the phone stops reading while the terminal is sending, the terminal waits until it is reset.
 
-<!-- TODO: Ask Thomas before the submission how far the iOS app is. If it supports check-in and check-out by then, update the iOS point here, the reflection and the first next step. -->
-
-<!-- TODO: If the automatic end of forgotten loans is not merged into main before the submission, describe it as planned instead of done. If the end-to-end test is done, remove its sentence. -->
-
-The iOS connection should come first, because it decides whether the prototype meets the BLE requirements on both platforms.
+<!-- TODO: Before the submission, check that the automatic end of forgotten loans is merged into main and whether the end-to-end test with the app and the backend is done. If not, say so here. -->
 
 ## Possible Improvements
 
-- **Terminal security:** enable flash encryption and Secure Boot once the firmware is stable, and move to a newer version of the board package and TLS 1.3 as soon as its libraries support the protocol.
-- **Device detection:** an NFC reader in the holder of the device and an NFC tag fixed to the device would let the terminal check that the right device is back in the box before it accepts a check-out. The same reader would show when the device is actually taken out.
-- **Latch and door monitoring:** a second sensor at the latch would show whether it is really locked. A supervised door contact could tell an open door from a broken wire.
-- **Automated hardware tests:** the bring-up tests run by hand over the Serial Monitor. A test setup that drives the terminal over BLE and checks the latch would make changes to the firmware safer.
+- **Know the state of the box.** Because the terminal cannot check the box itself, a missing device or a failed sensor is only noticed by the next user. For a real lending service, the terminal should detect this itself. NFC tags on the devices are one possible approach.
+- **See the terminals from the backend.** Today, a terminal reports problems only with its LED and buzzer. An admin does not see a terminal with a wrong clock, a full memory or a failed sensor until a user complains.
+- **Test the hardware automatically.** The hardware tests are run by hand. Automated tests that drive the terminal over BLE and check the latch would make changes to the firmware safer.
 
-## Future Extensions
+## Continuing the Project
 
-- Identification by QR code or NFC as an alternative to BLE, and multi-factor authentication, as suggested in the assignment.
-- A dashboard with usage and booking statistics.
-- A real lending station instead of single boxes. Today each terminal serves exactly one resource. One terminal could control a whole wall of compartments, and several such stations per location could be managed from the same backend.
-- Online payment of the invoices instead of manually updating the payment status.
+The next questions are whether the system also works in daily use and at a larger scale:
 
-## Next Steps
-
-<!-- TODO: Check the next steps against the evaluation in Chapter 6 once it is written. If the iOS app or the end-to-end test of the forgotten check-out is done before the submission, remove the matching step. -->
-
-The following steps would bring the prototype to a state in which it can be tried out by real users:
-
-1. **Complete the iOS app.** Add the device key, the BLE connection and the check-in and check-out screens, so that both platforms offer the same functions. Users of both apps should also be able to request a password reset.
-2. **Verify the forgotten check-out end to end.** A booking whose user forgets the check-out should end on the terminal, reach the backend through the next phone that checks in or out at the same terminal, and be completed and invoiced like a normal check-out.
-3. **Run the box for several days.** The long-run test checks whether the clock stays correct and how long the backup cell keeps it running without power. It also shows whether the rare blocking of the BLE library occurs in daily use.
-4. **Finish the test report.** The functional and security test cases, as well as the audit trail and the email notifications, are only partly verified. A complete test report shows which requirements are met.
-5. **Run a short pilot.** One box with a few real users would show whether the process works without staff on site, before more boxes or a larger lending station are built.
+- **Run a pilot.** A few boxes, used by real students and staff for several weeks, would show how reliable the terminal is over time, how long its clock stays correct without power, and whether users manage check-in and check-out without help.
+- **From single boxes to lending stations.** Today, each terminal controls one compartment with one resource. One terminal could control a whole wall of compartments, and several such stations per location could be managed from the same backend.
+- **Add the optional features.** The assignment lists a QR code as another way to identify users, multi-factor authentication and a statistics dashboard. Online payment of the invoices would also make the process complete without staff.
+- **Prepare the operation.** Before a university could use the system, it would have to decide who maintains the boxes, who handles conflicts and missing devices, and how the data protection requirements are met.
