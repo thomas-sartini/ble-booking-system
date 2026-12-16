@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.KeyPairPresence
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyErrorReason
 import ch.hslu.blebooking.mobile.feature.device.model.DeviceKeyException
 import java.security.KeyPairGenerator
@@ -36,7 +37,7 @@ class AndroidDeviceKeyProviderTest {
         provider.generateKeyPair(alias)
         val publicKey = provider.getPublicKey(alias)
         val reopened = AndroidDeviceKeyProvider(context)
-        assertTrue(reopened.hasKeyPair(alias))
+        assertEquals(KeyPairPresence.PRESENT, reopened.hasKeyPair(alias))
         assertArrayEquals(publicKey, reopened.getPublicKey(alias))
         assertEquals(65, publicKey.size)
         assertEquals(4.toByte(), publicKey[0])
@@ -65,7 +66,7 @@ class AndroidDeviceKeyProviderTest {
         assertFalse(provider.getPublicKey(first).contentEquals(secondPublic))
         provider.deleteKeyPair(first)
         provider.deleteKeyPair(first)
-        assertFalse(provider.hasKeyPair(first))
+        assertEquals(KeyPairPresence.ABSENT, provider.hasKeyPair(first))
         assertArrayEquals(secondPublic, provider.getPublicKey(second))
         assertReason(DeviceKeyErrorReason.KEY_NOT_FOUND) { provider.getPublicKey(first) }
         assertReason(DeviceKeyErrorReason.KEY_NOT_FOUND) { provider.sign(first, byteArrayOf(1)) }

@@ -1,9 +1,12 @@
+import SharedLogic
 import SwiftUI
 
 @MainActor
 struct BookingsView: View {
     let viewModel: BookingsViewModel
     let onRefresh: () -> Void
+    let canUseTerminal: Bool
+    let onFindTerminal: (String) -> Void
 
     var body: some View {
         ScrollView {
@@ -11,8 +14,14 @@ struct BookingsView: View {
                 BookingsFeedback(state: viewModel.state, onRetry: onRefresh)
 
                 if case .ready(let bookings) = viewModel.state {
-                    ForEach(bookings, id: \.id) { booking in
-                        BookingCard(booking: booking)
+                    TimelineView(.periodic(from: .now, by: 15)) { context in
+                        ForEach(bookings, id: \.id) { booking in
+                            BookingCard(
+                                booking: booking, terminalActionEnabled: canUseTerminal,
+                                onFindTerminal: BookingAccess.isAvailable(booking, at: context.date)
+                                    ? { onFindTerminal(booking.id) } : nil
+                            )
+                        }
                     }
                 }
             }

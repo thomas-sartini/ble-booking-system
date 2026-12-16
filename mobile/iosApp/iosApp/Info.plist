@@ -4,7 +4,9 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleDisplayName</key>
+	<string>BLE Access</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Bluetooth is used to find nearby booking terminals and check their signal.</string>
+	<string>Bluetooth connects to nearby booking terminals for check-in and check-out.</string>
 </dict>
 </plist>

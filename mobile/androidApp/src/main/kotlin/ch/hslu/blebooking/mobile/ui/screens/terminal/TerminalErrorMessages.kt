@@ -22,6 +22,7 @@ internal fun messageFor(error: Exception): CheckInMessage = when (error) {
             CheckInMessage.SECURITY_FAILED
         BleError.TERMINAL_REJECTED_UPDATE, BleError.TERMINAL_REJECTED_AUTH_REQUEST,
         BleError.TERMINAL_REJECTED_PROOF -> CheckInMessage.TERMINAL_REJECTED
+        BleError.DOOR_OPEN -> CheckInMessage.DOOR_OPEN
         else -> CheckInMessage.CONNECTION_FAILED
     }
     is BleAccessException -> when (error.reason) {

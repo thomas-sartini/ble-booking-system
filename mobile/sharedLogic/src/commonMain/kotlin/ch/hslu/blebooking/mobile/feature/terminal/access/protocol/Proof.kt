@@ -51,6 +51,7 @@ internal class Proof(
                 if (request.action == ProofAction.QUERY) return ProofResponse.NoReply
                 val code = reply.stringField("code")
                 if (code == "STORAGE_FULL") return ProofResponse.StorageFull
+                if (code == "DOOR_OPEN") throw BleConnectionException(BleError.DOOR_OPEN)
                 if (code != "STORAGE_ERROR") {
                     throw BleConnectionException(BleError.TERMINAL_REJECTED_PROOF,
                         "Terminal replied to PROOF with ERROR: ${safeErrorCode(code)}")

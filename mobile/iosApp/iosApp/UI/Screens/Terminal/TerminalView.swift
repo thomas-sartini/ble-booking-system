@@ -1,3 +1,4 @@
+import SharedLogic
 import SwiftUI
 
 @MainActor
@@ -7,6 +8,14 @@ struct TerminalView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastRSSI: Int?
+    @State private var viewModel: TerminalViewModel
+    @State private var loadAttempt = 0
+
+    init(terminal: DiscoveredTerminal, discovery: TerminalDiscoveryManager, core: MobileCoreApi, bookingID: String) {
+        self.terminal = terminal
+        self.discovery = discovery
+        _viewModel = State(initialValue: TerminalViewModel(core: core, bookingID: bookingID, terminal: terminal))
+    }
 
     private var signal: Int? { lastRSSI ?? terminal.rssi }
 
@@ -14,6 +23,15 @@ struct TerminalView: View {
         ScrollView {
             VStack(spacing: 20) {
                 header
+
+                if viewModel.isLoading {
+                    ProgressView("ticket_booking_loading")
+                } else if let message = viewModel.message {
+                    Message(text: message.text, type: message.type)
+                    if viewModel.operation == nil, message.type != .success {
+                        Button("session_restore_retry") { loadAttempt += 1 }
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 12) {
@@ -47,7 +65,7 @@ struct TerminalView: View {
                     Divider()
 
                     LabeledContent("terminal_connection") {
-                        Text("terminal_not_connected")
+                        Text(viewModel.isRunning ? "ticket_preview_loading" : "terminal_not_connected")
                             .foregroundStyle(BLETheme.secondaryText)
                     }
                 }
@@ -68,6 +86,29 @@ struct TerminalView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
         }
+        .safeAreaInset(edge: .bottom) {
+            if let operation = viewModel.operation {
+                Button {
+                    discovery.clearSignalCheck()
+                    Task { await viewModel.connect() }
+                } label: {
+                    if viewModel.isRunning {
+                        ProgressView()
+                            .tint(.white)
+                            .accessibilityLabel(Text("ticket_preview_loading"))
+                    } else {
+                        Text(String(localized: operation.title))
+                    }
+                }
+                .buttonStyle(BLEPrimaryButtonStyle())
+                .disabled(viewModel.isRunning || scenePhase != .active || discovery.availability != .ready)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(BLETheme.background)
+            }
+        }
+        .navigationBarBackButtonHidden(viewModel.isRunning)
+        .task(id: loadAttempt) { await viewModel.load() }
         .foregroundStyle(BLETheme.text)
         .background(BLETheme.background.ignoresSafeArea())
         .navigationTitle(Text("terminal_title"))
@@ -79,7 +120,7 @@ struct TerminalView: View {
                 } label: {
                     Label("terminal_refresh_signal", systemImage: "arrow.clockwise")
                 }
-                .disabled(discovery.signalCheck == .refreshing || scenePhase != .active)
+                .disabled(discovery.signalCheck == .refreshing || scenePhase != .active || viewModel.isRunning)
             }
         }
         .onChange(of: discovery.signalCheck) { _, check in

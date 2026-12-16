@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		811A10320000000000000001 /* OpenSSL in Frameworks */ = {isa = PBXBuildFile; productRef = 811A10320000000000000002 /* OpenSSL */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		99CD17AA30A12DE600C2888B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -64,6 +68,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				811A10320000000000000001 /* OpenSSL in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -133,6 +138,7 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				811A10320000000000000002 /* OpenSSL */,
 			);
 			productName = iosApp;
 			productReference = B38D7A6EBB538536959F1E8A /* Mobile.app */;
@@ -166,6 +172,9 @@
 			);
 			mainGroup = 9C773900E8F7276A70CDF6BF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				811A10320000000000000003 /* XCRemoteSwiftPackageReference "OpenSSL-Package" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 24820746235B709FE785405D /* Products */;
 			projectDirPath = "";
@@ -212,7 +221,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\"\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\n\nif [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-}\" = \"YES\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\"\n  exit 0\nfi\n\nif [ -z \"${JAVA_HOME:-}\" ]; then\n  JAVA_HOME=$(/usr/libexec/java_home -F -v 21 2>/dev/null) || JAVA_HOME=\n  if [ -z \"$JAVA_HOME\" ] && ! java -version >/dev/null 2>&1; then\n    studio_jdk=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\"\n    if [ -x \"$studio_jdk/bin/java\" ]; then\n      JAVA_HOME=\"$studio_jdk\"\n    fi\n  fi\nfi\n\nif [ -n \"${JAVA_HOME:-}\" ]; then\n  if [ ! -x \"$JAVA_HOME/bin/java\" ]; then\n    echo \"error: JAVA_HOME must point to a JDK with an executable bin/java: $JAVA_HOME\" >&2\n    exit 1\n  fi\n  export JAVA_HOME\nelif ! java -version >/dev/null 2>&1; then\n  echo \"error: Java is required to build SharedLogic. Install JDK 21 or configure JAVA_HOME.\" >&2\n  exit 1\nfi\n\ncd \"$SRCROOT/..\" || exit 1\nexec ./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -376,7 +385,13 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					SharedLogic,
+				);
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = iosApp/BLE/Connection/TerminalTls.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -463,7 +478,13 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					SharedLogic,
+				);
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = iosApp/BLE/Connection/TerminalTls.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -500,6 +521,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		811A10320000000000000003 /* XCRemoteSwiftPackageReference "OpenSSL-Package" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/krzyzanowskim/OpenSSL-Package.git";
+			requirement = {
+				kind = exactVersion;
+				version = 4.1.1000;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		811A10320000000000000002 /* OpenSSL */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 811A10320000000000000003 /* XCRemoteSwiftPackageReference "OpenSSL-Package" */;
+			productName = OpenSSL;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = CDFC5F3801B59E147C01EC20 /* Project object */;
 }

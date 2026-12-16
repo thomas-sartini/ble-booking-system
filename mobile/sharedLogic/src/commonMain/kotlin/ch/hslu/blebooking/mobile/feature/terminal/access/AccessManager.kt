@@ -169,14 +169,18 @@ internal class AccessManager(
         return outcome
     }
 
-    /** Adds the phase to connection failures and drops the marker of a rejected proof. */
+    /** Adds the phase to failures and updates the pending marker after a proof rejection. */
     private suspend fun guarded(userId: Long, block: suspend (Progress) -> BleAccessResult): BleAccessResult {
         val progress = Progress()
         try {
             return block(progress)
         } catch (error: BleConnectionException) {
-            if (error.reason == BleError.TERMINAL_REJECTED_PROOF) {
-                progress.operationId?.let { pending.clearRejected(userId, it) }
+            progress.operationId?.let { operationId ->
+                when (error.reason) {
+                    BleError.DOOR_OPEN -> pending.markRetryable(userId, operationId)
+                    BleError.TERMINAL_REJECTED_PROOF -> pending.clearRejected(userId, operationId)
+                    else -> Unit
+                }
             }
             throw BleConnectionException(error.reason, "phase=${progress.phase}; ${error.message}")
         }

@@ -4,7 +4,7 @@
 
 The project brings together user management, booking, access control, usage tracking, and billing. Its scope and expected outcomes are recorded in the [planning files](planning/README.md); the academic report is written in Markdown and built as [one PDF](docs/README.md).
 
-The original [project assignment](docs/project-assignment.pdf) is kept in `docs/` for reference. This project's implementation focuses on BLE.
+The original [project assignment](docs/project/assignment.pdf) is summarized in [docs/project/assignment.md](docs/project/assignment.md). This project's implementation focuses on BLE.
 
 ## Project status
 

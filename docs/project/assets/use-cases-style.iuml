@@ -1,0 +1,13 @@
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam actorStyle default
+skinparam ArrowColor #475569
+skinparam ActorBorderColor #334155
+skinparam ActorBackgroundColor #ffffff
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam RectangleBorderColor #64748b
+skinparam RectangleBackgroundColor #ffffff
+skinparam RectangleFontStyle bold
+left to right direction

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct BookingCard: View {
     let booking: Booking
+    var terminalActionEnabled = true
+    var onFindTerminal: (() -> Void)? = nil
 
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
@@ -72,6 +74,14 @@ struct BookingCard: View {
                    !position.isEmpty {
                     detail(position, icon: "mappin.circle")
                 }
+            }
+
+            if let onFindTerminal {
+                Button(action: onFindTerminal) {
+                    Text(booking.status == .checkedIn ? "booking_check_out" : "booking_check_in")
+                }
+                .buttonStyle(BLEPrimaryButtonStyle())
+                .disabled(!terminalActionEnabled)
             }
         }
         .foregroundStyle(BLETheme.text)

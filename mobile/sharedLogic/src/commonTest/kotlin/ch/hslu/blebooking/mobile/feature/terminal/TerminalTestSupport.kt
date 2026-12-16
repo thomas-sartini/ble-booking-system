@@ -5,6 +5,7 @@ import ch.hslu.blebooking.mobile.api.ble.BleConnectionListener
 import ch.hslu.blebooking.mobile.api.ble.BleManager
 import ch.hslu.blebooking.mobile.api.ble.BleWriteCallback
 import ch.hslu.blebooking.mobile.api.crypto.DeviceKeyProvider
+import ch.hslu.blebooking.mobile.api.crypto.KeyPairPresence
 import ch.hslu.blebooking.mobile.api.storage.SecureStorage
 import ch.hslu.blebooking.mobile.communication.ble.model.Terminal
 import ch.hslu.blebooking.mobile.communication.networking.BackendApiClient
@@ -56,11 +57,12 @@ internal class MemorySecureStorage : SecureStorage {
 internal class FakeKeyProvider : DeviceKeyProvider {
     private val keys = mutableMapOf<String, ByteArray>()
     override fun generateKeyPair(alias: String) { keys[alias] = publicKey(1) }
-    override fun hasKeyPair(alias: String) = keys.containsKey(alias)
+    override fun hasKeyPair(alias: String) =
+        if (keys.containsKey(alias)) KeyPairPresence.PRESENT else KeyPairPresence.ABSENT
     override fun getPublicKey(alias: String): ByteArray =
         keys[alias]?.copyOf() ?: throw DeviceKeyException(DeviceKeyErrorReason.KEY_NOT_FOUND)
     override fun sign(alias: String, data: ByteArray): ByteArray {
-        if (!hasKeyPair(alias)) throw DeviceKeyException(DeviceKeyErrorReason.KEY_NOT_FOUND)
+        if (hasKeyPair(alias) == KeyPairPresence.ABSENT) throw DeviceKeyException(DeviceKeyErrorReason.KEY_NOT_FOUND)
         return ByteArray(64).apply { this[31] = 1; this[63] = 1 }
     }
     override fun deleteKeyPair(alias: String) { keys.remove(alias) }
@@ -79,7 +81,7 @@ internal class FakeTerminal(
     val resourceId: Long = 3,
     private val onProof: () -> Unit = {}
 ) : BleManager {
-    enum class ProofReply { RECEIPT, BAD_SIGNATURE, STORAGE_FULL, REJECT, SILENT }
+    enum class ProofReply { RECEIPT, BAD_SIGNATURE, STORAGE_FULL, DOOR_OPEN, REJECT, SILENT }
 
     var proofReply = ProofReply.RECEIPT
     var bookingId = 42L
@@ -128,6 +130,7 @@ internal class FakeTerminal(
     private fun proof(): JsonObject? = when (proofReply) {
         ProofReply.SILENT -> null
         ProofReply.STORAGE_FULL -> buildJsonObject { put("t", "ERROR"); put("code", "STORAGE_FULL") }
+        ProofReply.DOOR_OPEN -> buildJsonObject { put("t", "ERROR"); put("code", "DOOR_OPEN") }
         ProofReply.REJECT -> buildJsonObject { put("t", "ERROR"); put("code", "BAD_PROOF") }
         else -> buildJsonObject {
             put("t", "RESULT")

@@ -107,6 +107,32 @@ class AccessManagerTest {
     }
 
     @Test
+    fun checkOutCanRetryTheSameOperationAfterTheDoorIsClosed() = runTest {
+        val f = fixture()
+        f.terminal.dkid = f.identity.dkid
+        f.terminal.proofReply = ProofReply.DOOR_OPEN
+        val saved = PendingProofStore.Pending("", 42, f.terminal.terminalId, f.terminal.resourceId,
+            f.terminal.publicKey, f.identity.dkid, action = PendingAction.CHECK_OUT)
+
+        val error = assertFailsWith<BleConnectionException> {
+            f.access.checkOut(f.identity, f.target, saved, retry = false)
+        }
+
+        assertEquals(BleError.DOOR_OPEN, error.reason)
+        val pending = assertNotNull(f.pending.current(1))
+        assertTrue(pending.retryable)
+        assertNull(f.store.readReceipt(1, pending.op))
+
+        f.terminal.proofReply = ProofReply.RECEIPT
+        val result = f.access.checkOut(f.identity, f.target, pending, retry = true)
+
+        assertEquals(BleAccessStatus.COMPLETED, result.status)
+        assertEquals(pending.op, result.operationId)
+        assertNull(f.pending.current(1))
+        assertNotNull(f.store.readReceipt(1, result.operationId))
+    }
+
+    @Test
     fun checkOutSendsTheCachedUpdate() = runTest {
         val f = fixture()
         f.terminal.dkid = f.identity.dkid
