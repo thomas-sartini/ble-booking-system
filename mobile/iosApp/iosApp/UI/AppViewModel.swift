@@ -57,6 +57,12 @@ final class AppViewModel {
         }
     }
 
+    func makeForgotPasswordViewModel() -> ForgotPasswordViewModel {
+        ForgotPasswordViewModel { [mobileCoreApi] email in
+            try await mobileCoreApi.requestPasswordReset(email: email)
+        }
+    }
+
     func didSignIn() {
         messageData = MessageData(text: String(localized: "home_login_success"))
         screen = .home(HomeViewModel(mobileCoreApi: mobileCoreApi))
