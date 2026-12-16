@@ -1,0 +1,19 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "20px"}}}%%
+sequenceDiagram
+    participant Backend
+    participant App as Mobile app
+    participant Terminal
+    App->>Backend: Request ticket (POST /bookings/{id}/tickets)
+    Backend-->>App: Signed ticket, terminal key, signed update
+    App->>Terminal: Open L2CAP channel and TLS (terminal key pinned)
+    App->>Terminal: HELLO, UPDATE, AUTH_REQ with ticket
+    Terminal-->>App: CHALLENGE
+    Note over App: Save operation ID
+    App->>Terminal: PROOF signed with the device key
+    Note left of Terminal: Check ticket and proof,<br/>write receipt,<br/>then release the latch
+    Terminal-->>App: RESULT with signed receipt
+    App->>Backend: Upload receipt (POST /terminal-receipts)
+    Note right of Backend: Verify and store,<br/>BOOKED to CHECKED_IN
+    Backend-->>App: Signed update with acknowledgement
+    App->>Terminal: SYNC (receipts of earlier users), UPDATE
+    Note left of Terminal: Delete acknowledged<br/>receipts
