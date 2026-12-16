@@ -1,0 +1,32 @@
+﻿2026-12-16 17:56:23.430 [log] started on COM7
+2026-12-16 17:56:23.938 {"provisioned":true,"tid":3,"rid":5,"label":"Lending Station 01","lastEvent":0,"ack":0,"unacked":0,"clock":"TRUSTED","fw":"0.1.0","proto":4,"setupMode":false,"certificate":true}
+2026-12-16 18:00:07.984 [ble-link] Advertising.
+2026-12-16 18:00:08.021 [ble-diag] t=1023652 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 18:00:08.024 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 18:00:08.026 [ble-diag] uptime 1023 s, last reset reason 3, free heap 236136
+2026-12-16 18:00:08.029 [ble-session] t=1023653 ms State: Idle -> AwaitChannel
+2026-12-16 18:00:08.414 [ble-diag] t=1024046 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 18:00:08.880 [ble-diag] t=1024510 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 18:00:08.954 [ble-diag] t=1024585 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 18:00:08.957 [ble-diag] t=1024585 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 18:00:08.959 [ble-link] L2CAP channel opened.
+2026-12-16 18:00:08.961 [ble-session] t=1024586 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 18:00:09.031 [ble-diag] t=1024662 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 18:00:09.353 [ble-diag] t=1024983 ms CoC write 635 bytes done in 1 ms
+2026-12-16 18:00:09.658 [ble-session] t=1025289 ms TLS handshake done after 701 ms.
+2026-12-16 18:00:09.661 [ble-session] t=1025289 ms State: TlsHandshake -> AwaitHello
+2026-12-16 18:00:09.663 [ble-diag] t=1025289 ms CoC write 51 bytes done in 0 ms
+2026-12-16 18:00:09.722 [ble-session] t=1025354 ms State: AwaitHello -> Ready
+2026-12-16 18:00:09.724 [ble-diag] t=1025354 ms CoC write 70 bytes done in 1 ms
+2026-12-16 18:00:10.097 [ble-diag] t=1025728 ms CoC write 71 bytes done in 1 ms
+2026-12-16 18:00:10.532 [ble-diag] t=1026160 ms CoC write 98 bytes done in 0 ms
+2026-12-16 18:00:11.301 [access] CHECK_IN booking 41, event 1: latch released.
+2026-12-16 18:00:11.304 [ble-diag] t=1026933 ms CoC write 353 bytes done in 0 ms
+2026-12-16 18:00:11.611 [ble-diag] t=1027241 ms CoC write 361 bytes done in 0 ms
+2026-12-16 18:00:11.864 [ble-diag] t=1027495 ms L2CAP CoC disconnected
+2026-12-16 18:00:11.867 [ble-link] L2CAP channel closed.
+2026-12-16 18:00:11.869 [ble-session] t=1027496 ms Disconnecting: L2CAP channel closed.
+2026-12-16 18:00:11.872 [ble-session] t=1027496 ms State: Ready -> Idle
+2026-12-16 18:00:11.891 [ble-diag] t=1027511 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 18:00:11.894 [ble-link] Phone disconnected.
+2026-12-16 18:00:11.897 [ble-link] Advertising.
