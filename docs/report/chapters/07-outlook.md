@@ -2,8 +2,6 @@
 
 This chapter looks back on the project and ahead. It describes what we learned, the limits of the prototype as it was submitted, and how the project could be continued.
 
-<!-- TODO: Check that Chapter 6 answers the three sub-questions of the research question. If not, add a short answer there, not here. -->
-
 ## Reflection
 
 ### Challenges and Lessons Learned
