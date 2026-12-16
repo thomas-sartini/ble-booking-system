@@ -14,7 +14,7 @@ In these two examples, the booking is either linked to a handover by staff, or t
 
 ### Near Field Communication
 
-Near Field Communication (NFC) works over a distance of a few centimetres. Contactless cards for payment, public transport and building access are based on the international standard ISO/IEC 14443. A smartphone can act as such a card: Android has supported card emulation by an app since version 4.4 [@androidHce], and iOS offers it for cards in Apple Wallet. NFC needs no pairing, the one-time exchange of keys with which Bluetooth devices learn to trust each other, and because the user has to hold the phone to the reader, the short range also shows that the user wants to open the door.
+Near Field Communication (NFC) works over a distance of a few centimetres. Contactless cards for payment, public transport and building access are based on the international standard ISO/IEC 14443. A smartphone can act as such a card: Android has supported card emulation by an app since version 4.4 [@androidHce], and iOS offers it for cards in Apple Wallet. NFC needs no pairing (the one-time exchange of keys with which Bluetooth devices learn to trust each other), and because the user has to hold the phone to the reader, the short range also shows that the user wants to open the door.
 
 ### Bluetooth Low Energy
 
