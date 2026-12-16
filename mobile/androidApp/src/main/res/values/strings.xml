@@ -39,6 +39,15 @@
     <string name="login_show">Show</string>
     <string name="login_hide">Hide</string>
     <string name="login_forgot">Forgot password?</string>
+    <string name="forgot_password_description">Enter your email address to request a password reset link.</string>
+    <string name="forgot_password_send">Send reset link</string>
+    <string name="forgot_password_sending">Sending&#x2026;</string>
+    <string name="forgot_password_check_email">Check your email</string>
+    <string name="forgot_password_confirmation">If this email is registered, you\'ll receive a link. Open it to reset your password on the website.</string>
+    <string name="forgot_password_back_to_sign_in">Back to sign in</string>
+    <string name="forgot_password_invalid_email">Enter a valid email address.</string>
+    <string name="forgot_password_rate_limit">Too many requests. Please wait and try again.</string>
+    <string name="forgot_password_error">Unable to request a reset link. Please try again.</string>
     <string name="login_sign_in">Sign In</string>
     <string name="login_error_required_fields">Please enter your email and password.</string>
     <string name="login_error_failed">Unable to sign in. Please try again.</string>

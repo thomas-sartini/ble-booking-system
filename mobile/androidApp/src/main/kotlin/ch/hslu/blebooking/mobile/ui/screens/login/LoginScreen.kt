@@ -52,7 +52,9 @@ fun LoginScreen(
         messageData = messageData,
         errorMessage = state.error?.let { stringResource(it) },
         onSignIn = loginViewModel::signIn,
-        onForgotPassword = { },
+        onForgotPassword = {
+            navController.navigate(AppScreens.FORGOT_PASSWORD.name) { launchSingleTop = true }
+        },
     )
 }
 
@@ -109,6 +111,7 @@ private fun LoginContent(
             )
             TextButton(
                 onClick = onForgotPassword,
+                enabled = !isLoading,
                 modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.login_forgot))
             }
