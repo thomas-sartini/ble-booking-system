@@ -5,6 +5,7 @@ import ch.hslu.blebooking.mobile.communication.networking.dto.entity.DeviceDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.IssueTicketRequest
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LoginRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LogoutRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.PasswordResetRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.ReceiptUploadRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.RegisterDeviceRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.response.LoginResponseDto
@@ -17,6 +18,7 @@ import io.ktor.client.call.body
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.auth.AuthCircuitBreaker
 import io.ktor.client.plugins.auth.authProvider
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.request.get
@@ -65,6 +67,15 @@ internal class BackendApiClient(
         request: LoginRequestDto
     ): ApiResult<LoginResponseDto> = executeRequest {
         httpClient.post("auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+    }
+
+    override suspend fun requestPasswordReset(request: PasswordResetRequestDto): ApiResult<Unit> = executeRequest {
+        httpClient.post("auth/password-reset") {
+            // Keep this public request independent of credentials, even on a 401 challenge.
+            attributes.put(AuthCircuitBreaker, Unit)
             contentType(ContentType.Application.Json)
             setBody(request)
         }

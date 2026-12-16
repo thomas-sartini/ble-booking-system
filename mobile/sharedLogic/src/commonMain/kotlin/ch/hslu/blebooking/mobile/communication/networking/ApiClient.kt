@@ -21,6 +21,9 @@ internal interface ApiClient {
         request: LoginRequestDto
     ): ApiResult<LoginResponseDto>
 
+    /** Public email-only request. The backend returns an empty 202 response. */
+    suspend fun requestPasswordReset(request: PasswordResetRequestDto): ApiResult<Unit>
+
     /** Ends the backend session represented by [request]. */
     suspend fun logout(
         request: LogoutRequestDto

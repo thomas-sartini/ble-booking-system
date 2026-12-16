@@ -16,6 +16,8 @@ internal class AndroidMobileCore(
     override suspend fun restoreSession() = withContext(dispatcher) { delegate.restoreSession() }
     override suspend fun login(identifier: String, password: String) =
         withContext(dispatcher) { delegate.login(identifier, password) }
+    override suspend fun requestPasswordReset(email: String) =
+        withContext(dispatcher) { delegate.requestPasswordReset(email) }
     override suspend fun logout() = withContext(dispatcher) { delegate.logout() }
     override suspend fun getActiveBookings() = withContext(dispatcher) { delegate.getActiveBookings() }
     override suspend fun getPendingOperationInfo() = withContext(dispatcher) { delegate.getPendingOperationInfo() }
