@@ -54,7 +54,7 @@ The output is `docs/output/IIP_BLE_Booking_System.pdf`. Rebuild it after editing
 
 
 
-The `planning/` registers and component/root READMEs remain operational documents. The appendix contains the full available requirements, expected results and backlog, plus relevant database/mobile procedures. When operational sources change, update their corresponding report sections. Detailed GitHub Issue content that was not supplied is not fabricated.
+The `docs/project/` registers and component/root READMEs remain operational documents. The appendix contains the full available requirements, expected results and backlog, plus relevant database/mobile procedures. When operational sources change, update their corresponding report sections. Detailed GitHub Issue content that was not supplied is not fabricated.
 
 ## Captions and links
 

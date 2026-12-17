@@ -6,7 +6,7 @@ The backend concept specifies developing tests alongside code, writing business-
 
 ## Planning and Backlog Management
 
-Requirements and expected results are maintained in `planning/`. The backlog records epics and a user-story index; detailed stories, acceptance criteria, enablers, tasks and spikes are managed as GitHub Issues. A spike is time-boxed research that produces a documented conclusion or recommendation. The [planning register](08-appendices.md#product-backlog-and-project-management-records) embeds the available ID rules and epic records.
+Requirements and expected results are maintained in `docs/project/`. The backlog records epics and a user-story index; detailed stories, acceptance criteria, enablers, tasks and spikes are managed as GitHub Issues. A spike is time-boxed research that produces a documented conclusion or recommendation. The [planning register](08-appendices.md#product-backlog-and-project-management-records) embeds the available ID rules and epic records.
 
 ## Team Organization and Milestones
 
