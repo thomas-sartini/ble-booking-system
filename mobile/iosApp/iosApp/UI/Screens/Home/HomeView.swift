@@ -161,6 +161,10 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20)
+                            .strokeBorder(BLETheme.cardOutline)
+                    }
             } else {
                 ForEach(available, id: \.id) { booking in
                     BookingCard(booking: booking, terminalActionEnabled: canUseTerminal) { findTerminal(booking.id) }

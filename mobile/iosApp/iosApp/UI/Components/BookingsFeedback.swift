@@ -21,6 +21,10 @@ struct BookingsFeedback: View {
                 }
                 .frame(maxWidth: .infinity)
                 .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20)
+                        .strokeBorder(BLETheme.cardOutline)
+                }
             }
         case .failed(let sessionExpired):
             VStack(alignment: .leading, spacing: 8) {
