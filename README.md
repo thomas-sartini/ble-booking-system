@@ -2,13 +2,13 @@
 
 `ble-booking-system` is a project for the IIP module at Lucerne University of Applied Sciences and Arts (HSLU). It aims to design and prototype a secure system for reserving and using shared resources. Users identify themselves at a terminal via Bluetooth Low Energy (BLE), connecting a reservation to the actual check-in and check-out of a room, device, or other resource.
 
-The project brings together user management, booking, access control, usage tracking, and billing. Its scope and expected outcomes are recorded in the [planning files](planning/README.md); the academic report is written in Markdown and built as [one PDF](docs/README.md).
+The project brings together user management, booking, access control, usage tracking, and billing. Its scope and expected outcomes are recorded in the [project documents](docs/README.md#project); the academic report is written in Markdown and built as [one PDF](docs/README.md).
 
 The original [project assignment](docs/project/assignment.pdf) is summarized in [docs/project/assignment.md](docs/project/assignment.md). This project's implementation focuses on BLE.
 
 ## Project status
 
-The repository is being set up for development. The planning files are structures to be completed by the team, and the report chapters contain draft prompts. Features described here are project goals, not a claim that they have been implemented.
+The repository is being set up for development. The report chapters contain draft prompts. Features described here are project goals, not a claim that they have been implemented.
 
 ## System overview
 
@@ -20,7 +20,7 @@ The intended prototype covers:
 - Usage-based cost calculation, PDF invoices, and payment status.
 - Security controls and an audit trail for relevant events.
 
-The final scope, priorities, and verification criteria belong in the [requirements register](planning/requirements.md) and [expected results](planning/expected-results.md).
+The final scope, priorities, and verification criteria belong in the [requirements register](docs/project/requirements.md) and [expected results](docs/project/expected-results.md).
 
 ## Repository layout
 
@@ -30,8 +30,8 @@ The final scope, priorities, and verification criteria belong in the [requiremen
 | `mobile/` | Mobile application work |
 | `terminal/` | BLE terminal integration |
 | `web/` | Web application work |
-| [`planning/`](planning/README.md) | Requirements, expected results, epics, and user story index |
 | [`docs/`](docs/README.md) | Markdown report source and PDF build |
+| [`docs/project/`](docs/project/) | Assignment, requirements, expected results, use cases, epics, and user story index |
 
 Component-specific setup instructions should be kept in the respective component directories as the implementation takes shape.
 
@@ -99,7 +99,7 @@ Expected response:
 
 ## Planning and work tracking
 
-Requirements and expected results are maintained in `planning/`. Epics are described in the [product backlog](planning/product-backlog.md), which also indexes user stories. Detailed user stories, tasks, and spikes are managed as GitHub Issues; tasks and spikes are not duplicated in Markdown.
+Requirements and expected results are maintained in `docs/project/`. Epics are described in the [product backlog](docs/project/product-backlog.md), which also indexes user stories. Detailed user stories, tasks, and spikes are managed as GitHub Issues; tasks and spikes are not duplicated in Markdown.
 
 ## Build the report
 

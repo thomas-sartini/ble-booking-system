@@ -41,31 +41,31 @@ feat(api)!: change booking response format
 BREAKING CHANGE: clients must read resourceId from booking.resource.
 ```
 
-## Planning changes
+## Project changes
 
-Changes to project planning files use the `docs` type with the `planning` scope.
+Changes to the project files use the `docs` type with the `project` scope.
 
 Use:
 
 ```text
-docs(planning): <short imperative description>
+docs(project): <short imperative description>
 ```
 
 This applies to files such as:
 
-- `planning/requirements.md`
-- `planning/expected-results.md`
-- `planning/product-backlog.md`
-- other planning documentation maintained under `planning/`
+- `docs/project/requirements.md`
+- `docs/project/expected-results.md`
+- `docs/project/product-backlog.md`
+- other project documentation maintained under `docs/project/`
 
 Examples:
 
 ```text
-docs(planning): update requirements
-docs(planning): align backlog structure
+docs(project): update requirements
+docs(project): align backlog structure
 ```
 
-If one logical planning change affects several planning files, keep it in one commit.
+If one logical project change affects several project files, keep it in one commit.
 If the changes represent separate logical updates, split them into separate commits.
 
 Repository workflow and convention files under `.github/` use the `repo` scope instead:

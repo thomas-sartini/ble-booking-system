@@ -12,7 +12,7 @@ reference-section-title: References
 documentclass: scrreprt
 classoption:
   - a4paper
-  - 11pt
+  - fontsize=10pt
   - oneside
   - abstract=true
 mainfont: TeX Gyre Heros
@@ -21,11 +21,11 @@ monofont: TeX Gyre Cursor
 monofontoptions:
   - Scale=0.95
 geometry:
-  - left=25mm
-  - right=25mm
-  - top=27mm
-  - bottom=27mm
-linestretch: 1.12
+  - left=21mm
+  - right=21mm
+  - top=22mm
+  - bottom=22mm
+linestretch: 1.0
 colorlinks: true
 linkcolor: ReportLink
 urlcolor: ReportLink
@@ -56,6 +56,7 @@ header-includes:
       \definecolor{ReportMuted}{HTML}{626D76}
       \definecolor{ReportRule}{HTML}{D6DDE1}
       \KOMAoptions{parskip=half}
+      \setlength{\parskip}{4pt plus 1pt}
       \usepackage[automark,headsepline=0.4pt,footsepline=0.4pt]{scrlayer-scrpage}
       \clearpairofpagestyles
       \automark{chapter}
@@ -72,13 +73,13 @@ header-includes:
       \setlength{\headheight}{24pt}
       \setlength{\footskip}{34pt}
       \setkomafont{disposition}{\normalfont\sffamily\bfseries\color{ReportInk}}
-      \setkomafont{chapter}{\fontsize{25}{30}\selectfont}
-      \setkomafont{section}{\fontsize{15}{19}\selectfont}
-      \setkomafont{subsection}{\fontsize{12}{16}\selectfont}
+      \setkomafont{chapter}{\fontsize{18}{22}\selectfont}
+      \setkomafont{section}{\fontsize{13}{16}\selectfont}
+      \setkomafont{subsection}{\fontsize{11.5}{14}\selectfont}
       \setkomafont{subsubsection}{\normalsize}
-      \RedeclareSectionCommand[beforeskip=12pt,afterskip=24pt]{chapter}
-      \RedeclareSectionCommand[beforeskip=20pt,afterskip=8pt]{section}
-      \RedeclareSectionCommand[beforeskip=14pt,afterskip=6pt]{subsection}
+      \RedeclareSectionCommand[beforeskip=6pt,afterskip=16pt]{chapter}
+      \RedeclareSectionCommand[beforeskip=16pt,afterskip=6pt]{section}
+      \RedeclareSectionCommand[beforeskip=11pt,afterskip=4pt]{subsection}
       \captionsetup{font={small,sf},labelfont={bf},justification=raggedright,singlelinecheck=false}
       \AtBeginDocument{\color{ReportInk}}
       \makeatletter
