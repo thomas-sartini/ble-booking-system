@@ -15,11 +15,15 @@
 //   once the door is closed.
 // - The latch only moves after the ledger has committed the event (section 10.3, step 5).
 // - If the records cannot be read, the latch is never moved and every request is refused.
+// - Overdue loan (T-120: trusted clock and now > bend + 15 min): once the door has been
+//   closed for 500 ms the terminal commits an AUTO_END on its own and locks, without a phone.
+//   While the door is open it keeps the loan and repeats the DOOR_OPEN signal every 10 s.
+//   A new CHECK_IN gets DOOR_OPEN in the meantime.
 //
 // Feedback (section 10.7, box_hardware.h): green with one beep for success, red with three
 // beeps for a rejection, yellow with two long beeps for DOOR_OPEN. Between signals the LED
-// blinks every 5 s: yellow while the clock is UNTRUSTED, the records cannot be read or the
-// upload queue is nearly full, green otherwise.
+// blinks every 5 s: yellow while the clock is UNTRUSTED, the records cannot be read, the
+// upload queue is nearly full or an overdue loan waits for its door, green otherwise.
 
 #pragma once
 
@@ -40,7 +44,7 @@ namespace access_control {
 // request is refused).
 void begin(const ledger::Identity* identity);
 
-// Door, latch and feedback. Call on every loop().
+// Door, latch, feedback and the automatic end of an overdue loan. Call on every loop().
 void update(uint32_t nowMs);
 
 // ---------------------------------------------------------------------------
@@ -108,7 +112,8 @@ bool eraseRecords();
 
 #ifdef CHECKIN_FIXTURE_DEV
 // Development build only: USB commands that run a CHECK_IN with a fixed TEST-ONLY device key,
-// show the state and delete the records, for tests at the box without the app (README.md).
+// show the state and the next SYNC_RESULT and delete the records, for tests at the box without
+// the app (README.md).
 // Returns false if `cmd` is none of them.
 bool handleFixtureCommand(const char* cmd, JsonObjectConst command);
 #endif

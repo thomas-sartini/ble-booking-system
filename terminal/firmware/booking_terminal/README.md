@@ -287,8 +287,8 @@ or erase the terminal. `SETUP_MODE_DEV` must not be set in any other build.
 
 Runs check-ins at the box without the app. The development build with `CHECKIN_FIXTURE_DEV` adds
 the USB commands `testCheckIn` (a CHECK_IN with the TEST-ONLY device key of the vector file;
-fields `bid`, `bend`, `op`, `jti`, and optional `nbf` and `exp` for the ticket window), `testState` and `testErase` (deletes all records). The script
-checks the receipts and their signatures, the repeated `op`, the rejections, `AUTO_END` and the
+fields `bid`, `bend`, `op`, `jti`, and optional `nbf` and `exp` for the ticket window), `testState`, `testSync` (the next `SYNC_RESULT`) and `testErase` (deletes all records). The script
+checks the receipts and their signatures, the repeated `op`, the rejections, the automatic `AUTO_END` of an overdue loan (door open and closed) and the
 latch, and asks you to open and close the door. It needs a provisioned terminal with a `TRUSTED`
 clock and **deletes all records**. Power the servo from the 5 V adapter (K1/K3), the Nano from the
 laptop USB, K4 jumpered to a GND pin of the Nano, the box's USB-C cable unplugged:
@@ -301,6 +301,9 @@ arduino-cli compile --fqbn arduino:esp32:nano_nora --build-path build/terminal-d
 arduino-cli upload -p <PORT> --fqbn arduino:esp32:nano_nora --input-dir build/terminal-dev terminal/firmware/booking_terminal
 python terminal/firmware/booking_terminal/tests/access_check.py <PORT> --terminal-key <publicKey>
 ```
+
+`<publicKey>` is the key that `keygen` printed during provisioning; the backend stores it as
+`public_key` of the terminal. The web admin shows only its fingerprint.
 
 Flash the normal build again afterwards. `CHECKIN_FIXTURE_DEV` must not be set in any other build:
 anyone with a USB cable could open the box with it.
