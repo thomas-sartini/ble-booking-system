@@ -30,6 +30,9 @@ internal class ServiceFacade(
         sessionService.login(identifier, password)
     }
 
+    override suspend fun requestPasswordReset(email: String) =
+        sessionService.requestPasswordReset(email)
+
     override suspend fun logout() {
         sessionService.logout()
     }

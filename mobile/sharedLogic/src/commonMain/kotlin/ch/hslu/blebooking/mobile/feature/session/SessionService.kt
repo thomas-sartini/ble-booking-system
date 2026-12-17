@@ -43,6 +43,8 @@ internal class SessionService(
         prepareDeviceIdentity(users.getUserProfile())
     }
 
+    suspend fun requestPasswordReset(email: String) = auth.requestPasswordReset(email)
+
     suspend fun logout() = mutex.withLock {
         // AuthManager removes only tokens; user-bound keys and metadata survive logout.
         auth.logout()

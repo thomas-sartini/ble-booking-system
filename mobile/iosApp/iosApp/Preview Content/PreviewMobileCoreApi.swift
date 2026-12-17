@@ -18,6 +18,13 @@ final class PreviewMobileCoreApi: NSObject, MobileCoreApi {
         }
     }
 
+    func requestPasswordReset(
+        email: String,
+        completionHandler: @escaping (Error?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+
     func logout(completionHandler: @escaping (Error?) -> Void) {
         completionHandler(nil)
     }

@@ -7,6 +7,7 @@ import ch.hslu.blebooking.mobile.communication.networking.dto.entity.DeviceDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.IssueTicketRequest
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LoginRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LogoutRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.PasswordResetRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.ReceiptUploadRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.RegisterDeviceRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.response.LoginResponseDto
@@ -38,6 +39,8 @@ internal class FakeApiClient : ApiClient {
         loginRequests += request
         return loginResult
     }
+
+    override suspend fun requestPasswordReset(request: PasswordResetRequestDto): ApiResult<Unit> = unused()
 
     override suspend fun logout(request: LogoutRequestDto): ApiResult<Unit> {
         logoutRequests += request

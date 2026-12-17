@@ -4,9 +4,11 @@ import ch.hslu.blebooking.mobile.communication.networking.ApiClient
 import ch.hslu.blebooking.mobile.communication.networking.ApiResult
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LoginRequestDto
 import ch.hslu.blebooking.mobile.communication.networking.dto.request.LogoutRequestDto
+import ch.hslu.blebooking.mobile.communication.networking.dto.request.PasswordResetRequestDto
 import ch.hslu.blebooking.mobile.feature.session.token.TokenStorage
 import ch.hslu.blebooking.mobile.model.error.MobileCoreErrorCode
 import ch.hslu.blebooking.mobile.model.error.MobileCoreException
+import io.ktor.http.HttpStatusCode
 
 /** Coordinates authentication, token storage, and access token renewal. */
 internal class AuthManager(
@@ -43,6 +45,26 @@ internal class AuthManager(
             }
         }
 
+    }
+
+    suspend fun requestPasswordReset(email: String) {
+        val address = email.trim()
+        if (address.length > 255 || !address.isValidEmail()) {
+            throw MobileCoreException(MobileCoreErrorCode.VALIDATION_ERROR, "Invalid email")
+        }
+
+        // Keep account-specific response details out of the public exception.
+        val code = when (val result = apiClient.requestPasswordReset(PasswordResetRequestDto(address))) {
+            is ApiResult.Success -> return
+            is ApiResult.NetworkError, is ApiResult.Timeout -> MobileCoreErrorCode.NETWORK_ERROR
+            is ApiResult.HttpError -> when (result.status) {
+                HttpStatusCode.BadRequest -> MobileCoreErrorCode.VALIDATION_ERROR
+                HttpStatusCode.TooManyRequests -> MobileCoreErrorCode.TOO_MANY_REQUESTS
+                else -> MobileCoreErrorCode.SERVER_ERROR
+            }
+            else -> MobileCoreErrorCode.UNKNOWN_ERROR
+        }
+        throw MobileCoreException(code, code.message)
     }
 
     suspend fun logout() {

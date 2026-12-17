@@ -229,6 +229,7 @@ class CheckInControllerTest {
         }
         override suspend fun restoreSession(): SessionRestoreResult = error("Not used")
         override suspend fun login(identifier: String, password: String) = error("Not used")
+        override suspend fun requestPasswordReset(email: String) = error("Not used")
         override suspend fun logout() = error("Not used")
         override suspend fun getUserProfile(): UserProfile = error("Not used")
     }

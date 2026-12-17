@@ -58,6 +58,14 @@ interface MobileCoreApi {
     )
 
     /**
+     * Requests a password reset email. On success, prompt the user to check their inbox
+     * without confirming whether an account exists.
+     * @throws MobileCoreException For invalid input, connectivity failures or API errors.
+     */
+    @Throws(MobileCoreException::class, CancellationException::class)
+    suspend fun requestPasswordReset(email: String)
+
+    /**
      * Terminates the current authenticated session.
      *
      * Coordinates backend session termination and

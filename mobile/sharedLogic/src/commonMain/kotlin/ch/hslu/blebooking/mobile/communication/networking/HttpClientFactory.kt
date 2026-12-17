@@ -8,6 +8,7 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.AuthCircuitBreaker
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -100,6 +101,7 @@ internal object HttpClientFactory {
                     }
 
                     sendWithoutRequest { request ->
+                        if (request.attributes.contains(AuthCircuitBreaker)) return@sendWithoutRequest false
                         val url = request.url
                         val path = url.encodedPathSegments.joinToString("/")
                         val isPublicEndpoint = path.startsWith("auth/login") || path.startsWith("auth/refresh")
