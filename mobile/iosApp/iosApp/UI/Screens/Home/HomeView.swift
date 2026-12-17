@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var path: [Destination] = []
     @State private var profileReload = 0
     @State private var pendingReload = 0
+    @State private var messageDismissed = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -36,7 +37,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if let error = viewModel.errorMessage {
                         Message(text: error, type: .error)
-                    } else if let messageData {
+                    } else if !messageDismissed, let messageData {
                         Message(text: messageData.text, type: messageData.type)
                     }
 
@@ -88,7 +89,11 @@ struct HomeView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollBounceBehavior(.always, axes: .vertical)
-            .refreshable { await bookingsViewModel.loadBookings() }
+            .refreshable {
+                guard !viewModel.isLoading, !viewModel.didLogout else { return }
+                messageDismissed = true
+                await viewModel.refresh()
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 terminalControls
             }

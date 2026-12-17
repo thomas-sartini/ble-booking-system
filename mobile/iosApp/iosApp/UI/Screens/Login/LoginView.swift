@@ -27,13 +27,18 @@ struct LoginView: View {
     var body: some View {
         Form {
             Section {
-                header
-            }
-            .listRowBackground(Color.clear)
+                VStack(alignment: .leading, spacing: 0) {
+                    header
 
-            if viewModel.errorMessage == nil, let messageData {
-                messageSection(text: messageData.text, type: messageData.type)
+                    if viewModel.errorMessage == nil, let messageData {
+                        Message(text: messageData.text, type: messageData.type)
+                            .padding(.bottom, 16)
+                    }
+                }
             }
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
 
             Section {
                 emailField
@@ -55,6 +60,7 @@ struct LoginView: View {
             .listRowBackground(Color.clear)
         }
         .formStyle(.grouped)
+        .contentMargins(.horizontal, 24, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(BLETheme.background)
         .scrollDismissesKeyboard(.interactively)

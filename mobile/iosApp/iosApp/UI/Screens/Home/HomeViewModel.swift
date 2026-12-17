@@ -27,8 +27,17 @@ final class HomeViewModel {
         self.bookingsViewModel = BookingsViewModel(mobileCoreApi: mobileCoreApi)
     }
 
-    func loadUserProfile() async {
-        guard userProfile == nil, !isLoadingProfile, !isLoading, !Task.isCancelled else { return }
+    func refresh() async {
+        errorMessage = nil
+        async let profile: Void = loadUserProfile(forceReload: true)
+        async let pending: Void = loadPendingOperation()
+        await bookingsViewModel.loadBookings(showLoading: false)
+        _ = await (profile, pending)
+    }
+
+    func loadUserProfile(forceReload: Bool = false) async {
+        guard forceReload || userProfile == nil,
+              !isLoadingProfile, !isLoading, !didLogout, !Task.isCancelled else { return }
         profileError = nil
         isLoadingProfile = true
         defer { isLoadingProfile = false }

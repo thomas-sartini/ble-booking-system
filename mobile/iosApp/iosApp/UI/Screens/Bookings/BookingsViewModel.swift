@@ -19,10 +19,12 @@ final class BookingsViewModel {
         self.mobileCoreApi = mobileCoreApi
     }
 
-    func loadBookings() async {
+    func loadBookings(showLoading: Bool = true) async {
         guard !isLoading, !Task.isCancelled else { return }
         let previousState = state
-        state = .loading
+        if showLoading {
+            state = .loading
+        }
         isLoading = true
         defer { isLoading = false }
 
