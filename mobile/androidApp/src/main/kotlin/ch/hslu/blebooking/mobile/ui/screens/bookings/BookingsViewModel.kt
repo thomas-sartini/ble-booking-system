@@ -23,14 +23,22 @@ sealed interface BookingsState {
 class BookingsViewModel @Inject constructor(private val api: MobileCoreApi) : ViewModel() {
     private val _state = MutableStateFlow<BookingsState>(BookingsState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    /** True while a pull-to-refresh runs; the current list stays visible meanwhile. */
+    val refreshing = _refreshing.asStateFlow()
     private var loading = false
 
     init { loadBookings() }
 
-    fun loadBookings() {
+    fun loadBookings() = load(showLoading = true)
+
+    /** Pull-to-refresh: reloads without replacing the list by a spinner. */
+    fun refresh() = load(showLoading = false)
+
+    private fun load(showLoading: Boolean) {
         if (loading) return
         loading = true
-        _state.value = BookingsState.Loading
+        if (showLoading) _state.value = BookingsState.Loading else _refreshing.value = true
         viewModelScope.launch {
             try {
                 _state.value = BookingsState.Ready(api.getActiveBookings().sortedBy { it.startTime })
@@ -42,6 +50,7 @@ class BookingsViewModel @Inject constructor(private val api: MobileCoreApi) : Vi
                 _state.value = BookingsState.Failed()
             } finally {
                 loading = false
+                _refreshing.value = false
             }
         }
     }
