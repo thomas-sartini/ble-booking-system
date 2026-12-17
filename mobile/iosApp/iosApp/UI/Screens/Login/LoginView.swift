@@ -7,6 +7,7 @@ struct LoginView: View {
     @FocusState private var focusedField: Field?
 
     let messageData: MessageData?
+    let onForgotPassword: () -> Void
 
     private enum Field: Hashable {
         case email
@@ -15,10 +16,12 @@ struct LoginView: View {
 
     init(
         viewModel: LoginViewModel,
-        messageData: MessageData? = nil
+        messageData: MessageData? = nil,
+        onForgotPassword: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.messageData = messageData
+        self.onForgotPassword = onForgotPassword
     }
 
     var body: some View {
@@ -142,6 +145,7 @@ struct LoginView: View {
         HStack {
             Spacer()
             Button("login_forgot") {
+                focusedField = nil
                 onForgotPassword()
             }
             .disabled(viewModel.isLoading)
@@ -176,9 +180,5 @@ struct LoginView: View {
     private func submitSignIn() {
         focusedField = nil
         viewModel.signIn()
-    }
-
-    private func onForgotPassword() {
-        // Integrata internamente come nella versione Android
     }
 }
