@@ -140,20 +140,20 @@ The system consists of five components: the backend as the central authority wit
 
 ### Backend Framework
 
-The assignment suggests Java with Spring Boot, Node.js and ASP.NET. The spike T-008 compared six frameworks on five criteria; the matrix converts this evaluation into scores.
+The assignment suggests Java with Spring Boot, Node.js and ASP.NET. The spike T-008 compared six frameworks. The matrix is based on this evaluation and on the experience and interest of the team.
 
 | Criterion | Weight | Spring Boot | Quarkus | Micronaut | Javalin | ASP.NET Core | NestJS |
 |---|---|---|---|---|---|---|---|
-| Language known by the team | 25 % | 10 (2.5) | 10 (2.5) | 10 (2.5) | 10 (2.5) | 2 (0.5) | 2 (0.5) |
+| Experience of the team with the framework | 25 % | 8 (2.0) | 2 (0.5) | 6 (1.5) | 2 (0.5) | 0 (0.0) | 0 (0.0) |
 | Built-in security | 25 % | 10 (2.5) | 10 (2.5) | 10 (2.5) | 2 (0.5) | 10 (2.5) | 6 (1.5) |
 | Database support | 15 % | 10 (1.5) | 10 (1.5) | 10 (1.5) | 4 (0.6) | 10 (1.5) | 10 (1.5) |
 | Learning resources and community | 20 % | 10 (2.0) | 6 (1.2) | 4 (0.8) | 6 (1.2) | 10 (2.0) | 10 (2.0) |
-| Required libraries (PDF, Swiss QR bill) | 15 % | 10 (1.5) | 10 (1.5) | 10 (1.5) | 10 (1.5) | 10 (1.5) | 10 (1.5) |
-| **Total** | **100 %** | **10.0** | 9.2 | 8.8 | 6.3 | 8.0 | 7.0 |
+| Interest of the team | 15 % | 9 (1.4) | 0 (0.0) | 7 (1.1) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
+| **Total** | **100 %** | **9.3** | 5.7 | 7.3 | 2.8 | 6.0 | 5.0 |
 
 : Weighted decision matrix: backend framework
 
-**Decision: Spring Boot.** It is the only option that fulfils all criteria well. Most security requirements (password hashing, roles, JWT) are covered by Spring Security instead of own code. Quarkus and Micronaut start faster and use less memory, which does not matter for a single backend instance. ASP.NET Core and NestJS would have required a new language.
+**Decision: Spring Boot.** The team already had experience with Spring Boot and Micronaut, and was most interested in Spring Boot. Spring Boot also has the largest community, and most security requirements (password hashing, roles, JWT) are covered by Spring Security instead of own code. Micronaut came second because of its smaller community. Quarkus and Javalin would have been new frameworks, and ASP.NET Core and NestJS would also have required a new language.
 
 ### Database
 
@@ -268,27 +268,6 @@ The concept was refined during the project, mainly in the BLE protocol. Each cha
 - **Check-out (D-S1).** A separate ticket for the check-out was dropped. The terminal knows the active loan and only requires the same device key, so equipment can always be returned, even without a network.
 - **Offline phone (D-S13).** Fetching tickets in advance for a phone without a network was dropped. The phone is online in normal use; only the terminal is offline.
 - **Forgotten check-out (D-S7).** First, an overdue loan was to end only at the next check-in. To free the compartment reliably, the terminal now ends it by itself 15 minutes after the booking end.
-
-## Previous Investigations
-
-The decisions above are based on spikes, short investigations that reduce the risk of a technical decision (see Chapter 4), and on the decision log of the BLE protocol.
-
-| Spike | Topic | Result documented in |
-|---|---|---|
-| T-001 | Initial database model | [Data model](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/data-model.md) |
-| T-002 | Mobile application architecture | [Mobile architecture](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/mobile.md) |
-| T-003 | BLE communication flow | [BLE protocol](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/specs/ble/protocol.md) and its [decision log](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/old/api/ble-protocol.md) |
-| T-004, T-009 | Backend and REST architecture, class model | [Backend architecture](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/backend.md) |
-| T-008 | Backend framework | This chapter, backend framework |
-| T-010 | Backend test concept | [Backend architecture](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/backend.md), testing |
-| T-013 | Database triggers | This chapter, database |
-| T-014 | Database container setup | [Deployment architecture](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/deployment.md) |
-| T-015 | Terminal hardware | [Hardware selection](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/hardware/selection.md) |
-| T-016 | Terminal module architecture | [Terminal documentation](https://github.com/thomas-sartini/ble-booking-system/blob/main/terminal/README.md) |
-| T-047 | Firmware framework and BLE library | [Firmware stack](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/hardware/firmware-stack.md) |
-| T-069 | BLE advertising and discovery | [Advertising and discovery](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/specs/ble/advertising-and-discovery.md) |
-
-: Spikes and where their results are documented
 
 ## Answers to the Questions of Chapter 2
 
