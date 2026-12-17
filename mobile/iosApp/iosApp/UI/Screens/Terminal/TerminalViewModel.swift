@@ -62,7 +62,7 @@ final class TerminalViewModel {
             }
             operation = booking.status == .checkedIn ? .checkOut(booking) : .checkIn(booking)
         } catch {
-            if !Task.isCancelled { showError(Self.errorMessage(error)) }
+            if !Task.isCancelled { showFailure(error) }
         }
     }
 
@@ -107,16 +107,28 @@ final class TerminalViewModel {
             }
         } catch {
             if !Task.isCancelled {
-                if (Self.kotlinError(error) as? BleAccessException)?.reason == .pendingOperation {
+                if Self.isPendingOperation(error) {
                     self.operation = nil
                 }
-                showError(Self.errorMessage(error))
+                showFailure(error)
             }
         }
     }
 
     private func showError(_ resource: LocalizedStringResource) {
         message = MessageData(text: String(localized: resource), type: .error)
+    }
+
+    private func showFailure(_ error: Error) {
+        if Self.isPendingOperation(error) {
+            message = MessageData(text: String(localized: "terminal_action_unknown"), type: .warning)
+        } else {
+            showError(Self.errorMessage(error))
+        }
+    }
+
+    private static func isPendingOperation(_ error: Error) -> Bool {
+        (kotlinError(error) as? BleAccessException)?.reason == .pendingOperation
     }
 
     private static func kotlinError(_ error: Error) -> Any? {
@@ -158,17 +170,11 @@ final class TerminalViewModel {
             case .pendingOperation: return "terminal_action_unknown"
             default: return "ticket_failed"
             }
-        case let core as MobileCoreException:
-            switch core.code {
-            case .networkError: return "ticket_network"
-            case .unauthorized: return "bookings_session_expired"
-            case .forbidden: return "ticket_forbidden"
-            case .notFound: return "ticket_booking_unavailable"
-            case .deviceKeyError: return "ticket_device"
-            default: return "ticket_failed"
-            }
         default:
-            return "ticket_failed"
+            if CoreErrorMessages.code(for: error) == .notFound {
+                return "ticket_booking_unavailable"
+            }
+            return CoreErrorMessages.resource(for: error, fallback: "ticket_failed")
         }
     }
 }

@@ -39,7 +39,9 @@ final class HomeViewModel {
             userProfile = profile
         } catch {
             if !Task.isCancelled {
-                profileError = Self.loadError(error, fallback: "home_profile_error")
+                profileError = String(localized: CoreErrorMessages.resource(
+                    for: error, fallback: "home_profile_error"
+                ))
             }
         }
     }
@@ -60,16 +62,11 @@ final class HomeViewModel {
             pendingOperation = pending
         } catch {
             if !Task.isCancelled {
-                pendingError = Self.loadError(error, fallback: "home_pending_error")
+                pendingError = String(localized: CoreErrorMessages.resource(
+                    for: error, fallback: "home_pending_error"
+                ))
             }
         }
-    }
-
-    private static func loadError(_ error: Error, fallback: LocalizedStringResource) -> String {
-        let exception = (error as NSError).userInfo["KotlinException"] as? MobileCoreException
-        return exception?.code == .unauthorized
-            ? String(localized: "bookings_session_expired")
-            : String(localized: fallback)
     }
 
     func logout() {
@@ -97,20 +94,9 @@ final class HomeViewModel {
             } catch {
                 guard !Task.isCancelled else { return }
 
-                let nsError = error as NSError
-                let coreError = (error as? MobileCoreException)
-                    ?? (nsError.userInfo["KotlinException"] as? MobileCoreException)
-
-                if let backendMessage = coreError?.message, !backendMessage.isEmpty {
-                    self.errorMessage = backendMessage
-                } else if let codeMessage = coreError?.code.message, !codeMessage.isEmpty {
-                    self.errorMessage = codeMessage
-                } else if !nsError.localizedDescription.isEmpty,
-                          !nsError.localizedDescription.contains("KotlinException error") {
-                    self.errorMessage = nsError.localizedDescription
-                } else {
-                    self.errorMessage = String(localized: "logout_error")
-                }
+                self.errorMessage = String(localized: CoreErrorMessages.resource(
+                    for: error, fallback: "logout_error"
+                ))
             }
         }
     }

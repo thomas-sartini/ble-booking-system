@@ -623,7 +623,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bluetooth discovery is unavailable on this device."
+            "value": "Bluetooth LE is not supported on this device."
           }
         }
       }
@@ -645,7 +645,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to start Bluetooth discovery."
+            "value": "Bluetooth scan failed. Please try again."
           }
         }
       }
@@ -788,7 +788,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to check the signal. Check Bluetooth and try again."
+            "value": "Unable to check the signal. Check Bluetooth and permissions, then try again."
           }
         }
       }

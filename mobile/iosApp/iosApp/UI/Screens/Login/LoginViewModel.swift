@@ -63,20 +63,9 @@ final class LoginViewModel {
             } catch {
                 guard !Task.isCancelled else { return }
 
-                let nsError = error as NSError
-                let coreError = (error as? MobileCoreException)
-                    ?? (nsError.userInfo["KotlinException"] as? MobileCoreException)
-
-                if let backendMessage = coreError?.message, !backendMessage.isEmpty {
-                    self.errorMessage = backendMessage
-                } else if let codeMessage = coreError?.code.message, !codeMessage.isEmpty {
-                    self.errorMessage = codeMessage
-                } else if !nsError.localizedDescription.isEmpty,
-                          !nsError.localizedDescription.contains("KotlinException error") {
-                    self.errorMessage = nsError.localizedDescription
-                } else {
-                    self.errorMessage = String(localized: "login_error_failed")
-                }
+                self.errorMessage = String(localized: CoreErrorMessages.resource(
+                    for: error, fallback: "login_error_failed"
+                ))
             }
         }
     }

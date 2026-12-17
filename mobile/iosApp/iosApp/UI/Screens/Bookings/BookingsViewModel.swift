@@ -37,9 +37,7 @@ final class BookingsViewModel {
                 state = previousState
                 return
             }
-            let coreError = (error as? MobileCoreException)
-                ?? ((error as NSError).userInfo["KotlinException"] as? MobileCoreException)
-            state = .failed(sessionExpired: coreError?.code == .unauthorized)
+            state = .failed(sessionExpired: CoreErrorMessages.code(for: error) == .unauthorized)
         }
     }
 }
