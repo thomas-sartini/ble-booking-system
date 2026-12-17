@@ -1,0 +1,18 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "22px"}, "flowchart": {"wrappingWidth": 420}}}%%
+flowchart LR
+    browser["<b>Browser</b>"]
+    phone["<b>Smartphone</b><br/>Android app (Jetpack Compose)<br/>iOS app (SwiftUI)<br/>shared Kotlin Multiplatform core"]
+    subgraph railway["Railway"]
+        web["<b>Web app</b><br/>React 19, TypeScript<br/>served by nginx"]
+        backend["<b>Backend</b><br/>Java 25, Spring Boot 4.1<br/>Spring Modulith"]
+        db[("<b>PostgreSQL 18</b><br/>Flyway")]
+    end
+    brevo["<b>Brevo</b><br/>email"]
+    terminal["<b>Door terminal</b><br/>Arduino Nano ESP32<br/>NimBLE, mbedTLS<br/>servo, door contact, clock"]
+
+    browser -->|"HTTPS"| web
+    browser -->|"REST, HTTPS"| backend
+    phone -->|"REST, HTTPS"| backend
+    phone <-->|"BLE L2CAP, TLS 1.2"| terminal
+    backend --> db
+    backend -->|"HTTPS API"| brevo
