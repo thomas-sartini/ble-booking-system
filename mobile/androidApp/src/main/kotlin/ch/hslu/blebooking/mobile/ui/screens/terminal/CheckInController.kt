@@ -2,6 +2,8 @@ package ch.hslu.blebooking.mobile.ui.screens.terminal
 
 import ch.hslu.blebooking.mobile.api.main.MobileCoreApi
 import ch.hslu.blebooking.mobile.communication.ble.model.Terminal
+import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessError
+import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessException
 import ch.hslu.blebooking.mobile.feature.terminal.model.BleAccessStatus
 import ch.hslu.blebooking.mobile.feature.booking.model.Booking
 import ch.hslu.blebooking.mobile.feature.booking.model.BookingStatus
@@ -87,8 +89,10 @@ class CheckInController(private val core: MobileCoreApi, private val scope: Coro
                 val checkedIn = completed && !current.pendingRecovery && booking?.status == BookingStatus.BOOKED
                 mutableState.value = current.copy(
                     booking = if (checkedIn) booking.copy(status = BookingStatus.CHECKED_IN) else booking,
-                    phase = if ((completed && !checkedIn) || result.status == BleAccessStatus.OUTCOME_UNKNOWN)
-                        TerminalUiPhase.FINISHED else TerminalUiPhase.READY,
+                    // An unconfirmed or retryable result stays pending: the next action asks the
+                    // terminal how it ended instead of ending the screen.
+                    pendingRecovery = result.status != BleAccessStatus.COMPLETED && current.operation != null,
+                    phase = if (completed && !checkedIn) TerminalUiPhase.FINISHED else TerminalUiPhase.READY,
                     message = when (result.status) {
                         BleAccessStatus.COMPLETED -> CheckInMessage.COMPLETED
                         BleAccessStatus.OUTCOME_UNKNOWN -> CheckInMessage.UNKNOWN
@@ -98,13 +102,27 @@ class CheckInController(private val core: MobileCoreApi, private val scope: Coro
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                mutableState.value = current.copy(message = messageFor(e))
+                val pendingElsewhere = e is BleAccessException && e.reason == BleAccessError.PENDING_OPERATION
+                mutableState.value = current.copy(
+                    message = messageFor(e),
+                    // A saved operation for this booking must be recovered, not started again.
+                    pendingRecovery = current.pendingRecovery ||
+                        (pendingElsewhere && pendingBelongsTo(booking))
+                )
             } finally {
                 if (state.value.running) {
                     mutableState.value = state.value.copy(phase = TerminalUiPhase.READY)
                 }
             }
         }
+    }
+
+    private suspend fun pendingBelongsTo(booking: Booking?): Boolean = try {
+        booking != null && core.getPendingOperationInfo()?.bookingId?.toString() == booking.id
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     /** Diagnostic path: backend request and validation only, never the check-in protocol. */

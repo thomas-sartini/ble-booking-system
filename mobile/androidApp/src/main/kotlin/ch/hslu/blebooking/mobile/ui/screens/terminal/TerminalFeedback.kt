@@ -17,11 +17,14 @@ internal fun TicketPreviewCard(state: CheckInUiState, onReloadBooking: () -> Uni
     val colors = MaterialTheme.colorScheme
     val success = state.message == CheckInMessage.TICKET_READY ||
         state.message == CheckInMessage.COMPLETED
-    val error = state.message != null && !success
+    // Same split as iOS: an unconfirmed or retryable result is a warning, not a failure.
+    val warning = state.message == CheckInMessage.UNKNOWN || state.message == CheckInMessage.RETRYABLE
+    val error = state.message != null && !success && !warning
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = when {
             success -> colors.primaryContainer
+            warning -> colors.tertiaryContainer
             error -> colors.errorContainer
             else -> colors.surfaceVariant
         }),
@@ -32,7 +35,8 @@ internal fun TicketPreviewCard(state: CheckInUiState, onReloadBooking: () -> Uni
                 Text(stringResource(R.string.ticket_booking_loading))
             }
             state.message?.let { Text(stringResource(it.resourceId()), fontWeight = FontWeight.Medium) }
-            if (!state.loading && state.booking == null && state.message != CheckInMessage.CHOOSE_BOOKING) {
+            if (!state.loading && state.booking == null && !state.pendingRecovery &&
+                state.message != CheckInMessage.CHOOSE_BOOKING) {
                 TextButton(onClick = onReloadBooking) { Text(stringResource(R.string.session_restore_retry)) }
             }
         }
