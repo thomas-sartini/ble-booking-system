@@ -1,0 +1,187 @@
+﻿2026-12-16 18:26:17.250 [log] started on COM7
+2026-12-16 18:26:17.747 {"provisioned":true,"tid":4,"rid":5,"label":"Lending Station 01","lastEvent":0,"ack":0,"unacked":0,"clock":"TRUSTED","fw":"0.1.0","proto":4,"setupMode":false,"certificate":true}
+2026-12-16 18:29:21.759 [ble-link] Advertising.
+2026-12-16 18:29:21.802 [ble-diag] t=208527 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 18:29:21.805 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 18:29:21.808 [ble-diag] uptime 208 s, last reset reason 1, free heap 236136
+2026-12-16 18:29:21.810 [ble-session] t=208529 ms State: Idle -> AwaitChannel
+2026-12-16 18:29:22.165 [ble-diag] t=208891 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 18:29:22.553 [ble-diag] t=209280 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 18:29:22.584 [ble-diag] t=209311 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 18:29:22.590 [ble-diag] t=209311 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 18:29:22.591 [ble-link] L2CAP channel opened.
+2026-12-16 18:29:22.592 [ble-session] t=209312 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 18:29:22.616 [ble-diag] t=209343 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 18:29:22.939 [ble-diag] t=209664 ms CoC write 633 bytes done in 1 ms
+2026-12-16 18:29:22.975 [ble-session] t=209701 ms TLS handshake failed (mbedTLS error -0x7780).
+2026-12-16 18:29:22.976 [ble-session] t=209702 ms Disconnecting: TLS handshake failed.
+2026-12-16 18:29:22.977 [ble-session] t=209702 ms State: TlsHandshake -> Idle
+2026-12-16 18:29:22.978 [ble-diag] t=209701 ms L2CAP CoC disconnected
+2026-12-16 18:29:22.978 [ble-link] L2CAP channel closed.
+2026-12-16 18:29:22.993 [ble-diag] t=209717 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 18:29:22.996 [ble-link] Phone disconnected.
+2026-12-16 18:29:23.758 [ble-link] Advertising.
+2026-12-16 18:32:47.667 [ble-link] Advertising.
+2026-12-16 18:32:47.727 [ble-diag] t=414453 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 18:32:47.730 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 18:32:47.732 [ble-diag] uptime 414 s, last reset reason 1, free heap 235936
+2026-12-16 18:32:47.734 [ble-session] t=414454 ms State: Idle -> AwaitChannel
+2026-12-16 18:32:48.100 [ble-diag] t=414827 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 18:32:48.551 [ble-diag] t=415276 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 18:32:48.594 [ble-diag] t=415321 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 18:32:48.596 [ble-diag] t=415321 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 18:32:48.598 [ble-link] L2CAP channel opened.
+2026-12-16 18:32:48.603 [ble-session] t=415323 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 18:32:48.626 [ble-diag] t=415353 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 18:32:48.948 [ble-diag] t=415675 ms CoC write 633 bytes done in 1 ms
+2026-12-16 18:32:49.206 [ble-session] t=415935 ms TLS handshake done after 611 ms.
+2026-12-16 18:32:49.207 [ble-session] t=415935 ms State: TlsHandshake -> AwaitHello
+2026-12-16 18:32:49.210 [ble-diag] t=415935 ms CoC write 51 bytes done in 0 ms
+2026-12-16 18:32:49.285 [ble-session] t=416013 ms State: AwaitHello -> Ready
+2026-12-16 18:32:49.288 [ble-diag] t=416013 ms CoC write 70 bytes done in 0 ms
+2026-12-16 18:32:49.755 [ble-diag] t=416481 ms CoC write 71 bytes done in 0 ms
+2026-12-16 18:32:50.203 [ble-diag] t=416926 ms CoC write 98 bytes done in 0 ms
+2026-12-16 18:32:50.926 [access] CHECK_IN booking 43, event 1: latch released.
+2026-12-16 18:32:50.928 [ble-diag] t=417656 ms CoC write 353 bytes done in 1 ms
+2026-12-16 18:32:51.694 [ble-diag] t=418420 ms CoC write 71 bytes done in 0 ms
+2026-12-16 18:32:51.732 [ble-diag] t=418458 ms CoC write 64 bytes done in 0 ms
+2026-12-16 18:32:51.790 [ble-diag] t=418516 ms L2CAP CoC disconnected
+2026-12-16 18:32:51.794 [ble-link] L2CAP channel closed.
+2026-12-16 18:32:51.797 [ble-session] t=418517 ms Disconnecting: L2CAP channel closed.
+2026-12-16 18:32:51.799 [ble-session] t=418517 ms State: Ready -> Idle
+2026-12-16 18:32:51.805 [ble-diag] t=418532 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 18:32:51.806 [ble-link] Phone disconnected.
+2026-12-16 18:32:51.807 [ble-link] Advertising.
+2026-12-16 19:17:02.189 [access] Booking 43 is overdue and the door is open: warning until it is closed.
+2026-12-16 19:19:45.323 [ble-link] Advertising.
+2026-12-16 19:19:45.360 [ble-diag] t=3232101 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 19:19:45.363 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 19:19:45.366 [ble-diag] uptime 3232 s, last reset reason 1, free heap 235444
+2026-12-16 19:19:45.368 [ble-session] t=3232103 ms State: Idle -> AwaitChannel
+2026-12-16 19:19:45.731 [ble-diag] t=3232472 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 19:19:46.119 [ble-diag] t=3232861 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 19:19:46.165 [ble-diag] t=3232906 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 19:19:46.167 [ble-diag] t=3232906 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 19:19:46.169 [ble-link] L2CAP channel opened.
+2026-12-16 19:19:46.170 [ble-session] t=3232908 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 19:19:46.212 [ble-diag] t=3232953 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 19:19:46.531 [ble-diag] t=3233271 ms CoC write 635 bytes done in 0 ms
+2026-12-16 19:19:46.777 [ble-session] t=3233519 ms TLS handshake done after 610 ms.
+2026-12-16 19:19:46.780 [ble-session] t=3233519 ms State: TlsHandshake -> AwaitHello
+2026-12-16 19:19:46.783 [ble-diag] t=3233519 ms CoC write 51 bytes done in 0 ms
+2026-12-16 19:19:46.842 [ble-session] t=3233584 ms State: AwaitHello -> Ready
+2026-12-16 19:19:46.844 [ble-diag] t=3233584 ms CoC write 70 bytes done in 0 ms
+2026-12-16 19:19:47.266 [ble-diag] t=3234003 ms CoC write 71 bytes done in 1 ms
+2026-12-16 19:19:47.696 [ble-diag] t=3234436 ms CoC write 98 bytes done in 0 ms
+2026-12-16 19:19:48.160 [access] Rejected: DOOR_OPEN
+2026-12-16 19:19:48.163 [ble-session] t=3234902 ms Sent ERROR DOOR_OPEN.
+2026-12-16 19:19:48.166 [ble-session] t=3234903 ms State: Ready -> Closing
+2026-12-16 19:19:48.169 [ble-diag] t=3234902 ms CoC write 63 bytes done in 0 ms
+2026-12-16 19:19:48.170 [ble-diag] t=3234903 ms CoC write 31 bytes done in 0 ms
+2026-12-16 19:19:48.205 [ble-diag] t=3234947 ms L2CAP CoC disconnected
+2026-12-16 19:19:48.207 [ble-link] L2CAP channel closed.
+2026-12-16 19:19:48.211 [ble-session] t=3234948 ms Disconnecting: L2CAP channel closed.
+2026-12-16 19:19:48.214 [ble-session] t=3234949 ms State: Closing -> Idle
+2026-12-16 19:19:48.228 [ble-diag] t=3234963 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 19:19:48.230 [ble-link] Phone disconnected.
+2026-12-16 19:19:48.233 [ble-link] Advertising.
+2026-12-16 19:19:58.447 [ble-link] Advertising.
+2026-12-16 19:19:58.501 [ble-diag] t=3245242 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 19:19:58.505 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 19:19:58.509 [ble-diag] uptime 3245 s, last reset reason 1, free heap 235264
+2026-12-16 19:19:58.512 [ble-session] t=3245243 ms State: Idle -> AwaitChannel
+2026-12-16 19:19:58.869 [ble-diag] t=3245611 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 19:19:59.289 [ble-diag] t=3246030 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 19:19:59.335 [ble-diag] t=3246075 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 19:19:59.339 [ble-diag] t=3246075 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 19:19:59.341 [ble-link] L2CAP channel opened.
+2026-12-16 19:19:59.344 [ble-session] t=3246077 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 19:19:59.365 [ble-diag] t=3246107 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 19:19:59.687 [ble-diag] t=3246428 ms CoC write 635 bytes done in 1 ms
+2026-12-16 19:19:59.918 [ble-session] t=3246658 ms TLS handshake done after 580 ms.
+2026-12-16 19:19:59.922 [ble-session] t=3246659 ms State: TlsHandshake -> AwaitHello
+2026-12-16 19:19:59.925 [ble-diag] t=3246658 ms CoC write 51 bytes done in 0 ms
+2026-12-16 19:20:00.012 [ble-session] t=3246753 ms State: AwaitHello -> Ready
+2026-12-16 19:20:00.016 [ble-diag] t=3246753 ms CoC write 70 bytes done in 0 ms
+2026-12-16 19:20:00.480 [ble-diag] t=3247218 ms CoC write 71 bytes done in 1 ms
+2026-12-16 19:20:00.895 [ble-diag] t=3247635 ms CoC write 98 bytes done in 0 ms
+2026-12-16 19:20:01.372 [access] Rejected: DOOR_OPEN
+2026-12-16 19:20:01.378 [ble-session] t=3248116 ms Sent ERROR DOOR_OPEN.
+2026-12-16 19:20:01.380 [ble-session] t=3248117 ms State: Ready -> Closing
+2026-12-16 19:20:01.382 [ble-diag] t=3248116 ms CoC write 63 bytes done in 0 ms
+2026-12-16 19:20:01.385 [ble-diag] t=3248117 ms CoC write 31 bytes done in 0 ms
+2026-12-16 19:20:01.405 [ble-diag] t=3248146 ms L2CAP CoC disconnected
+2026-12-16 19:20:01.407 [ble-link] L2CAP channel closed.
+2026-12-16 19:20:01.409 [ble-session] t=3248147 ms Disconnecting: L2CAP channel closed.
+2026-12-16 19:20:01.412 [ble-session] t=3248148 ms State: Closing -> Idle
+2026-12-16 19:20:01.419 [ble-diag] t=3248162 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 19:20:01.422 [ble-link] Phone disconnected.
+2026-12-16 19:20:01.425 [ble-link] Advertising.
+2026-12-16 19:20:45.477 [access] Overdue warning stopped.
+2026-12-16 19:20:45.700 [access] AUTO_END booking 43, event 2: latch locks.
+2026-12-16 19:20:46.076 [access] Latch locked.
+2026-12-16 19:21:23.082 [ble-link] Advertising.
+2026-12-16 19:21:23.132 [ble-diag] t=3329874 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 19:21:23.135 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 19:21:23.138 [ble-diag] uptime 3329 s, last reset reason 1, free heap 235460
+2026-12-16 19:21:23.139 [ble-session] t=3329876 ms State: Idle -> AwaitChannel
+2026-12-16 19:21:23.499 [ble-diag] t=3330242 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 19:21:23.906 [ble-diag] t=3330646 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 19:21:23.950 [ble-diag] t=3330691 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 19:21:23.954 [ble-diag] t=3330691 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 19:21:23.955 [ble-link] L2CAP channel opened.
+2026-12-16 19:21:23.958 [ble-session] t=3330693 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 19:21:23.981 [ble-diag] t=3330723 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 19:21:24.299 [ble-diag] t=3331040 ms CoC write 633 bytes done in 0 ms
+2026-12-16 19:21:24.517 [ble-session] t=3331260 ms TLS handshake done after 566 ms.
+2026-12-16 19:21:24.518 [ble-session] t=3331260 ms State: TlsHandshake -> AwaitHello
+2026-12-16 19:21:24.520 [ble-diag] t=3331260 ms CoC write 51 bytes done in 1 ms
+2026-12-16 19:21:24.612 [ble-session] t=3331354 ms State: AwaitHello -> Ready
+2026-12-16 19:21:24.614 [ble-diag] t=3331354 ms CoC write 70 bytes done in 0 ms
+2026-12-16 19:21:25.091 [ble-diag] t=3331832 ms CoC write 71 bytes done in 0 ms
+2026-12-16 19:21:25.528 [ble-diag] t=3332266 ms CoC write 98 bytes done in 0 ms
+2026-12-16 19:21:26.202 [access] CHECK_IN booking 44, event 3: latch released.
+2026-12-16 19:21:26.206 [ble-diag] t=3332947 ms CoC write 353 bytes done in 0 ms
+2026-12-16 19:21:27.049 [ble-diag] t=3333791 ms CoC write 71 bytes done in 1 ms
+2026-12-16 19:21:27.131 [ble-diag] t=3333873 ms CoC write 589 bytes done in 1 ms
+2026-12-16 19:21:28.123 [ble-diag] t=3334865 ms CoC write 71 bytes done in 1 ms
+2026-12-16 19:21:28.168 [ble-diag] t=3334908 ms CoC write 64 bytes done in 0 ms
+2026-12-16 19:21:28.210 [ble-diag] t=3334951 ms L2CAP CoC disconnected
+2026-12-16 19:21:28.213 [ble-link] L2CAP channel closed.
+2026-12-16 19:21:28.216 [ble-session] t=3334952 ms Disconnecting: L2CAP channel closed.
+2026-12-16 19:21:28.218 [ble-session] t=3334953 ms State: Ready -> Idle
+2026-12-16 19:21:28.225 [ble-diag] t=3334967 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 19:21:28.227 [ble-link] Phone disconnected.
+2026-12-16 19:21:28.229 [ble-link] Advertising.
+2026-12-16 19:24:06.345 [ble-link] Advertising.
+2026-12-16 19:24:06.397 [ble-diag] t=3493138 ms GAP connected, handle 1, interval 24 x 1.25 ms
+2026-12-16 19:24:06.400 [ble-link] Phone connected. Advertising stopped.
+2026-12-16 19:24:06.404 [ble-diag] uptime 3493 s, last reset reason 1, free heap 235164
+2026-12-16 19:24:06.407 [ble-session] t=3493140 ms State: Idle -> AwaitChannel
+2026-12-16 19:24:06.760 [ble-diag] t=3493502 ms conn params: interval 12 x 1.25 ms, timeout 400 x 10 ms
+2026-12-16 19:24:07.150 [ble-diag] t=3493891 ms LE_PSM characteristic read (handle 1, ATT MTU 23)
+2026-12-16 19:24:07.195 [ble-diag] t=3493937 ms L2CAP CoC request on PSM 0x0080: accepted
+2026-12-16 19:24:07.198 [ble-diag] t=3493937 ms L2CAP CoC connected, negotiated SDU MTU 512
+2026-12-16 19:24:07.199 [ble-link] L2CAP channel opened.
+2026-12-16 19:24:07.202 [ble-session] t=3493938 ms State: AwaitChannel -> TlsHandshake
+2026-12-16 19:24:07.227 [ble-diag] t=3493969 ms first CoC data: 93 bytes, first byte 0x16
+2026-12-16 19:24:07.548 [ble-diag] t=3494287 ms CoC write 633 bytes done in 0 ms
+2026-12-16 19:24:07.748 [ble-session] t=3494490 ms TLS handshake done after 551 ms.
+2026-12-16 19:24:07.752 [ble-session] t=3494490 ms State: TlsHandshake -> AwaitHello
+2026-12-16 19:24:07.755 [ble-diag] t=3494490 ms CoC write 51 bytes done in 1 ms
+2026-12-16 19:24:07.796 [ble-session] t=3494539 ms State: AwaitHello -> Ready
+2026-12-16 19:24:07.799 [ble-diag] t=3494539 ms CoC write 70 bytes done in 0 ms
+2026-12-16 19:24:08.222 [ble-diag] t=3494962 ms CoC write 71 bytes done in 0 ms
+2026-12-16 19:24:08.266 [ble-diag] t=3495007 ms CoC write 98 bytes done in 0 ms
+2026-12-16 19:24:09.041 [access] CHECK_OUT booking 44, event 4: latch locked.
+2026-12-16 19:24:09.073 [ble-diag] t=3495785 ms CoC write 319 bytes done in 1 ms
+2026-12-16 19:24:09.851 [ble-diag] t=3496590 ms CoC write 71 bytes done in 0 ms
+2026-12-16 19:24:09.884 [ble-diag] t=3496624 ms CoC write 64 bytes done in 0 ms
+2026-12-16 19:24:09.924 [ble-diag] t=3496667 ms L2CAP CoC disconnected
+2026-12-16 19:24:09.927 [ble-link] L2CAP channel closed.
+2026-12-16 19:24:09.930 [ble-session] t=3496667 ms Disconnecting: L2CAP channel closed.
+2026-12-16 19:24:09.934 [ble-session] t=3496668 ms State: Ready -> Idle
+2026-12-16 19:24:09.940 [ble-diag] t=3496683 ms GAP disconnected, handle 1, reason 0x216
+2026-12-16 19:24:09.942 [ble-link] Phone disconnected.
+2026-12-16 19:24:09.944 [ble-link] Advertising.
+2026-12-16 19:32:14.232 [log] stopped
