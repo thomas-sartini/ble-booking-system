@@ -17,9 +17,10 @@ import ch.hslu.blebooking.mobile.ui.components.MessageData
 import ch.hslu.blebooking.mobile.ui.components.MessageType
 import ch.hslu.blebooking.mobile.ui.screens.home.HomeScreen
 import ch.hslu.blebooking.mobile.ui.screens.bookings.BookingView
+import ch.hslu.blebooking.mobile.ui.screens.forgotpassword.ForgotPasswordScreen
 import ch.hslu.blebooking.mobile.ui.screens.login.LoginScreen
 
-enum class AppScreens { LOGIN, HOME, BOOKINGS, SCANNING, TERMINAL }
+enum class AppScreens { LOGIN, FORGOT_PASSWORD, HOME, BOOKINGS, SCANNING, TERMINAL }
 
 @Composable
 fun AppNavHost(
@@ -91,6 +92,9 @@ fun AppNavHost(
             val messageData = text?.let { MessageData(text = it, type = type) }
 
             LoginScreen(navController = navController, messageData = messageData)
+        }
+        composable(AppScreens.FORGOT_PASSWORD.name) {
+            ForgotPasswordScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = "${AppScreens.HOME.name}?message={message}&type={type}",
