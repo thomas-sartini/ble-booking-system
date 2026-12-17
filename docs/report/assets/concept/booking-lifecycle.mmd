@@ -1,0 +1,11 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "22px"}}}%%
+stateDiagram-v2
+    direction LR
+    [*] --> BOOKED
+    BOOKED --> CANCELLED : cancelled until start − 10 min
+    BOOKED --> CHECKED_IN : CHECK_IN receipt
+    BOOKED --> NO_SHOW : no check-in until the end
+    NO_SHOW --> CHECKED_IN : late receipt
+    CHECKED_IN --> COMPLETED : CHECK_OUT / AUTO_END receipt, or no end after 24 h
+    COMPLETED --> [*] : invoice
+    NO_SHOW --> [*] : invoice

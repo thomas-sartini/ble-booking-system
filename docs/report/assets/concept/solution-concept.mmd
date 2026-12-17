@@ -1,0 +1,10 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "22px"}}}%%
+flowchart LR
+    backend["<b>Backend</b><br/>online<br/>signs tickets and updates"]
+    phone["<b>Smartphone</b><br/>online courier<br/>holds the device key"]
+    terminal["<b>Door terminal</b><br/>offline<br/>signs receipts"]
+
+    backend -- "1  signed ticket" --> phone
+    phone -- "4  receipt upload" --> backend
+    phone -- "2  ticket + device proof" --> terminal
+    terminal -- "3  signed receipt" --> phone
