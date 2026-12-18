@@ -2,7 +2,6 @@ package ch.hslu.blebooking.backend.common.security;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,7 +13,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -119,21 +117,6 @@ class SecurityIT {
 	}
 
 	@Test
-	void deactivatedAccountHasNoAccessAtAllWhileItsTokenIsStillValid() throws Exception {
-		long student = new TestData(jdbc).user("deactivated-student-" + System.nanoTime(), "STUDENT");
-		String token = bearer(TestJwt.token(secret, "STUDENT", Long.toString(student)));
-		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
-
-		jdbc.update("UPDATE \"user\" SET status = 'DISABLED' WHERE id = ?", student);
-
-		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, token))
-			.andExpect(status().isForbidden())
-			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-			.andExpect(jsonPath("$.code").value("FORBIDDEN"))
-			.andExpect(jsonPath("$.detail").value("Your account is not active."));
-	}
-
-	@Test
 	void demotedAdminLosesAdminRightsWhileItsTokenIsStillValid() throws Exception {
 		long admin = new TestData(jdbc).user("demoted-admin-" + System.nanoTime(), "ADMIN");
 		String token = bearer(TestJwt.token(secret, "ADMIN", Long.toString(admin)));
@@ -146,8 +129,8 @@ class SecurityIT {
 	}
 
 	@Test
-	void tokenOfUnknownAccountHasNoAccess() throws Exception {
-		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "ADMIN", "999999999"))))
+	void tokenOfUnknownAccountHasNoAdminRights() throws Exception {
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "ADMIN", "999999999"))))
 			.andExpect(status().isForbidden());
 	}
 

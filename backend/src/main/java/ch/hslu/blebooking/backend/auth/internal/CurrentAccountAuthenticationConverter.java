@@ -21,9 +21,9 @@ import ch.hslu.blebooking.backend.user.UserStatus;
  * keep using the admin API, and a demoted admin keep the ADMIN role, until the token expires.
  * <p>
  * The role comes from the database and replaces the token's {@code role} claim, so controllers that read the claim see
- * the current role as well. Only an ACTIVE account gets its role as authority: a deactivated or unknown account is
- * authenticated without any authority, and the SecurityConfig, which requires a role for every endpoint, answers
- * {@code 403 FORBIDDEN "Your account is not active."}. Costs one primary-key lookup per request.
+ * the current role as well. Only an ACTIVE account gets its role as authority: a deactivated or deleted account is
+ * authenticated without any authority, so every role-protected endpoint answers {@code 403}, and the services keep
+ * answering {@code 403 FORBIDDEN "Your account is not active."} as before. Costs one primary-key lookup per request.
  */
 @Component
 class CurrentAccountAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
