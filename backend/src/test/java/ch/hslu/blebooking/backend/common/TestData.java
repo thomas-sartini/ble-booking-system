@@ -27,6 +27,17 @@ public final class TestData {
 		}
 	}
 
+	/**
+	 * Id (as the token subject) of an ACTIVE user with the role, created on first use. For tests that only need a valid
+	 * token of a role: the backend checks on every request that the account exists and is ACTIVE, and takes the role
+	 * from the database.
+	 */
+	public String roleUserId(String role) {
+		String username = "token-" + role.toLowerCase();
+		var ids = jdbc.queryForList("SELECT id FROM \"user\" WHERE username = ?", Long.class, username);
+		return Long.toString(ids.isEmpty() ? user(username, role) : ids.getFirst());
+	}
+
 	public long user(String username, String role) {
 		return user(username, role, null);
 	}

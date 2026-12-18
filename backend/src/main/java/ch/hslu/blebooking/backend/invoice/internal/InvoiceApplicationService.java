@@ -71,6 +71,11 @@ class InvoiceApplicationService {
 				"Your invoice " + invoice.getInvoiceNumber() + " is available at " + webBaseUrl() + "/invoices"));
 	}
 
+	/**
+	 * Creates the invoice of a finished booking, or corrects it when the booking finishes a second time. That happens
+	 * when a CHECK_IN receipt reaches the backend only after the booking was marked NO_SHOW (LATE_SYNC, ble-protocol
+	 * §13.2): the booking becomes CHECKED_IN and later COMPLETED, so the no-show invoice must give way to the usage.
+	 */
 	@Transactional
 	Optional<Invoice> create(BookingFinished event) {
 		if (event.status() != BookingStatus.COMPLETED && event.status() != BookingStatus.NO_SHOW) {
@@ -83,23 +88,17 @@ class InvoiceApplicationService {
 			}
 			return null;
 		});
-		if (invoices.existsByBookingId(event.bookingId())) {
-			return Optional.empty();
-		}
 		OwnedBooking owned = bookings.findById(event.bookingId()).orElse(null);
 		if (owned == null || owned.booking().status() == BookingStatus.CANCELLED) {
 			return Optional.empty();
 		}
-		BookingDto booking = owned.booking();
-		BigDecimal lockedPrice = new BigDecimal(booking.price());
-		Instant bookedStart = booking.start().toInstant();
-		Instant bookedEnd = booking.end().toInstant();
-		Instant actualStart = event.actualStart();
-		Instant actualEnd = event.actualEnd();
-		boolean noShow = event.status() == BookingStatus.NO_SHOW;
-		InvoicePricing.Breakdown breakdown = InvoicePricing.calculate(lockedPrice, bookedStart, bookedEnd, actualStart,
-				actualEnd, event.endReason(), noShow);
-		BigDecimal total = breakdown.total();
+		Billing billing = bill(owned.booking(), event);
+		Optional<Invoice> existing = invoices.findByBookingId(event.bookingId());
+		if (existing.isPresent()) {
+			correct(existing.get(), owned, billing);
+			return Optional.empty();
+		}
+		BigDecimal total = billing.breakdown().total();
 		if (total.compareTo(MINIMUM_QR_AMOUNT) < 0) {
 			audit.record(new AuditEntry(null, "INVOICE_SKIPPED", "BOOKING", event.bookingId(), AuditOutcome.SUCCESS,
 					Map.of("bookingId", event.bookingId(), "reason", "zero amount")));
@@ -109,8 +108,60 @@ class InvoiceApplicationService {
 		long sequence = invoices.nextInvoiceNumber();
 		String number = "RE-" + invoiceDate.getYear() + "-" + String.format("%06d", sequence);
 		BillReference reference = BillReference.forInvoice(number);
+		Invoice invoice = new Invoice(number, event.bookingId(), owned.ownerId(), total, billing.calculationJson(),
+				reference.reference(), invoiceDate.plusDays(30));
+		invoice.setPdfData(renderPdf(invoice, owned, billing));
+		invoices.saveAndFlush(invoice);
+		audit.record(new AuditEntry(null, "INVOICE_CREATED", "INVOICE", invoice.getId(), AuditOutcome.SUCCESS,
+				Map.of("bookingId", event.bookingId(), "invoiceNumber", number)));
+		events.publishEvent(new InvoiceCreated(invoice.getId()));
+		return Optional.of(invoice);
+	}
+
+	/**
+	 * Brings an existing invoice in line with a booking that finished again. A DUE invoice gets the new amount,
+	 * calculation and PDF under its number, and the owner an email (INVOICE_CORRECTED). An invoice that is already
+	 * PENDING or PAID, or a new amount below the QR-bill minimum, is left as it is and flagged for an admin
+	 * (INVOICE_CORRECTION_REQUIRED, WARNING), because money may already have moved.
+	 */
+	private void correct(Invoice invoice, OwnedBooking owned, Billing billing) {
+		BigDecimal oldTotal = invoice.getFinalPrice();
+		BigDecimal newTotal = billing.breakdown().total();
+		// compared as JSON trees: PostgreSQL stores jsonb with its own key order and spacing
+		if (json.readTree(billing.calculationJson()).equals(json.readTree(invoice.getCalculationJson()))) {
+			return; // the same result again, e.g. a redelivered event
+		}
+		Map<String, Object> details = Map.of("bookingId", invoice.getBookingId(), "invoiceNumber",
+				invoice.getInvoiceNumber(), "oldTotal", oldTotal.toPlainString(), "newTotal", newTotal.toPlainString());
+		if (!"DUE".equals(invoice.getStatus()) || newTotal.compareTo(MINIMUM_QR_AMOUNT) < 0) {
+			audit.record(new AuditEntry(null, "INVOICE_CORRECTION_REQUIRED", "INVOICE", invoice.getId(),
+					AuditOutcome.WARNING, details));
+			return;
+		}
+		invoice.correct(newTotal, billing.calculationJson());
+		invoice.setPdfData(renderPdf(invoice, owned, billing));
+		invoices.saveAndFlush(invoice);
+		audit.record(new AuditEntry(null, "INVOICE_CORRECTED", "INVOICE", invoice.getId(), AuditOutcome.SUCCESS,
+				details));
+		events.publishEvent(new InvoiceCorrected(invoice.getId()));
+	}
+
+	/** The amounts of a finished booking and the calculation stored with its invoice. */
+	private record Billing(InvoicePricing.Breakdown breakdown, String calculationJson, Instant bookedStart,
+			Instant bookedEnd, Instant actualStart, Instant actualEnd, boolean noShow) {
+	}
+
+	private Billing bill(BookingDto booking, BookingFinished event) {
+		BigDecimal lockedPrice = new BigDecimal(booking.price());
+		Instant bookedStart = booking.start().toInstant();
+		Instant bookedEnd = booking.end().toInstant();
+		Instant actualStart = event.actualStart();
+		Instant actualEnd = event.actualEnd();
+		boolean noShow = event.status() == BookingStatus.NO_SHOW;
+		InvoicePricing.Breakdown breakdown = InvoicePricing.calculate(lockedPrice, bookedStart, bookedEnd, actualStart,
+				actualEnd, event.endReason(), noShow);
 		Map<String, Object> calculation = new LinkedHashMap<>();
-		calculation.put("ruleVersion", "FR-06.02-v1");
+		calculation.put("ruleVersion", "FR-06.02-v2");
 		calculation.put("lockedPrice", lockedPrice);
 		calculation.put("hourlyPrice", breakdown.hourlyPrice());
 		calculation.put("bookedStart", bookedStart);
@@ -128,20 +179,18 @@ class InvoiceApplicationService {
 		calculation.put("missingCheckoutFee", breakdown.missingCheckoutFee());
 		calculation.put("positions", breakdown.positions());
 		calculation.put("total", breakdown.total());
-		String calculationJson = json.writeValueAsString(calculation);
-		Invoice invoice = new Invoice(number, event.bookingId(), owned.ownerId(), total, calculationJson,
-				reference.reference(), invoiceDate.plusDays(30));
+		return new Billing(breakdown, json.writeValueAsString(calculation), bookedStart, bookedEnd, actualStart,
+				actualEnd, noShow);
+	}
+
+	private byte[] renderPdf(Invoice invoice, OwnedBooking owned, Billing billing) {
+		BookingDto booking = owned.booking();
 		var user = users.getUserById(owned.ownerId()).orElse(null);
 		String customer = user == null ? "Kunde" : (user.firstName() + " " + user.lastName()).trim();
 		String email = user == null ? "" : user.email();
-		invoice.setPdfData(pdf.generate(invoice, customer, email,
-				booking.resource() == null ? "Resource" : booking.resource().name(), bookedStart, bookedEnd,
-				actualStart, actualEnd, noShow, breakdown));
-		invoices.saveAndFlush(invoice);
-		audit.record(new AuditEntry(null, "INVOICE_CREATED", "INVOICE", invoice.getId(), AuditOutcome.SUCCESS,
-				Map.of("bookingId", event.bookingId(), "invoiceNumber", number)));
-		events.publishEvent(new InvoiceCreated(invoice.getId()));
-		return Optional.of(invoice);
+		return pdf.generate(invoice, customer, email,
+				booking.resource() == null ? "Resource" : booking.resource().name(), billing.bookedStart(),
+				billing.bookedEnd(), billing.actualStart(), billing.actualEnd(), billing.noShow(), billing.breakdown());
 	}
 
 	@Transactional(readOnly = true)
@@ -195,6 +244,13 @@ class InvoiceApplicationService {
 		BookingDto booking = bookings.findById(invoice.getBookingId()).map(OwnedBooking::booking).orElse(null);
 		var user = includeUser ? users.getUserById(invoice.getUserId()).orElse(null) : null;
 		return InvoiceMapper.toDto(invoice, booking, user, json);
+	}
+
+	void sendCorrectedMail(long invoiceId) {
+		invoices.findById(invoiceId).ifPresent(invoice -> sendMail(invoice, "Invoice corrected",
+				"Your invoice " + invoice.getInvoiceNumber() + " was corrected after a late check-in from the terminal."
+						+ " The new amount is CHF " + invoice.getFinalPrice().toPlainString() + ". " + webBaseUrl()
+						+ "/invoices"));
 	}
 
 	void sendStatusMail(long invoiceId, InvoiceStatus status) {

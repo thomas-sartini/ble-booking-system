@@ -15,8 +15,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ch.hslu.blebooking.backend.auth.dto.BulkInvitationRequest;
+import ch.hslu.blebooking.backend.auth.dto.BulkInvitationResponse;
 import ch.hslu.blebooking.backend.auth.dto.CreateInvitationRequest;
 import ch.hslu.blebooking.backend.auth.dto.InvitationDto;
+import ch.hslu.blebooking.backend.auth.internal.BulkInvitationService;
 import ch.hslu.blebooking.backend.auth.internal.InvitationService;
 import ch.hslu.blebooking.backend.common.paging.PageResult;
 import ch.hslu.blebooking.backend.common.paging.Paging;
@@ -32,9 +35,11 @@ import jakarta.validation.Valid;
 class InvitationAdminController {
 
 	private final InvitationService invitations;
+	private final BulkInvitationService bulkInvitations;
 
-	InvitationAdminController(InvitationService invitations) {
+	InvitationAdminController(InvitationService invitations, BulkInvitationService bulkInvitations) {
 		this.invitations = invitations;
+		this.bulkInvitations = bulkInvitations;
 	}
 
 	@PostMapping
@@ -43,6 +48,16 @@ class InvitationAdminController {
 		InvitationDto created = invitations.create(Long.parseLong(jwt.getSubject()), request.email(),
 				request.role());
 		return ResponseEntity.created(URI.create("/admin/invitations/" + created.id())).body(created);
+	}
+
+	/**
+	 * Up to {@value BulkInvitationRequest#MAX_ROWS} invitations at once. {@code 200} also if some rows failed: the
+	 * body tells for each row what happened.
+	 */
+	@PostMapping("/bulk")
+	public BulkInvitationResponse createBulk(@AuthenticationPrincipal Jwt jwt,
+			@RequestBody @Valid BulkInvitationRequest request) {
+		return bulkInvitations.create(Long.parseLong(jwt.getSubject()), request.invitations());
 	}
 
 	/** Open invitations only: not used, not revoked, not expired. Newest first. */

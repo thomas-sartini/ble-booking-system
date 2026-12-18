@@ -297,7 +297,12 @@ class AvailabilityIT {
 
 	@Test
 	void notEligibleResourceIsNotFound() throws Exception {
-		expectNotFound(resource, "STAFF");
+		// the role comes from the account, not from the token
+		long staff = data.user("staff", "STAFF");
+		LocalDate date = today.plusDays(1);
+		availability(resource, date, date, "STAFF", staff)
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
 	@Test

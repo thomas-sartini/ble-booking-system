@@ -12,7 +12,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 	Page<Invoice> findByStatusAndUserId(String status, long userId, Pageable pageable);
 	Page<Invoice> findByStatus(String status, Pageable pageable);
 	Page<Invoice> findByUserId(long userId, Pageable pageable);
-	boolean existsByBookingId(long bookingId);
+	Optional<Invoice> findByBookingId(long bookingId);
 	@org.springframework.data.jpa.repository.Query(value = "select nextval('invoice_number_seq')", nativeQuery = true)
 	long nextInvoiceNumber();
 }

@@ -196,7 +196,7 @@ class ReceiptConflictAdminIT {
 	void nonAdminsAreForbidden() throws Exception {
 		UUID id = receipt(2, "AUTO_END", "AUTO_END", RECEIVED, null);
 		for (String role : new String[] { "STUDENT", "STAFF" }) {
-			String auth = "Bearer " + TestJwt.token(secret, role);
+			String auth = "Bearer " + TestJwt.token(secret, role, new TestData(jdbc).roleUserId(role));
 			mvc.perform(get("/admin/receipt-conflicts").param("status", "OPEN").header(HttpHeaders.AUTHORIZATION, auth))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("FORBIDDEN"));

@@ -50,14 +50,7 @@ class UserAuthServiceImpl implements UserAuthService {
 
 	@Override
 	public void recordFailedAttempt(Long userId) {
-		userRepository.findById(userId).ifPresent(user -> {
-			long newCount = (user.getFailedAttempts() == null ? 0 : user.getFailedAttempts()) + 1;
-			user.setFailedAttempts(newCount);
-
-			if (newCount >= maxFailedAttempts) {
-				user.setLockedUntil(Instant.now().plus(lockoutDuration));
-			}
-		});
+		userRepository.recordFailedAttempt(userId, maxFailedAttempts, Instant.now().plus(lockoutDuration));
 	}
 
 	@Override

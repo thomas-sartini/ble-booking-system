@@ -82,7 +82,7 @@ class TerminalAdminIT {
 	void nonAdminsAreForbidden() throws Exception {
 		long terminal = registeredId(locker, BleTestKeys.randomPublicKeyB64u());
 		for (String role : new String[] { "STUDENT", "STAFF" }) {
-			String auth = "Bearer " + TestJwt.token(secret, role);
+			String auth = "Bearer " + TestJwt.token(secret, role, new TestData(jdbc).roleUserId(role));
 			mvc.perform(post("/admin/terminals").header(HttpHeaders.AUTHORIZATION, auth)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body(room, BleTestKeys.randomPublicKeyB64u())))
@@ -381,7 +381,7 @@ class TerminalAdminIT {
 	}
 
 	private String admin() {
-		return "Bearer " + TestJwt.token(secret, "ADMIN");
+		return "Bearer " + TestJwt.token(secret, "ADMIN", new TestData(jdbc).roleUserId("ADMIN"));
 	}
 
 	private static long terminalId(MvcResult result) throws Exception {

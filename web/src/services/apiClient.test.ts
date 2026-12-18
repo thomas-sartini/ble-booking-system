@@ -2,7 +2,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../mocks/server'
 import { API } from '../test/utils'
-import { ApiError, apiRequest } from './apiClient'
+import { ApiError, apiRequest, REFRESH_LOCK } from './apiClient'
 import { tokenStore } from './tokenStore'
 
 function seedSession() {
@@ -26,6 +26,7 @@ const pingNeedsNewToken = http.get(`${API}/ping`, ({ request }) =>
 
 afterEach(() => {
   vi.restoreAllMocks()
+  delete (navigator as { locks?: unknown }).locks
   tokenStore.onSessionExpired(null)
 })
 
@@ -83,6 +84,65 @@ describe('apiRequest', () => {
     expect(tokenStore.getAccessToken()).toBeNull()
     expect(tokenStore.getRefreshToken()).toBeNull()
     expect(tokenStore.getUserJson()).toBeNull()
+  })
+
+  it('keeps the session when the refresh fails with a network error', async () => {
+    seedSession()
+    const expired = vi.fn()
+    tokenStore.onSessionExpired(expired)
+    server.use(pingNeedsNewToken, http.post(`${API}/auth/refresh`, () => HttpResponse.error()))
+
+    await expect(apiRequest('/ping')).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
+
+    expect(expired).not.toHaveBeenCalled()
+    expect(tokenStore.getAccessToken()).toBe('old-access')
+    expect(tokenStore.getRefreshToken()).toBe('old-refresh')
+  })
+
+  it('keeps the session when the refresh fails with a server error', async () => {
+    seedSession()
+    const expired = vi.fn()
+    tokenStore.onSessionExpired(expired)
+    server.use(pingNeedsNewToken, http.post(`${API}/auth/refresh`, () => HttpResponse.json({}, { status: 503 })))
+
+    await expect(apiRequest('/ping')).rejects.toMatchObject({ status: 503 })
+
+    expect(expired).not.toHaveBeenCalled()
+    expect(tokenStore.getRefreshToken()).toBe('old-refresh')
+  })
+
+  it('uses the tokens another tab refreshed instead of sending the rotated refresh token again', async () => {
+    seedSession()
+    const refresh = { calls: 0 }
+    server.use(
+      http.get(`${API}/ping`, ({ request }) => {
+        if (request.headers.get('Authorization') === 'Bearer new-access') return HttpResponse.json({ ok: true })
+        // another tab refreshes while this request is on its way
+        tokenStore.setTokens('new-access', 'new-refresh')
+        return new HttpResponse(null, { status: 401 })
+      }),
+      refreshHandler(refresh),
+    )
+
+    await expect(apiRequest('/ping')).resolves.toEqual({ ok: true })
+
+    expect(refresh.calls).toBe(0)
+    expect(tokenStore.getRefreshToken()).toBe('new-refresh')
+  })
+
+  it('refreshes under the cross-tab Web Lock when the browser has one', async () => {
+    seedSession()
+    const request = vi.fn((_name: string, fn: () => Promise<void>) => fn())
+    // jsdom has no Web Locks API: install a lock that just runs the callback
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true })
+    const refresh = { calls: 0 }
+    server.use(pingNeedsNewToken, refreshHandler(refresh))
+
+    await expect(apiRequest('/ping')).resolves.toEqual({ ok: true })
+
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0][0]).toBe(REFRESH_LOCK)
+    expect(refresh.calls).toBe(1)
   })
 
   it('does not refresh again when the replayed request is 401 as well', async () => {

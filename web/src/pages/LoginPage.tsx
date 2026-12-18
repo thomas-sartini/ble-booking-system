@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/services/apiClient';
 import { messageForError } from '@/services/errorMessages';
 import { HsluLogo } from '@/components/HsluLogo';
+import appLogo from '@/assets/app-logo.svg';
 
 export function LoginPage() {
     const [email, setEmail] = useState('');
@@ -48,7 +49,7 @@ export function LoginPage() {
             <main className="flex w-full flex-1 flex-col items-center justify-center">
                 <HsluLogo className="mb-6 h-8 w-auto text-foreground" />
                 <div className="mb-8 flex items-center gap-3 text-lg font-medium">
-                    <img src="/favicon.svg" alt="" className="size-9" />
+                    <img src={appLogo} alt="" className="size-9" />
                     BLE Booking System
                 </div>
 

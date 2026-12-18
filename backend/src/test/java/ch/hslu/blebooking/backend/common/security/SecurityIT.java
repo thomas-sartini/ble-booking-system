@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import ch.hslu.blebooking.backend.TestcontainersConfiguration;
 import ch.hslu.blebooking.backend.common.TestEndpoints;
+import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
@@ -31,6 +33,9 @@ class SecurityIT {
 
 	@Autowired
 	private WebApplicationContext context;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	@Value("${app.jwt.secret}")
 	private String secret;
@@ -65,13 +70,13 @@ class SecurityIT {
 	@Test
 	void otherActuatorEndpointsAreNotExposed() throws Exception {
 		// Other actuator endpoints are not exposed, even with a valid token
-		mvc.perform(get("/actuator/metrics").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT"))))
+		mvc.perform(get("/actuator/metrics").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT", new TestData(jdbc).roleUserId("STUDENT")))))
 			.andExpect(status().isNotFound());
 	}
 
 	@Test
 	void validTokenIsAccepted() throws Exception {
-		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT"))))
+		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT", new TestData(jdbc).roleUserId("STUDENT")))))
 			.andExpect(status().isOk());
 	}
 
@@ -90,15 +95,43 @@ class SecurityIT {
 
 	@Test
 	void wrongRoleIsForbidden() throws Exception {
-		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT"))))
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "STUDENT", new TestData(jdbc).roleUserId("STUDENT")))))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 	}
 
 	@Test
-	void roleFromTokenIsUsed() throws Exception {
-		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "ADMIN"))))
+	void adminRoleIsAccepted() throws Exception {
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "ADMIN", new TestData(jdbc).roleUserId("ADMIN")))))
 			.andExpect(status().isOk());
+	}
+
+	@Test
+	void deactivatedAdminLosesAdminRightsWhileItsTokenIsStillValid() throws Exception {
+		long admin = new TestData(jdbc).user("deactivated-admin-" + System.nanoTime(), "ADMIN");
+		String token = bearer(TestJwt.token(secret, "ADMIN", Long.toString(admin)));
+		jdbc.update("UPDATE \"user\" SET status = 'DISABLED' WHERE id = ?", admin);
+
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, token))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void demotedAdminLosesAdminRightsWhileItsTokenIsStillValid() throws Exception {
+		long admin = new TestData(jdbc).user("demoted-admin-" + System.nanoTime(), "ADMIN");
+		String token = bearer(TestJwt.token(secret, "ADMIN", Long.toString(admin)));
+		jdbc.update("UPDATE \"user\" SET role = 'STUDENT' WHERE id = ?", admin);
+
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, token))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/test/authenticated").header(HttpHeaders.AUTHORIZATION, token))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void tokenOfUnknownAccountHasNoAdminRights() throws Exception {
+		mvc.perform(get("/test/admin").header(HttpHeaders.AUTHORIZATION, bearer(TestJwt.token(secret, "ADMIN", "999999999"))))
+			.andExpect(status().isForbidden());
 	}
 
 	private static String bearer(String token) {

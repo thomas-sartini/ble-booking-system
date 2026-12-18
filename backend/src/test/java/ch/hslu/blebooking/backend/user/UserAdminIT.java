@@ -202,16 +202,17 @@ class UserAdminIT {
 	}
 
 	@Test
-	void theLastActiveAdminStays() throws Exception {
-		// admin2 is deactivated, but their access token is still valid for a while
+	void deactivatedAdminCannotUseTheirStillValidToken() throws Exception {
+		// admin2 is deactivated, but their access token is still valid for a while: the account is checked on every
+		// request, so the token no longer carries admin rights and the last active admin cannot be removed with it
 		long admin2 = data.user("admin2", "ADMIN");
 		data.userStatus(admin2, "DISABLED");
 		String staleAuth = "Bearer " + TestJwt.token(secret, "ADMIN", String.valueOf(admin2));
 
-		patchUser(staleAuth, admin, "{\"status\":\"DEACTIVATED\"}").andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("LAST_ADMIN"));
-		patchUser(staleAuth, admin, "{\"role\":\"STUDENT\"}").andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("LAST_ADMIN"));
+		patchUser(staleAuth, admin, "{\"status\":\"DEACTIVATED\"}").andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+		patchUser(staleAuth, admin, "{\"role\":\"STUDENT\"}").andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
 		assertThat(role(admin)).isEqualTo("ADMIN");
 		assertThat(statusOf(admin)).isEqualTo("ACTIVE");

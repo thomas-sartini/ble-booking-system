@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
+import appLogo from '@/assets/app-logo.svg';
 import { HsluLogo } from '@/components/HsluLogo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -21,7 +22,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild size="lg" className="data-[slot=sidebar-menu-button]:p-1.5!">
                             <Link to="/resources" onClick={() => setOpenMobile(false)}>
-                                <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
+                                <img src={appLogo} alt="" className="size-8 shrink-0" />
                                 <span className="grid flex-1 text-left leading-tight">
                                     <span className="text-base font-semibold">Booking System</span>
                                     <span className="text-[0.65rem] leading-tight font-normal tracking-wide text-muted-foreground uppercase">

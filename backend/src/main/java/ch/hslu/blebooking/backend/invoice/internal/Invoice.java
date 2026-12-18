@@ -78,6 +78,15 @@ public class Invoice {
 		this.pdfData = pdfData.clone();
 	}
 
+	/** Replaces amount and calculation of a DUE invoice; number, reference and due date stay (late check-in). */
+	void correct(BigDecimal finalPrice, String calculationJson) {
+		if (!"DUE".equals(status)) {
+			throw new IllegalStateException("Only a DUE invoice can be corrected, not " + status);
+		}
+		this.finalPrice = finalPrice;
+		this.calculationJson = calculationJson;
+	}
+
 	void changeStatus(String status, Long actorId, Instant changedAt) {
 		this.status = status;
 		this.statusChangedBy = actorId;

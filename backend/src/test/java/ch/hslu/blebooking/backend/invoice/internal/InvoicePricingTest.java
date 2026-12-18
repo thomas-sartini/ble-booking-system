@@ -54,6 +54,18 @@ class InvoicePricingTest {
 	}
 
 	@Test
+	void earlyCheckInIsNotBilledBeforeTheBookedStart() {
+		// check-in opens 10 min before the start; using the whole booking costs the booked price, not 75 min
+		InvoicePricing.Breakdown breakdown = calculate(new BigDecimal("60.00"), START.minusSeconds(9 * 60), END,
+				BookingEndReason.CHECK_OUT, false);
+
+		assertThat(breakdown.positions()).containsExactly(
+				position(InvoicePricing.PositionKind.USAGE, "Usage", 60L, "60.00000000", "60.00"));
+		assertThat(breakdown.usageMinutes()).isEqualTo(60);
+		assertPositionSum(breakdown);
+	}
+
+	@Test
 	void overtimeGraceBoundariesFourFiveAndSixMinutes() {
 		for (int minutes : List.of(4, 5)) {
 			InvoicePricing.Breakdown breakdown = calculate(new BigDecimal("60.00"), START,

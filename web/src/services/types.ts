@@ -351,6 +351,28 @@ export interface Invitation {
   expiresAt: string
 }
 
+/** What happened to one row of a bulk invitation. Only CREATED sends an email. */
+export type BulkInvitationStatus = 'CREATED' | 'USER_EXISTS' | 'DUPLICATE' | 'INVALID'
+
+export interface BulkInvitationRow {
+  /** 1-based position in the request. */
+  position: number
+  /** Trimmed, lower case; empty if the row had none. */
+  email: string
+  /** Null if the row had no valid role. */
+  role: Role | null
+  status: BulkInvitationStatus
+  /** Why the row failed; null for CREATED. */
+  message: string | null
+}
+
+/** One row per requested row, in the order of the request. */
+export interface BulkInvitationResult {
+  created: number
+  failed: number
+  rows: BulkInvitationRow[]
+}
+
 /** What the registration page shows for a valid token. */
 export interface InvitationInfo {
   email: string

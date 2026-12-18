@@ -64,7 +64,7 @@ class ProvisioningBundleNextKeyIT {
 		MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
 
 		mvc.perform(post("/admin/terminals")
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + TestJwt.token(secret, "ADMIN"))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + TestJwt.token(secret, "ADMIN", new TestData(jdbc).roleUserId("ADMIN")))
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"resourceId\":" + resource + ",\"publicKey\":\"" + BleTestKeys.randomPublicKeyB64u() + "\"}"))
 			.andExpect(status().isCreated())
