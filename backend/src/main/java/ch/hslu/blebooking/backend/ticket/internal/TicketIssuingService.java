@@ -34,7 +34,7 @@ import ch.hslu.blebooking.backend.user.UserAuthService;
 import ch.hslu.blebooking.backend.user.UserStatus;
 
 /**
- * Issues check-in tickets (docs/api/ble-protocol.md §12.2, D-S2, D-S3). Reads only through the public APIs of the
+ * Issues check-in tickets (docs/specs/api/rest-api.md). Reads only through the public APIs of the
  * booking, device, resource and user modules; stores nothing. The current time is read once from the clock and used
  * for the window check and both signatures, so a ticket at the last second of the window is still valid.
  */
@@ -43,7 +43,7 @@ class TicketIssuingService implements TicketIssuing {
 
 	private static final Logger log = LoggerFactory.getLogger(TicketIssuingService.class);
 
-	/** The check-in window opens 10 min before the start and closes 10 min before the end (D-S3). */
+	/** The check-in window opens 10 min before the start and closes 10 min before the end. */
 	static final Duration WINDOW_MARGIN = Duration.ofMinutes(10);
 
 	private final UserAuthService users;
@@ -72,7 +72,7 @@ class TicketIssuingService implements TicketIssuing {
 
 	/**
 	 * Audited as TICKET_ISSUED (bookingId, deviceId, jti, exp) or TICKET_DENIED (bookingId, code), never with the
-	 * ticket or a key (§13.5).
+	 * ticket or a key.
 	 */
 	@Override
 	public TicketResponse issue(long bookingId, long userId, IssueTicketRequest request) {

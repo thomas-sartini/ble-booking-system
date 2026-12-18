@@ -153,10 +153,7 @@ If the app repeats a request with the same operation ID, the terminal returns th
 
 ### Loans and automatic end
 
-A loan is overdue 15 minutes after the booking end. The terminal then ends it with an `AUTO_END` receipt and locks the latch:
-
-- **Revision 0.10:** the terminal ends the loan by itself as soon as the door is closed. While the door is open, it warns with LED and buzzer. No new check-in is possible until the loan is ended.
-- **Current firmware (revision 0.9):** the loan is ended at the next valid check-in for another booking. The time-based end is being implemented (T-120).
+A loan is overdue 15 minutes after the booking end. The terminal then ends it by itself with an `AUTO_END` receipt and locks the latch as soon as the door is closed. While the door is open, it warns with LED and buzzer, and no new check-in is possible until the loan is ended.
 
 The terminal only knows the booking end from the ticket. This is sufficient because bookings can only be extended until 10 minutes before the start, before any ticket is issued.
 
@@ -169,7 +166,7 @@ The terminal only knows the booking end from the ticket. This is sufficient beca
 | Check-out or automatic end | locked | green 3 s | 1 short |
 | Request rejected | unchanged | red 2 s | 3 short |
 | Door open at check-out | unchanged | yellow 3 s | 2 long |
-| Overdue loan, door open (0.10) | unchanged | yellow blink | 2 long every 30 s |
+| Overdue loan, door open | unchanged | yellow 3 s, every 10 s | 2 long every 10 s |
 | Clock untrusted or storage almost full | – | yellow blink every 5 s | – |
 
 ## Error codes
@@ -206,7 +203,7 @@ The file [`tools/ble-ref/ble-test-vectors.json`](../../../tools/ble-ref/ble-test
 
 | Component | Code | Status |
 |---|---|---|
-| Terminal | [`terminal/firmware/booking_terminal/src`](../../../terminal/firmware/booking_terminal/src) | Revision 0.9 implemented; time-based automatic end in progress |
+| Terminal | [`terminal/firmware/booking_terminal/src`](../../../terminal/firmware/booking_terminal/src) | Implemented, including the time-based automatic end |
 | Android app | [`mobile/androidApp/…/ble`](../../../mobile/androidApp/src/main/kotlin/ch/hslu/blebooking/mobile/ble), [`mobile/sharedLogic/…/terminal/access`](../../../mobile/sharedLogic/src/commonMain/kotlin/ch/hslu/blebooking/mobile/feature/terminal/access) | Implemented and tested with the terminal |
-| iOS app | [`mobile/iosApp/iosApp/BLE`](../../../mobile/iosApp/iosApp/BLE) | Discovery implemented; connection in progress |
+| iOS app | [`mobile/iosApp/iosApp/BLE`](../../../mobile/iosApp/iosApp/BLE) | Implemented and tested with the terminal |
 | Backend | [`backend/…/ticket`](../../../backend/src/main/java/ch/hslu/blebooking/backend/ticket) | Tickets, terminal updates and receipt upload implemented |

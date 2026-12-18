@@ -16,7 +16,7 @@ import ch.hslu.blebooking.backend.common.error.ErrorCode;
 import ch.hslu.blebooking.backend.resource.WeeklyWindow;
 
 /**
- * Booking rules shared by the availability grid and booking creation (docs/api/booking-api.md, D6-D10),
+ * Booking rules shared by the availability grid and booking creation (docs/specs/api/rest-api.md),
  * so both always agree on zone, slot grid, past, horizon and overlap.
  */
 @Component
@@ -24,11 +24,11 @@ class BookingRules {
 
 	/**
 	 * A booking can be changed (extended or cancelled) until the check-in window opens, 10 min before the start
-	 * (docs/api/ble-protocol.md D-S3). From then on a ticket may already exist for the booked interval.
+	 * (docs/specs/ble/protocol.md). From then on a ticket may already exist for the booked interval.
 	 */
 	static final Duration CHANGE_CUTOFF = Duration.ofMinutes(10);
 
-	/** D10: only these statuses block a slot. */
+	/** Only these statuses block a slot. */
 	static final List<BookingStatus> BLOCKING = List.of(BookingStatus.BOOKED, BookingStatus.CHECKED_IN);
 
 	private final BookingProperties properties;
@@ -57,7 +57,7 @@ class BookingRules {
 		return properties.horizon();
 	}
 
-	/** D6: slot starts of a window, window start + n x slot, as long as the slot ends inside the window. */
+	/** Slot starts of a window, window start + n x slot, as long as the slot ends inside the window. */
 	List<LocalTime> slotStarts(WeeklyWindow window) {
 		Duration slot = slot();
 		List<LocalTime> starts = new ArrayList<>();
@@ -69,7 +69,7 @@ class BookingRules {
 		return starts;
 	}
 
-	/** D6: the local time lies on the slot grid of the window (window start + n x slot). */
+	/** The local time lies on the slot grid of the window (window start + n x slot). */
 	boolean onGrid(WeeklyWindow window, LocalTime time) {
 		if (time.isBefore(window.start())) {
 			return false;
@@ -83,13 +83,13 @@ class BookingRules {
 		return !start.isAfter(now);
 	}
 
-	/** D8: the start lies more than the horizon ahead. */
+	/** The start lies more than the horizon ahead. */
 	boolean beyondHorizon(Instant start, Instant now) {
 		return start.isAfter(now.plus(properties.horizon()));
 	}
 
 	/**
-	 * D12 (#222, #225): a booking can be extended or cancelled while it is BOOKED and {@code now < start − 10 min}.
+	 * A booking can be extended or cancelled while it is BOOKED and {@code now < start − 10 min}.
 	 * Also drives the {@code cancellable} flag of the API.
 	 */
 	boolean isChangeable(Booking booking, Instant now) {

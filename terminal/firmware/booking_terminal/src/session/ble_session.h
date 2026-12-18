@@ -1,7 +1,7 @@
 // ble_session.h
 //
-// Terminal side of one BLE v4 connection (docs/specs/ble/protocol.md, sections 7.3, 8 and
-// 10.1): L2CAP channel -> TLS -> RFC 7464 JSON messages -> HELLO / HELLO_ACK -> requests.
+// Terminal side of one BLE v4 connection (docs/specs/ble/protocol.md): L2CAP channel -> TLS ->
+// RFC 7464 JSON messages -> HELLO / HELLO_ACK -> requests.
 //
 // One Session object lives as long as the firmware runs; one BLE connection at a time is a
 // session in it. The session
@@ -11,8 +11,8 @@
 //   - cuts the decrypted stream into messages (json_records.h) and hands every message after
 //     HELLO to the request handler as a parsed JSON object,
 //   - enforces 15 s idle and 60 s per connection, and disconnects 2 s after an ERROR,
-//   - disconnects at once and without an answer on a TLS failure, a malformed record
-//     (section 7.3) or invalid JSON,
+//   - disconnects at once and without an answer on a TLS failure, a malformed record or
+//     invalid JSON,
 //   - counts errors for the rate limit and answers RATE_LIMITED while it blocks.
 // The order of the requests (AUTH_REQ, PROOF, UPDATE, SYNC) belongs to request_handler.h.
 //
@@ -31,7 +31,7 @@
 
 namespace ble_session {
 
-// Session limits (contract section 10.1).
+// Session limits.
 constexpr uint32_t kChannelTimeoutMs = 10000;
 constexpr uint32_t kTlsTimeoutMs = 10000;
 constexpr uint32_t kHelloTimeoutMs = 5000;
@@ -42,7 +42,7 @@ constexpr uint8_t kRateLimitErrors = 5;
 constexpr uint32_t kRateLimitWindowMs = 60000;
 constexpr uint32_t kRateLimitBlockMs = 60000;
 
-// BLE protocol version in HELLO / HELLO_ACK (section 8.4).
+// BLE protocol version in HELLO / HELLO_ACK.
 constexpr int kProtocolVersion = 4;
 
 enum class State : uint8_t {
@@ -95,7 +95,7 @@ class Session {
   // Returns false if it could not be sent; the session is then over.
   bool send(JsonDocument& message, uint32_t nowMs);
   // For the request handler: sends ERROR with `code`, counts it for the rate limit and
-  // closes the session (contract section 9.7).
+  // closes the session.
   void fail(const char* code, uint32_t nowMs);
   // Number of the current connection, counted from 1. Lets the request handler drop
   // everything that belonged to an earlier connection.

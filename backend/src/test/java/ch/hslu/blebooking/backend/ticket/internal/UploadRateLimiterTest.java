@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import ch.hslu.blebooking.backend.common.MutableClock;
 
-/** 30 receipt uploads per user and sliding minute (docs/api/ble-protocol.md §12.3). */
+/** 30 receipt uploads per user and sliding minute (docs/specs/api/rest-api.md). */
 class UploadRateLimiterTest {
 
 	private static final Instant T0 = Instant.parse("2027-03-01T09:00:00Z");

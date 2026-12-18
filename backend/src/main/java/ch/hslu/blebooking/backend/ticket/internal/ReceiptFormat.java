@@ -14,9 +14,9 @@ import ch.hslu.blebooking.backend.common.crypto.CryptoFormatException;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * Format of an uploaded receipt (docs/api/ble-protocol.md §9.6) and its {@code RCPT} signing string (§4).
+ * Format of an uploaded receipt (docs/specs/ble/protocol.md) and its {@code RCPT} signing string.
  * <p>
- * Required fields must be present with the right JSON type; unknown fields are ignored (§3.2). The values are checked
+ * Required fields must be present with the right JSON type; unknown fields are ignored. The values are checked
  * as strictly as the signing string needs them to be: only one text form per value is accepted, so the string the
  * backend rebuilds is the one the terminal signed.
  */
@@ -25,7 +25,7 @@ final class ReceiptFormat {
 	static final int VERSION = 1;
 	static final String MISSING = "-";
 
-	/** Canonical lowercase UUID text, as the terminal copies it into the signing string (§3.1). */
+	/** Canonical lowercase UUID text, as the terminal copies it into the signing string. */
 	private static final Pattern UUID_TEXT =
 			Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 	private static final int DKID_BYTES = 16;
@@ -44,7 +44,7 @@ final class ReceiptFormat {
 	record ParsedReceipt(long tid, long rid, long en, String op, ReceiptType act, long bid, String dkid, String jti,
 			long ts, TimeQuality tq, String sig, String raw) {
 
-		/** {@code BLEBK1|RCPT|<tid>|<rid>|<en>|<op or ->|<act>|<bid>|<dkid>|<jti or ->|<ts>|<tq>} (§4). */
+		/** {@code BLEBK1|RCPT|<tid>|<rid>|<en>|<op or ->|<act>|<bid>|<dkid>|<jti or ->|<ts>|<tq>}. */
 		String signingString() {
 			return String.join("|", "BLEBK1", "RCPT", Long.toString(tid), Long.toString(rid), Long.toString(en), op,
 					act.name(), Long.toString(bid), dkid, jti, Long.toString(ts), tq.code());
@@ -58,7 +58,7 @@ final class ReceiptFormat {
 
 	}
 
-	/** The receipt does not have the format of §9.6. The message names the first problem, for the server log. */
+	/** The receipt does not have the receipt format. The message names the first problem, for the server log. */
 	static final class InvalidReceiptException extends RuntimeException {
 
 		InvalidReceiptException(String message) {

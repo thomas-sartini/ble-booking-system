@@ -136,7 +136,7 @@ def test_small_mtu_chunking():
     assert res.receipt["en"] == 1
 
 
-# --------------------------------------------------------------------------- unknown result + QUERY (§11.3)
+# --------------------------------------------------------------------------- unknown result + QUERY
 
 
 def test_lost_result_then_query():
@@ -267,7 +267,7 @@ def test_untrusted_clock():
     term.clock.trusted = False
     s, _ = app(term)
     assert _error_of(s.check_in(str(uuid.uuid4()), ticket())) == "TIME_UNTRUSTED"
-    # A fresh update makes it TRUSTED again (§10.6).
+    # A fresh update makes it TRUSTED again.
     s, _ = app(term)
     s_res = run(s.check_in(str(uuid.uuid4()), ticket(), update=update(tk.CHECKIN_TIME)))
     assert s_res.sync_result["clock"] == "TRUSTED"
@@ -367,7 +367,7 @@ def test_storage_full():
     assert _error_of(s.check_in(str(uuid.uuid4()), ticket(), sync=False)) == "STORAGE_FULL"
 
 
-# --------------------------------------------------------------------------- v0.4: retry of a known op (§9.3)
+# --------------------------------------------------------------------------- v0.4: retry of a known op
 
 
 def _drop_nth_t2a(n):
@@ -517,7 +517,7 @@ def test_retry_proof_must_come_from_saved_device_key():
     assert _error_of(s.check_in(op, t)) == "PROOF_INVALID"
 
 
-# --------------------------------------------------------------------------- v0.4: clock (§10.6)
+# --------------------------------------------------------------------------- v0.4: clock
 
 
 def test_trusted_clock_never_moves_back():
@@ -552,7 +552,7 @@ def test_older_update_ignored():
     assert term.ack == 3
 
 
-# --------------------------------------------------------------------------- v0.4: PROOF op (§9.4), rate limit (§10.1)
+# --------------------------------------------------------------------------- v0.4: PROOF op, rate limit
 
 
 def test_proof_with_other_op_is_bad_message():

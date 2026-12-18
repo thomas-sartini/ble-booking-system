@@ -31,7 +31,7 @@ public interface ResourceRepository extends JpaRepository<Resource, Long>, JpaSp
 
 	/**
 	 * Locks the resource row until the end of the transaction, so two terminal registrations for the same resource
-	 * run one after the other (one not-REMOVED terminal per resource, D-S8).
+	 * run one after the other (one not-REMOVED terminal per resource).
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM Resource r WHERE r.id = :id")

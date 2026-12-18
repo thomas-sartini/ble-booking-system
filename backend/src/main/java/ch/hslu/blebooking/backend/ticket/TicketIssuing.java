@@ -1,13 +1,13 @@
 package ch.hslu.blebooking.backend.ticket;
 
 /**
- * Issues check-in tickets (docs/api/ble-protocol.md §12.2). Errors are thrown as
+ * Issues check-in tickets (docs/specs/api/rest-api.md). Errors are thrown as
  * {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  */
 public interface TicketIssuing {
 
 	/**
-	 * Issues a new ticket (new {@code jti} every call, nothing is stored, §6.1) and a fresh terminal update.
+	 * Issues a new ticket (new {@code jti} every call, nothing is stored) and a fresh terminal update.
 	 * Checks in this order, first failure wins:
 	 * <ol>
 	 * <li>account ACTIVE, else {@code 403 FORBIDDEN};</li>

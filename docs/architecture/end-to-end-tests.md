@@ -106,7 +106,7 @@ The first Android run at 18:00 used terminal 3 (booking 41). The check-in worked
 ### Observations
 
 - In the Android run, one connection failed at 18:29 with `TLS handshake failed (-0x7780)`: the phone ended the handshake, most likely because the app still had the key of the removed terminal 3. After reloading the terminal in the app, the check-in at 18:32 worked.
-- On the terminals page, «Last event» and «Last sync» stay empty for terminal 4 ([15](assets/end-to-end/auto-end/15-terminals-after.png)), although the backend acknowledged all events. The backend does not fill these fields (`TerminalService.toDto`). This is not part of this test.
+- On the terminals page, «Last event» and «Last sync» stay empty for terminal 4 ([15](assets/end-to-end/auto-end/15-terminals-after.png)), although the backend acknowledged all events. At the time of this run the backend did not fill these fields; this was fixed afterwards (commit `84927b0`).
 
 ## Web Booking Flows
 
@@ -147,6 +147,6 @@ The tests run one after the other, because they share one database. They are not
 
 - Only Chromium is tested.
 - Emails are not checked.
-- The message for a deactivated account is covered only by a component test, because there is no API to deactivate a user.
+- No end-to-end test deactivates a user; the message for a deactivated account is covered only by a component test.
 - Limits that the web app enforces itself, such as the maximum of 4 hours, are covered by component tests.
 - The tests assume the demo data of the dev profile and must not run in parallel with other users of the same database.

@@ -157,4 +157,6 @@ Foreign keys to users and bookings use `ON DELETE CASCADE`, except references th
 
 Migrations are never changed after they are merged; every change is a new version. The integration tests start each run with an empty database and apply all migrations, so a broken migration fails the build.
 
+Because applied migrations stay unchanged, the comments in some of them (`V4`, `V6`, `V7`, `V8`) still cite section and decision numbers of an earlier protocol contract that is no longer in the repository. The current documents are the [BLE protocol](../specs/ble/protocol.md), [recovery and synchronization](../specs/ble/recovery-and-sync.md) and the [REST API](../specs/api/rest-api.md).
+
 Code: [`db/migration`](../../backend/src/main/resources/db/migration)

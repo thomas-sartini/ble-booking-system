@@ -166,7 +166,7 @@ std::string proof(authorization::Authorization& a, const std::string& json,
   return error == nullptr ? "" : error;
 }
 
-// The app's side (section 4): signs
+// The app's side: signs
 // BLEBK4|PROOF|<cb>|<c>|<op>|<act>|<bid>|<tid>|<rid>|<jti or -> with a key of the vector file.
 // The terminal is built for NO_EXPORTER, so cb is "-".
 std::string signProof(const std::string& challenge, const std::string& op, const char* act,
@@ -198,7 +198,7 @@ std::string checkOutSig() {
 }
 
 // A valid PROOF signature for a QUERY of the CHECK_IN of the vector file: act QUERY, the
-// saved bid and jti "-" (section 9.4).
+// saved bid and jti "-".
 std::string querySig(const char* keyName = "device") {
   return signProof(kChallengeB64u, "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f", "QUERY", kBookingId,
                    "-", keyName);
@@ -269,7 +269,7 @@ static void testCheckOutVector() {
   authorization::Authorization a;
   begin(a);
   challengeText = kCheckOutChallengeB64u;
-  // An UNTRUSTED or unreadable clock does not matter (section 10.6).
+  // An UNTRUSTED or unreadable clock does not matter.
   trusted = false;
   readable = false;
   std::string challenge;
@@ -360,7 +360,7 @@ static void testTicketRejections() {
   CHECK(preflightCalls == 0);
   now = kTicketNow;
 
-  // Time window of the vector file (section 10.2 step 5, 30 s skew).
+  // Time window of the vector file (30 s skew).
   for (const TimeVector& check : kTicketTimeChecks) {
     now = check.now;
     const std::string expect = std::string(check.expect) == "valid" ? "" : check.expect;
@@ -372,7 +372,7 @@ static void testTicketRejections() {
   CHECK(request(a, authReq(std::string(kTicketJws) + std::string(1100, 'A'))) == "TICKET_INVALID");
 }
 
-// First failure wins (section 10.2), and a retry skips the time checks (section 9.3).
+// First failure wins, and a retry skips the time checks.
 static void testTicketCheckOrder() {
   using namespace auth_harness;
   authorization::Authorization a;
@@ -451,7 +451,7 @@ static void testAuthRequestFormat() {
   };
   for (const char* json : bad) CHECK_MSG(request(a, json) == "BAD_MESSAGE", json);
   CHECK(preflightCalls == 0 && checkOutCalls == 0 && queryCalls == 0);
-  // Unknown fields are ignored (section 3.2).
+  // Unknown fields are ignored.
   CHECK(request(a, "{\"t\":\"AUTH_REQ\",\"x\":1,\"op\":\"5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f\","
                    "\"act\":\"CHECK_IN\",\"ticket\":\"" + ticket + "\"}") == "");
 }
@@ -477,7 +477,7 @@ static void testProofRejections() {
       {proofMessage(sig.substr(0, 84).c_str()), 2000, "BAD_MESSAGE"},
       {proofMessage((sig.substr(0, 85) + "=").c_str()), 2000, "BAD_MESSAGE"},
       // Another binding mode (an exporter value instead of "-"), the v1 string, another
-      // terminal, another action, another key: section 8.3 and 9.4.
+      // terminal, another action, another key.
       {proofMessage(checkInSig("device", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").c_str()), 2000, "PROOF_INVALID"},
       {proofMessage(signProof(kChallengeB64u, "5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f", "CHECK_IN",
                               kBookingId, kTicketJti, "device", "-", kVectorTid + 1).c_str()), 2000, "PROOF_INVALID"},

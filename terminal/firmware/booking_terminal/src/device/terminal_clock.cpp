@@ -69,7 +69,7 @@ bool set(int64_t time) {
 }
 
 bool applyVerifiedTime(int64_t iat) {
-  // A signed update is no freshness proof after the clock has lost its trust (section 10.6).
+  // A signed update is no freshness proof after the clock has lost its trust.
   if (!isTrusted) return true;
   int64_t current = 0;
   const bool readable = now(&current);

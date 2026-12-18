@@ -11,8 +11,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import ch.hslu.blebooking.backend.common.crypto.BleJwsService;
 
 /**
- * Signs terminal updates ({@code typ bk-update+jwt}, docs/api/ble-protocol.md §6.2): the backend acknowledgement and
- * the trusted time for one terminal. Used by the ticket endpoint (§12.2) and the receipt upload (§12.3).
+ * Signs terminal updates ({@code typ bk-update+jwt}, docs/specs/ble/protocol.md): the backend acknowledgement and
+ * the trusted time for one terminal. Used by the ticket endpoint and the receipt upload.
  */
 @Service
 public class TerminalUpdateSigningService {
@@ -20,7 +20,7 @@ public class TerminalUpdateSigningService {
 	/** {@code typ} header of a terminal update. */
 	public static final String TYP = "bk-update+jwt";
 
-	/** Longest terminal update JWS (§3.4). */
+	/** Longest terminal update JWS. */
 	static final int MAX_LENGTH = 512;
 
 	private final BleJwsService jws;

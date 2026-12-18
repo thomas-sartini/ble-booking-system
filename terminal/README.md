@@ -105,6 +105,6 @@ The details of each step are in the
   every action needs a fresh signature by the phone's device key.
 - All application messages run inside TLS; there is no plaintext mode.
 - Flash and NVS are **not encrypted** in the prototype: someone who opens the box can read the
-  terminal's identity key over USB (protocol §10.8).
+  terminal's identity key over USB.
 - The development builds (`SETUP_MODE_DEV`, `CHECKIN_FIXTURE_DEV`) let anyone with a USB cable
   reprovision the terminal or open the box. Never leave them on a box in use.

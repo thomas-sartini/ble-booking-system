@@ -60,7 +60,7 @@ import ch.hslu.blebooking.backend.common.crypto.EcdsaSignatures;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * POST /terminal-receipts (docs/api/ble-protocol.md §12.3, §13.1, §13.5): every status and reason, couriers,
+ * POST /terminal-receipts (docs/specs/api/rest-api.md): every status and reason, couriers,
  * acknowledgements without gaps, order independence, batch limits, rate limit and the shared test vectors.
  * No @Transactional, so real commits are tested.
  */
@@ -108,7 +108,7 @@ class ReceiptUploadIT {
 		long owner = data.user("owner", "STUDENT");
 		locker = data.resource("Locker 1", null, "MOBILE", "1.00", "ACTIVE", "Building A");
 		booking = data.booking(owner, locker, START, END, "BOOKED");
-		// the receipts carry this dkid, so they are the owner's (no WRONG_DEVICE, §13.2)
+		// the receipts carry this dkid, so they are the owner's (no WRONG_DEVICE)
 		data.device(owner, BleTestKeys.randomPublicKeyB64u(), TestTerminal.DKID, false);
 		terminal = TestTerminal.register(data, locker, "ACTIVE");
 	}
@@ -150,7 +150,7 @@ class ReceiptUploadIT {
 		assertThat(jdbc.queryForObject("SELECT operation_id FROM receipt WHERE event_number = 3", Object.class))
 			.isNull();
 
-		// §13.5: RECEIPT_ACCEPTED, SUCCESS, details tid, en, act, bookingId; actor = courier
+		// audit: RECEIPT_ACCEPTED, SUCCESS, details tid, en, act, bookingId; actor = courier
 		assertThat(audit("RECEIPT_ACCEPTED")).hasSize(3);
 		Map<String, Object> entry = audit("RECEIPT_ACCEPTED").getFirst();
 		assertThat(entry.get("outcome")).isEqualTo("SUCCESS");
@@ -216,7 +216,7 @@ class ReceiptUploadIT {
 			.andReturn().getResponse().getContentAsString();
 		assertThat(updates(body)).containsExactly(Map.of("tid", terminal.id, "ack", 1L));
 
-		// same content with the other valid signature encoding (high-S, §3.3) and other key order and extra fields
+		// same content with the other valid signature encoding (high-S) and other key order and extra fields
 		Map<String, Object> variant = new LinkedHashMap<>(JSON.readValue(receipt, Map.class));
 		variant.put("sig", TestTerminal.highS((String) variant.get("sig")));
 		variant.put("courierNote", "ignored");
@@ -587,7 +587,7 @@ class ReceiptUploadIT {
 			.content(body));
 	}
 
-	/** A terminal that signs receipts with its own identity key, as the firmware does (§4, §9.6). */
+	/** A terminal that signs receipts with its own identity key, as the firmware does. */
 	record TestTerminal(long id, long resourceId, KeyPair keys) {
 
 		static final String DKID = "6eKELOPC1xF8xKNJWprDIQ";

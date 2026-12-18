@@ -43,8 +43,8 @@ import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * POST /admin/terminals, GET /admin/terminals, PATCH /admin/terminals/{id} (docs/api/ble-protocol.md §12.4, §15,
- * D-S8) and the {@link TerminalDirectory} lookup. No @Transactional, so real commits are tested.
+ * POST /admin/terminals, GET /admin/terminals, PATCH /admin/terminals/{id} (docs/specs/api/rest-api.md) and the
+ * {@link TerminalDirectory} lookup. No @Transactional, so real commits are tested.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -308,7 +308,7 @@ class TerminalAdminIT {
 				Instant.parse("2026-11-26T13:00:00Z"), "COMPLETED");
 		receipt(booking, terminal, 1, "CHECK_IN", Instant.parse("2026-11-26T12:01:00Z"));
 		receipt(booking, terminal, 3, "CHECK_OUT", Instant.parse("2026-11-26T12:30:00Z"));
-		// the latest upload need not carry the highest number (out of order, §13.2)
+		// the latest upload need not carry the highest number (out of order)
 		receipt(booking, terminal, 2, "CHECK_OUT", Instant.parse("2026-11-26T12:45:00Z"));
 
 		mvc.perform(get("/admin/terminals").header(HttpHeaders.AUTHORIZATION, admin()))

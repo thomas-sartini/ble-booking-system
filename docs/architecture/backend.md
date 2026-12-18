@@ -83,7 +83,7 @@ Every 5 minutes, a job closes bookings that did not run to the end: `BOOKED` aft
 
 ## Authentication and authorization
 
-- **Login** with email and password (Argon2 hash). After 5 failed attempts the account is locked for 15 minutes.
+- **Login** with email or username and password (Argon2 hash). After 5 failed attempts the account is locked for 15 minutes.
 - **Access token:** JWT signed with HS256, valid 15 minutes, contains user ID and role. The API is stateless.
 - **Refresh token:** random value, valid 7 days, stored only as a SHA-256 hash. Each use issues a new one; reusing an old token revokes all tokens of the user.
 - **Roles:** all endpoints except login, invitation and health require a token. Admin endpoints (`/admin/**`) are restricted to ADMIN with method security.
@@ -105,7 +105,7 @@ Services throw an `ApiException` with one of 24 error codes, each mapped to an H
 
 | Level | What | Tools |
 |---|---|---|
-| Integration tests (43) | REST endpoints through HTTP, against a real PostgreSQL, including migrations, emails and invoices | Spring Boot Test, Testcontainers |
+| Integration tests (44) | REST endpoints through HTTP, against a real PostgreSQL, including migrations, emails and invoices | Spring Boot Test, Testcontainers |
 | Unit tests (13) | Price calculation, signatures and BLE test vectors, receipt format, email content, rate limiting | JUnit 5 |
 | Concurrency tests | Parallel bookings, extensions, cancellations and receipts | Threads against the real database |
 | Architecture tests | Module boundaries and layer rules | Spring Modulith, ArchUnit |

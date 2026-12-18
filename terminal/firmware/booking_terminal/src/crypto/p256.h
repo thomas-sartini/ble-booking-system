@@ -1,7 +1,7 @@
 // p256.h
 //
-// The public-key cryptography of the terminal, built on mbedTLS (docs/specs/ble/protocol.md,
-// sections 3.2, 3.3 and 4): SHA-256, ECDSA on P-256 with raw r || s signatures, key pairs
+// The public-key cryptography of the terminal, built on mbedTLS (docs/specs/ble/protocol.md): SHA-256, ECDSA on P-256
+// with raw r || s signatures, key pairs
 // and key checks.
 //
 // Key formats:
@@ -41,17 +41,16 @@ bool generateKeyPair(RandomSource random, uint8_t privateKey[kPrivateKeyLength],
 bool keyPairMatches(const uint8_t privateKey[kPrivateKeyLength],
                     const uint8_t publicKey[kPublicKeyLength], RandomSource random);
 
-// True if `publicKey` is an uncompressed point on P-256 (section 3.3).
+// True if `publicKey` is an uncompressed point on P-256.
 bool isValidPublicKey(const uint8_t publicKey[kPublicKeyLength]);
 
-// ECDSA-SHA256 over `message`, as raw r || s (section 3.2). The nonce is derived from the
+// ECDSA-SHA256 over `message`, as raw r || s. The nonce is derived from the
 // key and the message (RFC 6979), so a weak RNG cannot reveal the key; `random` only blinds
 // the computation.
 bool sign(const uint8_t privateKey[kPrivateKeyLength], const uint8_t* message, size_t length,
           RandomSource random, uint8_t signature[kSignatureLength]);
 
-// Verifies a raw r || s signature. r and s must be in [1, n - 1]; a high s is accepted
-// (section 3.3).
+// Verifies a raw r || s signature. r and s must be in [1, n - 1]; a high s is accepted.
 bool verify(const uint8_t publicKey[kPublicKeyLength], const uint8_t* message, size_t length,
             const uint8_t signature[kSignatureLength]);
 

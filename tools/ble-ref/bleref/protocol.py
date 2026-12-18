@@ -1,4 +1,4 @@
-"""Signing strings (§4), backend-signed JWS objects (§6, §3.3) and receipts (§9.6)."""
+"""Signing strings, backend-signed JWS objects and receipts."""
 
 from __future__ import annotations
 
@@ -25,15 +25,15 @@ from .encoding import (
 TYP_TICKET = "bk-ticket+jwt"
 TYP_UPDATE = "bk-update+jwt"
 
-TICKET_TTL = 1800  # §6.1
-TICKET_END_MARGIN = 600  # §6.1, bend - 10 min
-CLOCK_SKEW = 30  # §10.2
+TICKET_TTL = 1800
+TICKET_END_MARGIN = 600  # bend - 10 min
+CLOCK_SKEW = 30
 
 ACTS_RECEIPT = ("CHECK_IN", "CHECK_OUT", "AUTO_END")
 ACTS_AUTH = ("CHECK_IN", "CHECK_OUT", "QUERY")
 
 
-# ================================================================ signing strings (§4)
+# ================================================================ signing strings
 
 
 def _join(*fields: Any) -> bytes:
@@ -46,12 +46,12 @@ def hs_string(app_epk: str, term_epk: str, app_nonce: str, term_nonce: str, tid:
 
 
 def transcript_hash(hs: bytes) -> bytes:
-    """``th`` as raw bytes (HKDF salt, §8.2)."""
+    """``th`` as raw bytes (HKDF salt)."""
     return sha256(hs)
 
 
 def th_b64u(hs: bytes) -> str:
-    """``th`` as it appears in the PROOF string (§4)."""
+    """``th`` as it appears in the PROOF string."""
     return b64u_encode(sha256(hs))
 
 
@@ -68,7 +68,7 @@ def rcpt_string(r: Mapping[str, Any]) -> bytes:
     return _join("RCPT", r["tid"], r["rid"], r["en"], r["op"], r["act"], r["bid"], r["dkid"], r["jti"], r["ts"], r["tq"])
 
 
-# ================================================================ JWS (§6, §3.3)
+# ================================================================ JWS
 
 
 class JwsError(ValueError):
@@ -89,7 +89,7 @@ def jws_sign(key: ec.EllipticCurvePrivateKey, kid: str, typ: str, claims: Mappin
 def jws_verify(token: str, typ: str, keys: Mapping[str, ec.EllipticCurvePublicKey]) -> tuple[dict, dict]:
     """Verify a JWS compact token. Returns ``(header, claims)``.
 
-    Checks (§3.3): exactly 3 parts, strict b64u, ``alg == "ES256"``, expected
+    Checks: exactly 3 parts, strict b64u, ``alg == "ES256"``, expected
     ``typ``, known ``kid``, no other header members (v0.4), raw 64-byte
     signature with r, s in [1, n-1].
     """
@@ -125,7 +125,7 @@ def jws_verify(token: str, typ: str, keys: Mapping[str, ec.EllipticCurvePublicKe
     return header, claims
 
 
-# ---------------------------------------------------------------- ticket (§6.1)
+# ---------------------------------------------------------------- ticket
 
 
 def ticket_claims(jti: str, bid: int, rid: int, tid: int, dpk: str, bend: int, iat: int) -> dict:
@@ -161,7 +161,7 @@ def update_format_ok(c: Mapping[str, Any]) -> bool:
     return is_int(c.get("tid")) and is_int(c.get("iat")) and is_int(c.get("ack"), 0)
 
 
-# ================================================================ receipts (§9.6)
+# ================================================================ receipts
 
 
 def make_receipt(

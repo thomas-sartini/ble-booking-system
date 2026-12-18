@@ -1,8 +1,7 @@
 // provisioning_bundle.h
 //
 // Terminal configuration and the rules for the provisioning command
-// {"cmd":"provision","bundle":{...},"label":"..."} (docs/specs/ble/protocol.md,
-// sections 3, 10.9 and 15.1).
+// {"cmd":"provision","bundle":{...},"label":"..."} (docs/specs/ble/protocol.md).
 //
 // No Arduino dependencies apart from the header-only ArduinoJson library, so the host
 // tests in tests/ check these rules directly. The check that a public key is a point on the
@@ -18,11 +17,11 @@
 
 namespace provisioning {
 
-// The current backend key and, during a key rotation, the next one (contract section 15.3).
+// The current backend key and, during a key rotation, the next one.
 constexpr size_t kMaxBackendKeys = 2;
-// kid: [a-z0-9-]{1,32} (contract section 3.1).
+// kid: [a-z0-9-]{1,32}.
 constexpr size_t kMaxKidLength = 32;
-// Local Name rules of the discovery contract (section 5.2): plain ASCII, 1 to 20 characters.
+// Local Name rules of the discovery contract: plain ASCII, 1 to 20 characters.
 constexpr size_t kMaxLabelLength = 20;
 // Plausible range for the backend time. The DS3231 counts only up to the year 2099.
 constexpr int64_t kMinTime = 1767225600;  // 2026-01-01 00:00:00 UTC
@@ -44,16 +43,16 @@ struct TerminalConfig {
 
 typedef bool (*PublicKeyCheck)(const uint8_t publicKey[p256::kPublicKeyLength]);
 
-// Label: printable ASCII, 1 to 20 characters (discovery contract section 5.2).
+// Label: printable ASCII, 1 to 20 characters.
 bool isValidLabel(const char* label);
-// kid: [a-z0-9-]{1,32} (contract section 3.1).
+// kid: [a-z0-9-]{1,32}.
 bool isValidKid(const char* kid);
 
 // Reads the bundle and the optional label of a provision command.
 //
 // `config` must hold the current configuration (or zeroes and the default label): the
 // label stays unchanged if the command has none. Unknown fields are ignored, as the
-// contract requires (section 3.2). On success the function returns nullptr and fills
+// contract requires. On success the function returns nullptr and fills
 // `config` and `time`. Otherwise it returns an error code for the answer and leaves
 // both unchanged.
 const char* readProvisionCommand(JsonObjectConst command, PublicKeyCheck isValidPublicKey,

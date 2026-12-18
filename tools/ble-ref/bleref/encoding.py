@@ -1,4 +1,4 @@
-"""Encodings and field validation (§3)."""
+"""Encodings and field validation."""
 
 from __future__ import annotations
 
@@ -16,16 +16,16 @@ INT64_MAX = 2**63 - 1
 
 
 class EncodingError(ValueError):
-    """A value does not follow the §3 encoding rules."""
+    """A value does not follow the encoding rules."""
 
 
 def b64u_encode(data: bytes) -> str:
-    """base64url without padding (§3.2)."""
+    """base64url without padding."""
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
 def b64u_decode(text: str, length: int | None = None) -> bytes:
-    """Strict base64url decoder (§3.2).
+    """Strict base64url decoder.
 
     Rejects padding, ``+``, ``/``, whitespace and any other character outside
     the URL-safe alphabet, ``length mod 4 == 1``, and non-canonical strings
@@ -51,14 +51,14 @@ def sha256(data: bytes) -> bytes:
 
 
 def dkid(public_key65: bytes) -> str:
-    """Device key ID: ``b64u(SHA-256(devicePublicKey65)[0..16])`` (§3.1)."""
+    """Device key ID: ``b64u(SHA-256(devicePublicKey65)[0..16])``."""
     if len(public_key65) != 65:
         raise EncodingError("device public key must be 65 bytes")
     return b64u_encode(sha256(public_key65)[:16])
 
 
 def is_uuid_v4(value: Any) -> bool:
-    """UUID v4, lowercase, 36 chars (§3.1)."""
+    """UUID v4, lowercase, 36 chars."""
     return isinstance(value, str) and bool(_UUID_V4.match(value))
 
 
@@ -81,7 +81,7 @@ def json_bytes(obj: dict) -> bytes:
 
 
 def parse_json_object(data: bytes) -> dict:
-    """UTF-8 JSON object without BOM (§3.2)."""
+    """UTF-8 JSON object without BOM."""
     if data.startswith(b"\xef\xbb\xbf"):
         raise EncodingError("JSON must not start with a BOM")
     try:
@@ -94,7 +94,7 @@ def parse_json_object(data: bytes) -> dict:
 
 
 def signing_value(value: Any) -> str:
-    """Render one field of a signing string (§4)."""
+    """Render one field of a signing string."""
     if value is None:
         return "-"
     if isinstance(value, bool):

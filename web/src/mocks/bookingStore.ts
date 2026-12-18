@@ -20,7 +20,7 @@ interface StoredBooking {
   createdMs: number
   /** Server refuses cancellation although the client was told it is cancellable. */
   locked: boolean
-  /** From terminal receipts (ble-protocol.md §13.2). */
+  /** From terminal receipts (docs/specs/ble/recovery-and-sync.md). */
   actualStartMs: number | null
   actualEndMs: number | null
   endReason: BookingEndReason | null
@@ -80,7 +80,7 @@ export function toDto(b: StoredBooking): Booking {
     status: b.status,
     price: priceFor(resource.pricePerHour, minutes),
     currency: 'CHF',
-    // D12. `locked` is deliberately not part of this, see lockBooking().
+    // `locked` is deliberately not part of this, see lockBooking().
     cancellable: isChangeable(b),
     createdAt: toZoneIso(b.createdMs, resource.timeZone),
     actualStart: b.actualStartMs === null ? null : toZoneIso(b.actualStartMs, resource.timeZone),
@@ -124,7 +124,7 @@ export function listAll(q: AdminBookingQuery): Page<AdminBooking> {
   }
 }
 
-/** D12 (#222, #225): BOOKED and now < start − 10 min. */
+/** BOOKED and now < start − 10 min. */
 const isChangeable = (b: StoredBooking) => b.status === 'BOOKED' && Date.now() < b.startMs - CHANGE_CUTOFF_MINUTES * 60_000
 
 /** Why a change (cancel, extend) is refused, in the backend's order: status first, then the window. */

@@ -54,27 +54,17 @@ All steps passed on Android and on iOS. Booking A was billed until the terminal 
 
 ## Requirements Validation
 
-Each [requirement](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/requirements.md) is verified by at least one component test, a security test or the end-to-end test. Of the 40 requirements, 35 are met and 5 are only partly met:
+Each [requirement](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/requirements.md) is verified by at least one component test, a security test or the end-to-end test. Of the 40 requirements, 37 are met and 3 are only partly met:
 
 | Requirement | What is missing | Reason |
 |:----|:------|:------|
 | FR-03.04: resource information in the app (Optional) | The app shows the bookings and the resource information needed at the terminal, but not the full resource details | The app is the key at the terminal. Resources are browsed and booked in the web app. |
 | FR-04.03: extend a booking | A booking can be extended only until 10 minutes before its start, not during use | The terminal learns the booking end from the ticket, before check-in. An extension during use would not reach the offline terminal, which ends the loan by itself after the original end. |
-| FR-07.01: emails | No email is sent when a booking is extended | <!-- Author: confirm the reason. --> Not finished within the project time. |
-| FR-07.03: audit log | Sign-in, sign-out and failed sign-ins, and the creation and cancellation of a booking by its owner, are not recorded | <!-- Author: confirm the reason. --> Not finished within the project time. |
 | NFR-01.05: data access and secrets | A phone receives the signed receipts of other users during synchronization, and a modified app could read their IDs and times. Invitation and password reset emails contain token links. | The offline terminal can send its receipts only through the next phone. The receipts contain no names. The email links are the only way to deliver an invitation or a reset, and each link works only once and expires. |
 
 : Requirements that are only partly met
 
-All [expected results](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/expected-results.md) agreed with the stakeholders are achieved, except the following:
-
-| Expected result | Status | Reason |
-|:------|:---|:------|
-| ER-17: audit trail | In progress | FR-07.03 is only partly met |
-| ER-18: email notifications | In progress | FR-07.01 is only partly met |
-| ER-19, ER-20, ER-22: documentation | In progress | <!-- Author: update before the submission. --> The technical documentation and this report are not finished yet |
-
-: Expected results that are not yet achieved
+All [expected results](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/expected-results.md) agreed with the stakeholders are achieved. Four of them are achieved with documented limitations: the prototype as a whole (ER-01), the protection of the BLE communication (ER-13), the email notifications (ER-18) and the validation of the security requirements (ER-20).
 
 \newpage
 
@@ -86,4 +76,4 @@ The research question asked how a user's identity can be linked to a reservation
 2. **Reliable start and end times.** The terminal takes the times from its own clock and stores them before the latch moves, also when a check-out is forgotten. Nobody can change these times, but the backend receives them only when the next phone uploads the receipt.
 3. **Invoices from the recorded usage.** The backend creates exactly one invoice per booking from the times in the receipts. The billing tests and the end-to-end test confirm this. Cases that take more than a day were tested only with a simulated clock.
 
-The record-keeping is not complete, because the audit log does not record sign-ins and the bookings of users (FR-07.03). The end-to-end test ran once per platform, with one terminal and one phone, and there was no test with real users and no load test. The results therefore show that the concept works for a prototype, not that the system is ready for operation.
+The end-to-end test ran once per platform, with one terminal and one phone, and there was no test with real users and no load test. The results therefore show that the concept works for a prototype, not that the system is ready for operation.

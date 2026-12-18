@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Runs the booking expiry job (docs/api/ble-protocol.md §13.3) every {@code app.booking.expiry.interval} (default
+ * Runs the booking expiry job (docs/specs/ble/recovery-and-sync.md) every {@code app.booking.expiry.interval} (default
  * 5 min), each run after the previous one has finished. Off with {@code app.booking.expiry.enabled=false}; the tests
  * switch it off and call {@link BookingExpiryJob#run()} themselves.
  */

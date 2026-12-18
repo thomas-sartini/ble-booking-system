@@ -50,7 +50,7 @@ async function loadAll(signal: AbortSignal): Promise<Loaded> {
     return { terminals, resources };
 }
 
-/** Form "Register terminal" (resource + public key from the terminal's `keygen`, §15.1). */
+/** Form "Register terminal" (resource + public key from the terminal's `keygen`). */
 function RegisterForm({ data, onRegistered, onCancel }: {
     data: Loaded;
     onRegistered: (bundle: ProvisioningBundle) => void;
@@ -62,7 +62,7 @@ function RegisterForm({ data, onRegistered, onCancel }: {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const submitting = useRef(false);
-    // At most one ACTIVE/INACTIVE terminal per resource (D-S8): those resources are not offered.
+    // At most one ACTIVE/INACTIVE terminal per resource: those resources are not offered.
     const taken = new Set(data.terminals.filter((t) => t.status !== 'REMOVED').map((t) => t.resourceId));
 
     const submit = async (e: FormEvent) => {
@@ -190,7 +190,7 @@ function BundleCard({ bundle, onDone }: { bundle: ProvisioningBundle; onDone: ()
     );
 }
 
-/** Admin → Terminals (ble-protocol.md §14, §12.4, §15). */
+/** Admin → Terminals (docs/architecture/web.md). */
 export function TerminalsPage() {
     const { state, reload } = useLoad(loadAll, 'terminals');
     const [showForm, setShowForm] = useState(false);

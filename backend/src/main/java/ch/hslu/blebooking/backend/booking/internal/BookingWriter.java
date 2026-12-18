@@ -72,7 +72,7 @@ class BookingWriter {
 		}
 	}
 
-	/** D11: price per hour x duration in hours, HALF_UP to 2 decimals. */
+	/** Price per hour x duration in hours, HALF_UP to 2 decimals. */
 	/** Audit entry BOOKING_CREATED (bookingId, resourceId, start, end, price, walkIn) for a booking just inserted (FR-07.03). */
 	static AuditEntry created(Booking booking, long userId, boolean walkIn) {
 		return new AuditEntry(userId, "BOOKING_CREATED", "BOOKING", booking.getId(), AuditOutcome.SUCCESS,

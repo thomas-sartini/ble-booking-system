@@ -10,7 +10,7 @@ import ch.hslu.blebooking.backend.booking.TerminalReceipt;
 import ch.hslu.blebooking.backend.booking.ReceiptLedger.Recorded;
 
 /**
- * Stores receipts and applies them to their bookings (docs/api/ble-protocol.md §13.1 steps 3–5, §13.2).
+ * Stores receipts and applies them to their bookings (docs/specs/ble/recovery-and-sync.md).
  * <p>
  * Not transactional itself: each attempt runs in its own transaction in {@link ReceiptStore}. When two couriers
  * upload the same event at once, both see no stored event and both insert; the unique constraint rolls one back, and

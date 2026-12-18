@@ -1,27 +1,19 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# Mobile app
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if youÃ¢â‚¬â„¢re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Android and iOS apps for check-in and check-out at the door terminal, with a shared Kotlin Multiplatform core. Structure, interfaces and flows are described in the [mobile architecture](../docs/architecture/mobile.md).
 
-* [/sharedLogic](./sharedLogic/src) is for the code that will be shared between app targets in the project.
-  The most important subfolder is [commonMain](./sharedLogic/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
-
-* [/sharedUI](./sharedUI/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./sharedUI/src/commonMain/kotlin) is for code thatÃ¢â‚¬â„¢s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use AppleÃ¢â‚¬â„¢s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./sharedUI/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./sharedUI/src/jvmMain/kotlin)
-    folder is the appropriate location.
+| Folder | Content |
+|---|---|
+| [`sharedLogic/`](sharedLogic/src) | Shared core: session, device key registration, bookings, access protocol and recovery |
+| [`androidApp/`](androidApp/src) | Jetpack Compose interface and Android adapters |
+| [`iosApp/`](iosApp) | SwiftUI interface and iOS adapters |
 
 ### Running the apps
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+- Android app: `./gradlew :androidApp:assembleDebug`, or run `androidApp` from Android Studio. BLE needs a real phone.
+- iOS app: open [`iosApp/`](iosApp) in Xcode and run it on an iPhone.
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+The apps use the hosted backend by default, see [`ApiConfig`](sharedLogic/src/commonMain/kotlin/ch/hslu/blebooking/mobile/communication/networking/ApiConfig.kt).
 
 ### Building the mobile core
 
@@ -62,8 +54,7 @@ There is no `DeviceRegistry` interface: `DeviceManager` uses the existing `ApiCl
 
 Identity preparation and raw signing are not exposed by `MobileCoreApi`. Native code neither
 selects a user/key alias nor orchestrates cryptographic steps. The existing resource-access
-operations remain the public boundary. The iOS-only factory overload currently throws
-`NotImplementedError` until iOS supplies device-key and BLE adapters.
+operations remain the public boundary. Both apps supply these adapters.
 
 Logout preserves per-user keys and metadata. Session transitions and identity preparation are
 serialized to prevent account switches from changing credentials during registration. Re-entering
@@ -73,13 +64,8 @@ If preparation fails after successful authentication, credentials are retained: 
 can retry, returning `Failed` while preparation fails and `Authenticated` once it succeeds.
 
 The provider contract uses non-exportable P-256 private keys, 65-byte uncompressed SEC1 public
-keys and SHA-256/ECDSA signatures in raw `r || s` format. Native key operations and their injection
-in Android/iOS belong to **T-117**.
+keys and SHA-256/ECDSA signatures in raw `r || s` format. The native apps implement the key operations.
 No production fake or software private-key fallback is supplied.
-
----
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)Ã¢â‚¬Â¦
 
 
 ### Android native architecture

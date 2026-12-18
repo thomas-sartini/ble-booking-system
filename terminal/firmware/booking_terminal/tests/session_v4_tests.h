@@ -3,8 +3,8 @@
 // Tests for the BLE v4 session (ble_session.h) and the request order (request_handler.h).
 // A real mbedTLS client plays the app over an in-memory L2CAP channel: it runs the TLS 1.2
 // handshake, pins the terminal key and exchanges RFC 7464 JSON messages. Checked: the state
-// machine and time limits of section 10.1, HELLO / HELLO_ACK of section 8.4, the close rules
-// of section 7.3, the rate limit, and AUTH_REQ -> CHALLENGE -> PROOF -> RESULT for CHECK_IN,
+// machine and time limits, HELLO / HELLO_ACK, the close rules
+// for bad records, the rate limit, and AUTH_REQ -> CHALLENGE -> PROOF -> RESULT for CHECK_IN,
 // CHECK_OUT and QUERY, followed by SYNC, with the ledger on an in-memory store. Included by
 // host_tests.cpp after transport_v4_tests.h.
 
@@ -568,7 +568,7 @@ static void testRequestFlowCheckIn() {
     CHECK(talk(s, p, "{\"t\":\"UPDATE\",\"update\":\"x.y.z\"}", 1500) == kIgnored);
     CHECK(talk(s, p, authReq, 2000) == kChallenge);
     CHECK(s.state() == State::kReady && authorizer.pending());
-    // RESULT carries only the receipt (section 9.5) and the session stays open for SYNC.
+    // RESULT carries only the receipt and the session stays open for SYNC.
     const std::string result = talk(s, p, auth_harness::checkInProof(), 3000);
     CHECK(result == kCheckInResult);
     CHECK(s.state() == State::kReady && handler.authorized());
@@ -704,7 +704,7 @@ static void testRequestFlowErrors() {
     t += 200000;
   }
 
-  // STORAGE_FULL after a valid proof keeps the session open for SYNC (section 9.7).
+  // STORAGE_FULL after a valid proof keeps the session open for SYNC.
   forced = "STORAGE_FULL";
   {
     v4::Phone p;

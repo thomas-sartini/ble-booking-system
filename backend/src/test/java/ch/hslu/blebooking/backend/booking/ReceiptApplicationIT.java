@@ -32,7 +32,7 @@ import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 
 /**
- * Receipts applied to bookings (docs/api/ble-protocol.md §13.1 step 4, §13.2, §13.4): every row of the transition and
+ * Receipts applied to bookings (docs/specs/ble/recovery-and-sync.md): every row of the transition and
  * conflict table, out-of-order delivery in both orders, repeated events, wrong devices and BookingFinished.
  * Through the public {@link ReceiptLedger}; format and signatures are covered by the upload tests. No @Transactional,
  * so real commits are tested.
@@ -85,7 +85,7 @@ class ReceiptApplicationIT {
 		nextEventNumber = 1;
 	}
 
-	// --- CHECK_IN (§13.2 rows 1-4) ---
+	// --- CHECK_IN ---
 
 	@Test
 	void checkInOnBookedStartsTheBooking() {
@@ -313,7 +313,7 @@ class ReceiptApplicationIT {
 		long booking = booking("BOOKED");
 		record(checkIn(booking));
 
-		// D-S6: a blocked device can still end its loan
+		// A blocked device can still end its loan
 		assertThat(record(receipt(booking, ReceiptType.CHECK_OUT, REVOKED_KEY, TimeQuality.TRUSTED)))
 			.isEqualTo(Recorded.stored(null));
 		assertBooking(booking, "COMPLETED", CHECK_IN_TS, CHECK_OUT_TS, "CHECK_OUT");

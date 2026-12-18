@@ -1,4 +1,4 @@
-"""Message framing and chunking (§7.3)."""
+"""Message framing and chunking."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class FramingError(ValueError):
 def chunk_message(message: bytes, chunk_size: int) -> list[bytes]:
     """Split ``message`` into chunks of at most ``chunk_size`` bytes (flags byte included).
 
-    ``chunk_size`` is ``MTU - 3`` (§7.2). The FIRST chunk's data starts with
+    ``chunk_size`` is ``MTU - 3``. The FIRST chunk's data starts with
     the message length as uint16 big endian (length of the message itself,
     not counting these 2 bytes).
     """

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Availability grid of a resource (docs/api/booking-api.md, US-02.01). Lives in the booking module because
+ * Availability grid of a resource (docs/specs/api/rest-api.md, US-02.01). Lives in the booking module because
  * it owns the bookings. Requires authentication.
  */
 @RestController

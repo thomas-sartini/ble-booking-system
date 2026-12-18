@@ -1,4 +1,4 @@
-"""Reference app side (§7.2 step 6 onwards, §8, §9, §11) over an abstract message transport."""
+"""Reference app side (after discovery) over an abstract message transport."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from .crypto import (
 from .encoding import EncodingError, b64u_decode, b64u_encode, dkid, json_bytes, parse_json_object
 from .protocol import proof_string, transcript, verify_receipt
 
-# §9.7: whether retrying the same request can succeed.
+# Whether retrying the same request can succeed.
 ERROR_FINAL = {
     "UNSUPPORTED_VERSION": True,
     "BAD_MESSAGE": True,
@@ -77,7 +77,7 @@ class HandshakeRejected(VerificationError):
     """The peer is not the expected terminal, or did not complete a valid handshake.
 
     Raised before the app has sent anything but ``HELLO``, so trying the next
-    discovery candidate is safe (§7.2). ``code`` is set when an unverified
+    discovery candidate is safe. ``code`` is set when an unverified
     peer answered ``HELLO`` with a plain ``ERROR``.
     """
 
@@ -153,7 +153,7 @@ class AppSession:
         try:
             msg = parse_json_object(self.channel.open(data))
         except (CryptoError, EncodingError) as exc:
-            # §8.3: decryption failure ends the connection without an answer.
+            # Decryption failure ends the connection without an answer.
             await self.transport.close()
             raise VerificationError(f"cannot decrypt/parse terminal message: {exc}") from exc
         self.log.append(("<-", msg))
@@ -164,7 +164,7 @@ class AppSession:
             raise VerificationError(f"expected {expected}, got {msg.get('t')}")
         return msg
 
-    # ------------------------------------------------------------ handshake (§8.1, §8.2)
+    # ------------------------------------------------------------ handshake
 
     async def handshake(self) -> None:
         eph = self.rng.ephemeral_key()
@@ -197,7 +197,7 @@ class AppSession:
         self.channel = Channel(send_key=k_a2t, recv_key=k_t2a, plaintext=self.plaintext)
         self.th_b64u = tr.th_b64u
 
-    # ------------------------------------------------------------ SYNC (§9.2)
+    # ------------------------------------------------------------ SYNC
 
     async def sync(self, update: str | None = None) -> dict:
         msg = {"t": "SYNC"}
@@ -232,7 +232,7 @@ class AppSession:
         return receipt, related
 
     def _check_receipt(self, r, op: str, act: str, bid: int) -> None:
-        """§9.6: signature, then op, act, bid, tid must match the request."""
+        """Signature, then op, act, bid, tid must match the request."""
         if not verify_receipt(r, self.terminal_key):
             raise VerificationError("receipt signature or format invalid")
         if (r["op"], r["act"], r["bid"], r["tid"], r["rid"]) != (op, act, bid, self.tid, self.rid):
@@ -254,7 +254,7 @@ class AppSession:
         return Outcome(receipt, related, sr)
 
     async def query(self, op: str, bid: int, original_act: str, update: str | None = None, sync: bool = True) -> Outcome:
-        """§11.3: ask for the saved receipt of ``op`` (PROOF uses act=QUERY, jti='-')."""
+        """Ask for the saved receipt of ``op`` (PROOF uses act=QUERY, jti='-')."""
         await self.handshake()
         sr = await self.sync(update) if sync else None
         receipt, related = await self._authenticate({"t": "AUTH_REQ", "op": op, "act": "QUERY"}, "QUERY", bid, None, original_act)

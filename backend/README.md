@@ -1,7 +1,10 @@
 # Backend
 
-REST API of the BLE Booking System (Spring Boot, Spring Modulith, PostgreSQL). Commands and conventions are in the
-root `CLAUDE.md`; the API contract for bookings is `docs/api/booking-api.md`.
+REST API of the BLE Booking System (Spring Boot, Spring Modulith, PostgreSQL). Structure and design are described in the
+[backend architecture](../docs/architecture/backend.md), the endpoints in the [REST API](../docs/specs/api/rest-api.md).
+
+Run the tests with `./mvnw verify` (needs Docker for Testcontainers); running the system is described in the
+[local setup](../docs/local-setup.md).
 
 ## Emails
 
@@ -35,21 +38,21 @@ Invitation and password reset mails are sent **asynchronously after the commit**
 | `SPRING_MAIL_PORT` | `25` | SMTP port |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | – | SMTP login, only for a real SMTP provider |
 
-### Rechnungen
+### Invoices
 
-Die Rechnung und der Swiss QR-Zahlteil verwenden eine strukturierte Gläubigeradresse. Für lokale Entwicklung und Tests
-gelten diese Defaults; in produktiven Umgebungen die Werte über Umgebungsvariablen setzen:
+The invoice and the Swiss QR payment part use a structured creditor address. These defaults apply to local development
+and tests; set the values through environment variables in production ([billing](../docs/specs/api/billing.md)):
 
-| Variable | Default | Bedeutung |
+| Variable | Default | Meaning |
 |---|---|---|
-| `APP_INVOICE_CREDITOR_NAME` | `Hochschule Luzern - Informatik` | Gläubigername im Rechnungskopf und QR-Zahlteil |
-| `APP_INVOICE_CREDITOR_SITE` | `Campus Zug-Rotkreuz` | Zusätzliche Standortzeile im Rechnungskopf |
-| `APP_INVOICE_CREDITOR_STREET` | `Suurstoffi` | Strasse im Rechnungskopf und QR-Zahlteil |
-| `APP_INVOICE_CREDITOR_HOUSE_NO` | `1` | Hausnummer |
-| `APP_INVOICE_CREDITOR_POSTAL_CODE` | `6343` | Postleitzahl |
-| `APP_INVOICE_CREDITOR_TOWN` | `Risch-Rotkreuz` | Ort |
-| `APP_INVOICE_CREDITOR_COUNTRY` | `CH` | ISO-Ländercode |
-| `APP_INVOICE_CREDITOR_IBAN` | `CH93 0076 2011 6238 5295 7` | IBAN für den QR-Zahlteil |
+| `APP_INVOICE_CREDITOR_NAME` | `Hochschule Luzern - Informatik` | Creditor name in the invoice header and QR payment part |
+| `APP_INVOICE_CREDITOR_SITE` | `Campus Zug-Rotkreuz` | Additional site line in the invoice header |
+| `APP_INVOICE_CREDITOR_STREET` | `Suurstoffi` | Street in the invoice header and QR payment part |
+| `APP_INVOICE_CREDITOR_HOUSE_NO` | `1` | House number |
+| `APP_INVOICE_CREDITOR_POSTAL_CODE` | `6343` | Postal code |
+| `APP_INVOICE_CREDITOR_TOWN` | `Risch-Rotkreuz` | Town |
+| `APP_INVOICE_CREDITOR_COUNTRY` | `CH` | ISO country code |
+| `APP_INVOICE_CREDITOR_IBAN` | `CH93 0076 2011 6238 5295 7` | IBAN for the QR payment part |
 
 Locally, `docker compose up -d postgres mailpit` starts [Mailpit](https://mailpit.axllent.org/): SMTP on
 `localhost:1025`, web UI on http://localhost:8025. With the values from `.env.example`
@@ -57,7 +60,7 @@ Locally, `docker compose up -d postgres mailpit` starts [Mailpit](https://mailpi
 
 On Railway set `APP_MAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `APP_MAIL_FROM` (a sender verified in Brevo),
 `APP_WEB_BASE_URL` (the public URL of the web app) and `APP_MAIL_ENABLED=true`. Until then `APP_MAIL_ENABLED` stays
-`false` (open point in contract §9).
+`false`.
 
 The mail server is not part of `/actuator/health` (`management.health.mail.enabled=false`): a mail outage must
 not make the API look unhealthy.
@@ -94,9 +97,9 @@ names), `USER_DEACTIVATED`, `PASSWORD_RESET`, and `MAIL_FAILED` (see above). Ema
 
 ## Booking emails
 
-After a booking is created or cancelled, the owner gets a plain-text email (FR-07.01, contract §6):
+After a booking is created, extended or cancelled, the owner gets a plain-text email (FR-07.01):
 
-- `booking` publishes `BookingConfirmed(bookingId)` / `BookingCancelled(bookingId)` inside the booking transaction.
+- `booking` publishes `BookingConfirmed(bookingId)` / `BookingExtended(bookingId)` / `BookingCancelled(bookingId)` inside the booking transaction.
 - `notification` listens with `@ApplicationModuleListener`: asynchronously, **after** the commit, in its own
   transaction. It loads the booking and the owner through the public APIs and sends the email over SMTP.
 - Rejected bookings and the repeated cancellation of an already cancelled booking publish no event, so they send
@@ -114,7 +117,7 @@ The Spring Modulith **event publication registry** records every listener call i
 2. If the email is sent (or skipped because mail is disabled), the row is marked completed (`completion_date` set,
    `status = 'COMPLETED'`).
 3. If sending fails (SMTP or Brevo down, wrong credentials or key, no host), the mail service logs and audits the failure
-   (see "Emails"), the listener logs `Could not send <CONFIRMED|CANCELLED> mail for booking <id>, will be retried on
+   (see "Emails"), the listener logs `Could not send <CONFIRMED|EXTENDED|CANCELLED> mail for booking <id>, will be retried on
    restart` and the row stays incomplete (`status = 'FAILED'`). The log never contains the address or the email text.
    Every retry that fails writes another `MAIL_FAILED` audit entry.
 4. On the next start of the application, all incomplete rows are re-submitted
@@ -134,7 +137,7 @@ ORDER BY publication_date;
 restart the backend. Completed rows can be removed at any time:
 `DELETE FROM event_publication WHERE completion_date IS NOT NULL;`
 
-Before a confirmation is (re-)sent, the listener checks that the booking is still `BOOKED`, so a confirmation
+Before a confirmation or extension mail is (re-)sent, the listener checks that the booking is still `BOOKED`, so a confirmation
 retried after a restart never arrives after the booking was cancelled.
 
 ### Delivery guarantee: at-least-once

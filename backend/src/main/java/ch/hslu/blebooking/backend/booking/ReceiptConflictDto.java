@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A receipt conflict in the admin API (docs/api/ble-protocol.md §12.4, §13.2): a stored receipt with a conflict
+ * A receipt conflict in the admin API (docs/specs/api/rest-api.md): a stored receipt with a conflict
  * reason.
  *
  * @param receiptId  id of the stored receipt, used by POST /admin/receipt-conflicts/{id}/resolve

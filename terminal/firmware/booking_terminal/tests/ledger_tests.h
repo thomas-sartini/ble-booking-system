@@ -175,7 +175,7 @@ static void testLedgerPreflight() {
   ledger::CheckIn next = vectorCheckIn();
   next.op = kOp2;
   next.ticketExpiry = overdueAt + 600;  // A ticket still valid at every time used below.
-  // The known op: a retry, compared only (section 9.3), even with the ticket used.
+  // The known op: a retry, compared only, even with the ticket used.
   CHECK(l.preflightCheckIn(vectorCheckIn()) == nullptr);
   ledger::CheckIn conflict = vectorCheckIn();
   conflict.bookingId = kBookingId + 1;
@@ -199,8 +199,8 @@ static void testLedgerPreflight() {
   // Not yet overdue (exactly bend + 15 min).
   CHECK(strcmp(l.commitCheckIn(next, at(overdueAt - 1), &result, &created),
                "RESOURCE_IN_USE") == 0);
-  // With an UNTRUSTED clock a loan is never overdue (section 10.4), and a new CHECK_IN is
-  // refused before that anyway (section 10.3, step 2).
+  // With an UNTRUSTED clock a loan is never overdue, and a new CHECK_IN is
+  // refused before that anyway.
   CHECK(strcmp(l.commitCheckIn(next, at(overdueAt, true, 0, false), &result, &created),
                "TIME_UNTRUSTED") == 0);
   CHECK(!l.overdue(at(overdueAt - 1)) && l.overdue(at(overdueAt)));
@@ -214,7 +214,7 @@ static void testLedgerPreflight() {
   CHECK(store.files.size() == 2 && l.lastEvent() == 1);
 }
 
-// CHECK_OUT before the challenge (section 9.3): loan of bid, key of the loan; clock and door
+// CHECK_OUT before the challenge: loan of bid, key of the loan; clock and door
 // do not matter here.
 static void testLedgerPreflightCheckOut() {
   using namespace ledger_harness;
@@ -268,7 +268,7 @@ static void testLedgerCheckOutCommitAndRetry() {
   CHECK(!created && restarted.lastEvent() == 2);
 }
 
-// QUERY (section 9.3): an unknown op is NOT_FOUND; a known op gives its saved booking, the
+// QUERY: an unknown op is NOT_FOUND; a known op gives its saved booking, the
 // device key saved with it and its saved receipt, at any capacity and without a new event.
 static void testLedgerQuery() {
   using namespace ledger_harness;
@@ -349,7 +349,7 @@ static void testLedgerAutoEndWithoutCheckIn() {
   const std::string stateBefore = store.files["state"];
   bool created = true;
 
-  // Nothing to do: not yet overdue, or an UNTRUSTED clock (section 10.4).
+  // Nothing to do: not yet overdue, or an UNTRUSTED clock.
   CHECK(l.commitAutoEnd(at(overdueAt - 1), &created) == nullptr && !created);
   CHECK(l.commitAutoEnd(at(overdueAt, true, 0, false), &created) == nullptr && !created);
   // Overdue, but the door is open: the loan stays active, nothing is written.
@@ -462,7 +462,7 @@ static void testLedgerAtomicity() {
   }
 }
 
-// Section 10.3, step 2: after the idempotency lookup a new CHECK_IN is checked against the
+// After the idempotency lookup a new CHECK_IN is checked against the
 // ticket time and the clock first, then the queue capacity, then the other conditions.
 static void testLedgerCheckInOrder() {
   using namespace ledger_harness;
@@ -487,7 +487,7 @@ static void testLedgerCheckInOrder() {
   const std::string committed = text(result["receipt"]);
 
   // A retry of the committed op gets its saved receipt even with an expired ticket or an
-  // UNTRUSTED clock (section 9.3).
+  // UNTRUSTED clock.
   CHECK(l.commitCheckIn(c, at(kTicketExp + 3600, true, 0, false), &result, &created) == nullptr);
   CHECK(!created && text(result["receipt"]) == committed && l.lastEvent() == 1);
 

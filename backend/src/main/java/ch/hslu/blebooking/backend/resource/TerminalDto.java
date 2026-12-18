@@ -3,7 +3,7 @@ package ch.hslu.blebooking.backend.resource;
 import java.time.Instant;
 
 /**
- * A terminal in the admin API (docs/api/ble-protocol.md §12.4).
+ * A terminal in the admin API (docs/specs/api/rest-api.md).
  *
  * @param id                   {@code tid}
  * @param resourceId           resource of the terminal

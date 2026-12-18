@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Receipt activity of terminals for the admin list (docs/api/ble-protocol.md §12.4). Receipts belong to the booking
+ * Receipt activity of terminals for the admin list (docs/specs/api/rest-api.md). Receipts belong to the booking
  * module, which implements this; it is declared here so that resource does not depend on booking.
  */
 public interface TerminalActivity {

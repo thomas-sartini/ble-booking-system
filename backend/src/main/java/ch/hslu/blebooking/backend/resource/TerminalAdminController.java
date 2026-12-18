@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Terminal administration endpoints (docs/api/ble-protocol.md §12.4). ADMIN only; other roles get {@code 403}.
+ * Terminal administration endpoints (docs/specs/api/rest-api.md). ADMIN only; other roles get {@code 403}.
  * The methods are public so that the method security proxy always applies.
  */
 @RestController
@@ -30,7 +30,7 @@ class TerminalAdminController {
 		this.terminals = terminals;
 	}
 
-	/** Returns the provisioning bundle (§15.1); it is shown once, the backend does not keep it. */
+	/** Returns the provisioning bundle; it is shown once, the backend does not keep it. */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ProvisioningBundle register(@AuthenticationPrincipal Jwt jwt,

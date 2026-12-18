@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Booking endpoints (docs/api/booking-api.md, US-02.02 and US-02.03). Requires authentication.
- * Users only see, extend and cancel their own bookings (D13).
+ * Booking endpoints (docs/specs/api/rest-api.md, US-02.02 and US-02.03). Requires authentication.
+ * Users only see, extend and cancel their own bookings.
  */
 @RestController
 @RequestMapping("/bookings")

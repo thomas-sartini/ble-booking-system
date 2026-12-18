@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 
 /**
- * One run of the booking expiry job (docs/api/ble-protocol.md §13.3). Finds overdue bookings and ends each one in its
+ * One run of the booking expiry job (docs/specs/ble/recovery-and-sync.md). Finds overdue bookings and ends each one
+ * in its
  * own transaction ({@link BookingExpiry}). Stateless: it only reads the bookings' status and end, so a run after a
  * restart, a repeated run or two runs at once end every booking exactly once.
  * <p>

@@ -59,7 +59,7 @@ ledger::Conditions conditions() {
                             acknowledged};
 }
 
-// The yellow warning blink of section 10.7.
+// The yellow warning blink.
 bool warning(uint32_t nowMs) {
   if (nowMs - warningCheckedMs >= kWarningCheckMs) {
     warningCheckedMs = nowMs;
@@ -244,7 +244,7 @@ const char* preflightQuery(ledger::Query* query) { return records.preflightQuery
 // ---------------------------------------------------------------------------
 
 const char* checkIn(const ledger::CheckIn& checkIn, JsonDocument* result) {
-  // The records check the ticket time again for a new op (section 10.3); a retry of a known
+  // The records check the ticket time again for a new op; a retry of a known
   // op only gets its saved receipt.
   bool created = false;
   const char* error = records.commitCheckIn(checkIn, conditions(), result, &created);
@@ -272,7 +272,7 @@ const char* query(const ledger::Query& query, JsonDocument* result) {
 }
 
 bool applyVerifiedUpdate(const terminal_update::Update& update) {
-  // Section 10.5: never older than the last accepted UPDATE, and the acknowledgement must
+  // Never older than the last accepted UPDATE, and the acknowledgement must
   // name an event that exists. Otherwise the whole update is ignored.
   if (!records.ready() || update.iat < acceptedUpdateIat || update.ack < 0 ||
       update.ack > records.lastEvent()) {

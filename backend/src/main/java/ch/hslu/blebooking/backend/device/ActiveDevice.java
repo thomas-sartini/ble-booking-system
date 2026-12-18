@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.backend.device;
 
 /**
- * An active (not revoked) device of a user, for other modules (e.g. the ticket endpoint, §12.2).
+ * An active (not revoked) device of a user, for other modules (e.g. the ticket endpoint).
  *
  * @param id        device id
  * @param publicKey device public key as b64u SEC1 uncompressed (87 chars), validated at registration; the ticket

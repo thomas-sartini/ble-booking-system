@@ -71,7 +71,7 @@ Responsibility for an area did not mean working alone. Where areas meet, we work
 
 - **Sprint meetings.** At the end of each sprint, we met in a call on Microsoft Teams. The call combined the sprint review and the sprint planning: each member showed the results of the sprint, and we then chose and assigned the work for the next sprint.
 - **Shared interfaces.** The interfaces between the areas, such as the BLE protocol between app and terminal, were written as a draft by one of us and reviewed by the others. Open points were discussed until we agreed.
-- **Decisions.** Decisions that affect several areas were recorded with their date, the alternatives that were rejected and their status, for example in the decision log of the BLE protocol. A proposal counted as a decision only after we had accepted it together.
+- **Decisions.** Decisions that affect several areas were recorded with their date, the alternatives that were rejected and their status, for example in the decision log kept with the BLE protocol during development, which remains in the Git history. A proposal counted as a decision only after we had accepted it together.
 - **Reviews.** Every change was reviewed by another member before it was merged. Pull requests were usually merged by a member other than the author, so each area was regularly read by someone else.
 - **Coaching.** The coaching meetings were used to present intermediate results and to agree changes to the requirements with the stakeholders.
 

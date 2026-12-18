@@ -43,7 +43,7 @@ import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * POST /devices, GET /devices, DELETE /devices/{id} (docs/api/ble-protocol.md §12.1, D-S11) and the
+ * POST /devices, GET /devices, DELETE /devices/{id} (docs/specs/api/rest-api.md) and the
  * {@link DeviceDirectory} lookup. No @Transactional, so real commits are tested.
  */
 @SpringBootTest

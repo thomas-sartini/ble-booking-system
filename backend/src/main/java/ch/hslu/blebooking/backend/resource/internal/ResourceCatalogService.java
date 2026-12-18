@@ -23,7 +23,7 @@ import ch.hslu.blebooking.backend.resource.ResourceType;
 import ch.hslu.blebooking.backend.resource.WeeklyWindow;
 
 /**
- * Implements visibility (D4) and role eligibility (D3) of resources and their weekly windows.
+ * Implements visibility and role eligibility of resources and their weekly windows.
  */
 @Service
 @Transactional(readOnly = true)
@@ -104,7 +104,7 @@ class ResourceCatalogService implements ResourceCatalog {
 		}
 		return windows.stream()
 			.filter(w -> ADMIN.equals(role) || role.equals(w.getPermittedRole()))
-			// D2: 0 = Monday ... 6 = Sunday
+			// 0 = Monday ... 6 = Sunday
 			.map(w -> new WeeklyWindow(DayOfWeek.of(w.getDayOfWeek() + 1), w.getStartTime(), w.getEndTime()))
 			.distinct()
 			.sorted(WINDOW_ORDER)

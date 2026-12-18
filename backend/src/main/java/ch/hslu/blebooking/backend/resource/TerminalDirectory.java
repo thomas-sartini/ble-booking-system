@@ -9,7 +9,7 @@ public interface TerminalDirectory {
 
 	/**
 	 * The ACTIVE terminal of the resource, or empty if it has none (INACTIVE, REMOVED or never registered); the
-	 * ticket endpoint answers {@code 409 NO_TERMINAL} then (§12.2 check 6).
+	 * ticket endpoint answers {@code 409 NO_TERMINAL} then.
 	 */
 	Optional<ActiveTerminal> findActiveByResource(long resourceId);
 

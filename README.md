@@ -8,36 +8,37 @@ The original [project assignment](docs/project/assignment.pdf) is summarized in 
 
 ## Project status
 
-The repository is being set up for development. The report chapters contain draft prompts. Features described here are project goals, not a claim that they have been implemented.
+The prototype is implemented: backend, web app, Android and iOS apps and the door terminal. Booking, check-in, check-out, automatic end of an overdue loan and billing were tested end to end on real devices, see [end-to-end tests](docs/architecture/end-to-end-tests.md). The state of each expected result is in [expected results](docs/project/expected-results.md).
 
 ## System overview
 
-The intended prototype covers:
+The prototype covers:
 
-- User registration, authentication, and role-based access.
-- Resource availability, reservations, and booking management.
-- BLE identification at a terminal, with check-in and check-out.
-- Usage-based cost calculation, PDF invoices, and payment status.
-- Security controls and an audit trail for relevant events.
+- Invitation-based accounts, authentication and the roles Student, Staff and Admin.
+- Resource availability, reservations, walk-ins and booking management.
+- BLE identification at an offline door terminal, with check-in and check-out.
+- Usage-based cost calculation, PDF invoices with a Swiss QR bill and payment status.
+- Email notifications and an audit trail for relevant events.
 
-The final scope, priorities, and verification criteria belong in the [requirements register](docs/project/requirements.md) and [expected results](docs/project/expected-results.md).
+The components and how they work together are described in the [architecture overview](docs/architecture/overview.md), the requirements in the [requirements register](docs/project/requirements.md).
 
 ## Repository layout
 
 | Path | Purpose |
 |:--|:--|
-| `backend/` | Server-side application and APIs |
-| `mobile/` | Mobile application work |
-| `terminal/` | BLE terminal integration |
-| `web/` | Web application work |
-| [`docs/`](docs/README.md) | Markdown report source and PDF build |
-| [`docs/project/`](docs/project/) | Assignment, requirements, expected results, use cases, epics, and user story index |
+| [`backend/`](backend/README.md) | Spring Boot REST API with PostgreSQL |
+| [`web/`](web/README.md) | React web app for booking and administration |
+| [`mobile/`](mobile/README.md) | Kotlin Multiplatform core, Android and iOS apps |
+| [`terminal/`](terminal/README.md) | Firmware of the door terminal |
+| [`database/`](database/README.md) | Local database setup |
+| [`tools/`](tools/ble-ref/README.md) | BLE reference tool and shared test vectors |
+| [`docs/`](docs/README.md) | Architecture, specifications, hardware, project documents and report |
 
-Component-specific setup instructions should be kept in the respective component directories as the implementation takes shape.
+To run the complete system on a development computer, follow the [local setup](docs/local-setup.md). Each component folder has its own instructions.
 
 ## Docker Setup
 
-The project uses Docker Compose for local development and deployment. The setup includes PostgreSQL and the Spring Boot backend.
+The project uses Docker Compose for local development. The setup includes PostgreSQL, Mailpit (a local mail catcher) and the Spring Boot backend; the web app is optional (`--profile web`). The hosted prototype is described in [deployment](docs/architecture/deployment.md).
 
 ### Prerequisites
 
@@ -51,9 +52,9 @@ The project uses Docker Compose for local development and deployment. The setup 
 docker compose up --build
 ```
 
-**Start only the database (for local backend development):**
+**Start only the database and Mailpit (for local backend development):**
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres mailpit
 ```
 
 **Stop all services:**
@@ -106,13 +107,13 @@ Requirements and expected results are maintained in `docs/project/`. Epics are d
 The report uses Pandoc and XeLaTeX to produce a single PDF. Follow the [report setup guide](docs/README.md) for prerequisites and document structure. From the repository root:
 
 ```sh
-sh docs/build.sh
+sh docs/report/build.sh
 ```
 
 On Windows PowerShell:
 
 ```powershell
-.\docs\build.ps1
+.\docs\report\build.ps1
 ```
 
-The generated PDF is written to `docs/output/`. The report structure follows the supplied HSLU WIPRO/BAA report guide, valid from autumn semester 2025.
+The generated PDF is written to `docs/report/output/`. The report structure follows the supplied HSLU WIPRO/BAA report guide, valid from autumn semester 2025.

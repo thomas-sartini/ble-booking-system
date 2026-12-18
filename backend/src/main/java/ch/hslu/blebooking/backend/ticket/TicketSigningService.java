@@ -13,8 +13,8 @@ import ch.hslu.blebooking.backend.common.crypto.BleJwsService;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * Signs check-in tickets ({@code typ bk-ticket+jwt}, docs/api/ble-protocol.md §6.1). It does not check whether the
- * caller may get a ticket; that is the job of the ticket endpoint (§12.2). Tickets are not stored (§6.1).
+ * Signs check-in tickets ({@code typ bk-ticket+jwt}, docs/specs/ble/protocol.md). It does not check whether the
+ * caller may get a ticket; that is the job of the ticket endpoint. Tickets are not stored.
  */
 @Service
 public class TicketSigningService {
@@ -25,13 +25,13 @@ public class TicketSigningService {
 	/** Only ticket action in v1. */
 	public static final String ACT_CHECK_IN = "CHECK_IN";
 
-	/** Longest ticket lifetime: 30 min (§19 D-S2). */
+	/** Longest ticket lifetime: 30 min. */
 	static final long MAX_LIFETIME_SECONDS = 1800;
 
-	/** The check-in window ends 10 min before the booking end (§19 D-S3). */
+	/** The check-in window ends 10 min before the booking end. */
 	static final long END_MARGIN_SECONDS = 600;
 
-	/** Longest ticket JWS (§3.4). */
+	/** Longest ticket JWS. */
 	static final int MAX_LENGTH = 1024;
 
 	private final BleJwsService jws;
@@ -106,9 +106,9 @@ public class TicketSigningService {
 	 * A signed ticket.
 	 *
 	 * @param jws       the ticket, JWS compact serialization
-	 * @param jti       ticket ID (for the audit entry {@code TICKET_ISSUED}, §13.5)
+	 * @param jti       ticket ID (for the audit entry {@code TICKET_ISSUED})
 	 * @param issuedAt  {@code iat} (= {@code nbf})
-	 * @param expiresAt {@code exp}, returned as {@code expiresAt} by the ticket endpoint (§12.2)
+	 * @param expiresAt {@code exp}, returned as {@code expiresAt} by the ticket endpoint
 	 */
 	public record SignedTicket(String jws, UUID jti, Instant issuedAt, Instant expiresAt) {
 

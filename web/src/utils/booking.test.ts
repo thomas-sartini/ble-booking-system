@@ -86,7 +86,7 @@ describe('pickSlot', () => {
     expect(pickSlot(null, day, 1, 30)).toEqual({ selection: null, error: NOT_AVAILABLE_MESSAGE })
   })
 
-  it('keeps the backend default of 4 hours (D7) and words the limit it is given', () => {
+  it('keeps the backend default of 4 hours and words the limit it is given', () => {
     expect(MAX_DURATION_MINUTES).toBe(240)
     expect(MAX_DURATION_MESSAGE).toBe('A booking can last at most 4 h.')
   })
@@ -107,7 +107,7 @@ describe('formatDuration', () => {
   })
 })
 
-describe('priceFor (D11)', () => {
+describe('priceFor', () => {
   it('multiplies price per hour by duration', () => {
     expect(priceFor('5.00', 90)).toBe('7.50')
     expect(priceFor('12.50', 120)).toBe('25.00')

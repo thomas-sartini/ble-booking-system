@@ -28,7 +28,7 @@ import ch.hslu.blebooking.backend.TestcontainersConfiguration;
 import ch.hslu.blebooking.backend.common.TestData;
 
 /**
- * V8 on a database that already has bookings and receipts (docs/api/ble-protocol.md §13.6): migrates a separate
+ * V8 on a database that already has bookings and receipts (docs/architecture/data-model.md): migrates a separate
  * database to V7, inserts rows like before, then migrates to V8.
  */
 @SpringBootTest
@@ -98,7 +98,7 @@ class ReceiptLifecycleMigrationIT {
 		long resource = data.resource("Locker", null, "MOBILE", "1.00", "ACTIVE", "A");
 		long booking = data.booking(user, resource, START, END, "BOOKED");
 
-		// NO_SHOW is a valid status (§13.6) ...
+		// NO_SHOW is a valid status ...
 		jdbc.update("UPDATE booking SET status = 'NO_SHOW' WHERE id = ?", booking);
 		// ... an unknown one is not
 		assertThatThrownBy(() -> jdbc.update("UPDATE booking SET status = 'ONLINE' WHERE id = ?", booking))

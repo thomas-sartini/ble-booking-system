@@ -9,7 +9,7 @@ import type {
 /** Page size of the admin lists; the backend allows at most 100. */
 export const ADMIN_PAGE_SIZE = 20
 
-// ble-protocol.md §12.4. ADMIN only; other roles get 403 FORBIDDEN.
+// docs/specs/api/rest-api.md. ADMIN only; other roles get 403 FORBIDDEN.
 export const adminService = {
   listTerminals(signal?: AbortSignal) {
     return apiRequest<Terminal[]>('/admin/terminals', { signal })

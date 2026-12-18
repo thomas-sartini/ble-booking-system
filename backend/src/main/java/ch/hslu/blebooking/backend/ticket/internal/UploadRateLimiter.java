@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 /**
- * At most {@value #LIMIT} receipt uploads per user in any {@link #WINDOW} (docs/api/ble-protocol.md §12.3).
+ * At most {@value #LIMIT} receipt uploads per user in any {@link #WINDOW} (docs/specs/api/rest-api.md).
  * <p>
  * Sliding log per user: the times of the allowed requests of the last minute. A refused request is not counted, so a
  * client that keeps retrying gets through again one minute after its oldest counted request. In memory, per backend

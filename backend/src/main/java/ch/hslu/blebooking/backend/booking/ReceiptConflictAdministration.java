@@ -3,7 +3,7 @@ package ch.hslu.blebooking.backend.booking;
 import java.util.List;
 
 /**
- * Admin review of receipt conflicts (docs/api/ble-protocol.md §12.4, §13.2). Only for admins; the controller enforces
+ * Admin review of receipt conflicts (docs/specs/api/rest-api.md). Only for admins; the controller enforces
  * the role. Errors are thrown as {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  */
 public interface ReceiptConflictAdministration {
@@ -18,7 +18,7 @@ public interface ReceiptConflictAdministration {
 	List<ReceiptConflictDto> list(String status);
 
 	/**
-	 * Marks the conflict of a receipt as resolved and audits the note as RECEIPT_CONFLICT_RESOLVED (§13.5).
+	 * Marks the conflict of a receipt as resolved and audits the note as RECEIPT_CONFLICT_RESOLVED.
 	 * Idempotent: an already resolved conflict is returned unchanged and not audited again. Errors in this order:
 	 * {@code VALIDATION_ERROR} (note missing, blank or longer than {@value #MAX_NOTE_LENGTH} characters),
 	 * {@code NOT_FOUND} (unknown receipt, or a receipt without conflict).

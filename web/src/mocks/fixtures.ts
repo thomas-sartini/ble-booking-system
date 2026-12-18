@@ -1,7 +1,7 @@
 import type { Availability, ResourceDetails, ResourceSummary, WeeklyWindow } from '../services/types'
 import type { LoginResponse, User } from '../services/authService'
 
-// Mirrors the dev seed in docs/api/booking-api.md §5. "Old Beamer" is INACTIVE and never returned.
+// Mirrors the dev seed in docs/specs/api/rest-api.md. "Old Beamer" is INACTIVE and never returned.
 const weekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] as const
 const daily = (start: string, end: string): WeeklyWindow[] =>
   weekdays.map((dayOfWeek) => ({ dayOfWeek, start, end }))
@@ -45,7 +45,7 @@ export const resourceSummaries: ResourceSummary[] = resourceDetails.map(
   }),
 )
 
-/** Example response from booking-api.md §4, verbatim. */
+/** Example response from docs/specs/api/rest-api.md, verbatim. */
 export const contractAvailability: Availability = {
   resourceId: 3,
   timeZone: 'Europe/Zurich',

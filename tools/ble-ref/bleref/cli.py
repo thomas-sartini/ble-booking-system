@@ -1,4 +1,4 @@
-"""Command line interface: ``python -m bleref <command>`` (§17)."""
+"""Command line interface: ``python -m bleref <command>``."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def uuid_arg(value: str) -> str:
 
 
 def local_name_arg(value: str) -> str:
-    """Local Name rules (discovery doc §5.2): display label only, plain ASCII, at most 20 characters."""
+    """Local Name rules: display label only, plain ASCII, at most 20 characters."""
     if not value or len(value) > 20 or not value.isascii() or not value.isprintable():
         raise argparse.ArgumentTypeError("name must be 1-20 printable ASCII characters")
     return value
@@ -109,7 +109,7 @@ def cmd_keys(a) -> int:
 
 
 async def _ble_session(a, action):
-    """§7.2: scan by service UUID, try candidates by RSSI, keep the one whose HELLO_ACK verifies."""
+    """Scan by service UUID, try candidates by RSSI, keep the one whose HELLO_ACK verifies."""
     from .app import AppSession
     from .ble_client import BleTransport, scan_candidates
     from .discovery import run_on_verified_terminal
@@ -230,7 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ble-ref", description="BLE Access Protocol v1 reference tool. TEST-ONLY.")
     sub = ap.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("mint-ticket", help="create a check-in ticket JWS (§6.1)")
+    p = sub.add_parser("mint-ticket", help="create a check-in ticket JWS")
     p.add_argument("--key", default="test:backend", help="signing key: PEM file or test:backend (default)")
     p.add_argument("--kid", type=kid_arg, default=tk.TEST_KID)
     p.add_argument("--bid", type=int, required=True)
@@ -243,7 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="print claims too")
     p.set_defaults(func=cmd_mint_ticket)
 
-    p = sub.add_parser("mint-update", help="create a terminal update JWS (§6.2)")
+    p = sub.add_parser("mint-update", help="create a terminal update JWS")
     p.add_argument("--key", default="test:backend")
     p.add_argument("--kid", type=kid_arg, default=tk.TEST_KID)
     p.add_argument("--tid", type=int, required=True)
@@ -267,7 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--op", type=uuid_arg)
     p.set_defaults(func=cmd_checkout)
 
-    p = sub.add_parser("query", help="ask a real terminal for the result of an operation (BLE, §11.3)")
+    p = sub.add_parser("query", help="ask a real terminal for the result of an operation (BLE)")
     _ble_args(p)
     p.add_argument("--op", type=uuid_arg, required=True)
     p.add_argument("--bid", type=int, required=True, help="bid of the original operation")

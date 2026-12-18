@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Device endpoints (docs/api/ble-protocol.md §12.1). Requires authentication; users only see and revoke their own
+ * Device endpoints (docs/specs/api/rest-api.md). Requires authentication; users only see and revoke their own
  * devices.
  */
 @RestController

@@ -12,7 +12,7 @@
 namespace tls_server {
 namespace {
 
-// The only permitted suite, group and signature hash (section 8.1).
+// The only permitted suite, group and signature hash.
 const int kCipherSuites[] = {MBEDTLS_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, 0};
 const mbedtls_ecp_group_id kCurves[] = {MBEDTLS_ECP_DP_SECP256R1, MBEDTLS_ECP_DP_NONE};
 const int kSignatureHashes[] = {MBEDTLS_MD_SHA256, MBEDTLS_MD_NONE};
@@ -109,7 +109,7 @@ Status Server::update() {
       return status_;
     }
     if (result != 0) return fail(result);
-    // Section 8.1: Extended Master Secret MUST be negotiated. mbedTLS 2.28 accepts a client
+    // Extended Master Secret MUST be negotiated. mbedTLS 2.28 accepts a client
     // without it, so the server checks right after the ClientHello and stops there.
     if (ssl_.handshake != nullptr && ssl_.state > MBEDTLS_SSL_CLIENT_HELLO &&
         ssl_.handshake->extended_ms != MBEDTLS_SSL_EXTENDED_MS_ENABLED) {

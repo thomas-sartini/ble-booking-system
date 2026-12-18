@@ -9,7 +9,7 @@ import ch.hslu.blebooking.backend.booking.BookingDto;
 
 /**
  * Builds the plain text of the booking emails (English). Contains only the owner's first name and the booking
- * itself: no links, tokens, passwords or data of other users (D14).
+ * itself: no links, tokens, passwords or data of other users.
  */
 final class BookingMailComposer {
 

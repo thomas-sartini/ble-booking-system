@@ -28,7 +28,7 @@ function BackLink() {
     );
 }
 
-/** Booking detail (ble-protocol.md §14): the booking plus actual start, end and end reason once the terminal reported them. */
+/** Booking detail (docs/architecture/web.md): the booking plus actual start, end and end reason once the terminal reported them. */
 export function BookingDetailPage() {
     const { id = '' } = useParams();
     // A finished booking is invoiced; the invoice total is what the user pays (see `priceView`).

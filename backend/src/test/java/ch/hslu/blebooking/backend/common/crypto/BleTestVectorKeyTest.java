@@ -8,7 +8,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
 /**
- * The backend tests use the shared test-vector key ({@code kid tk-test}, docs/api/ble-protocol.md §17), both in
+ * The backend tests use the shared test-vector key ({@code kid tk-test}, docs/specs/ble/protocol.md), both in
  * {@link BleTestKeys} and in {@code application-test.properties}.
  */
 class BleTestVectorKeyTest {

@@ -6,7 +6,7 @@ import java.util.List;
  * "Use now without a booking" (FR-03.05): a normal booking that starts now. It is checked in with the normal BLE
  * flow afterwards. Errors are thrown as {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  * <p>
- * POST /bookings cannot do this: its start must lie in the future and on the slot grid (D6), so "now" is rejected.
+ * POST /bookings cannot do this: its start must lie in the future and on the slot grid, so "now" is rejected.
  */
 public interface WalkIn {
 
