@@ -196,4 +196,4 @@ enters setup mode without the jumper. Neither may stay on a box in use.
 | Hardware bring-up | LED, buzzer, door contact, clock, servo and the loan flow without BLE | Sketches T1 to T6 in `terminal/firmware/hardware_tests`, see [bring-up tests](../hardware/bring-up-tests.md) |
 
 Check-in and check-out were also tested end to end with the Android app, the iOS app and the
-backend.
+backend. The recorded test runs are described in [end-to-end tests](end-to-end-tests.md#automatic-end-of-an-overdue-loan).

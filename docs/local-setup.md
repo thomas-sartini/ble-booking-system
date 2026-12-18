@@ -102,7 +102,7 @@ These steps check that all components work together:
 | 5. Open *Invoices* in the web app | An invoice for the booking exists, with PDF and QR bill; the invoice email is in Mailpit |
 | 6. Log in as `dev@example.com` and open Admin → Audit log | Check-in, check-out and invoice are recorded |
 
-Without terminal hardware, steps 1, 2 and 6 can still be checked; the web app's end-to-end tests (`cd web && npm run e2e`) run the booking flows automatically against the local backend.
+Without terminal hardware, steps 1, 2 and 6 can still be checked; the web app's [end-to-end tests](architecture/end-to-end-tests.md#web-booking-flows) (`cd web && npm run e2e`) run the booking flows automatically against the local backend.
 
 ## Tests
 

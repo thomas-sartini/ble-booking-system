@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // End-to-end tests against a RUNNING backend (dev profile, http://localhost:8080) and its database.
-// Not part of `npm test` and not run in CI. See docs/verification/us-02-web-booking.md.
+// Not part of `npm test` and not run in CI. See docs/architecture/end-to-end-tests.md.
 // Port 5173 is fixed because the backend CORS config allows only 5173/5174.
 export default defineConfig({
   testDir: './e2e',

@@ -50,6 +50,7 @@ docs/
 | [architecture/data-model.md](architecture/data-model.md) | Entities, relationships, constraints and migrations. |
 | [architecture/security.md](architecture/security.md) | Security concept: threats, authentication, roles, keys and audit log. |
 | [architecture/deployment.md](architecture/deployment.md) | Containers, configuration, environments and terminal provisioning. |
+| [architecture/end-to-end-tests.md](architecture/end-to-end-tests.md) | End-to-end tests: the test runs on real devices and the automated web tests. |
 
 ### Hardware
 
