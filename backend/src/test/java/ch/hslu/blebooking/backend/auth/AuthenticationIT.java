@@ -483,6 +483,37 @@ class AuthenticationIT {
 	}
 
 	@Test
+	void parallelWrongPasswordsAreAllCountedAndLockTheAccount() throws Exception {
+		// read-increment-write in Java lost updates here, so parallel guesses never reached the lockout
+		String body = """
+			{"identifier": "active@test.com", "password": "wrong"}
+			""";
+		int attempts = 8;
+		java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(attempts);
+		try {
+			java.util.concurrent.CyclicBarrier start = new java.util.concurrent.CyclicBarrier(attempts);
+			java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+			for (int i = 0; i < attempts; i++) {
+				results.add(pool.submit(() -> {
+					start.await();
+					return mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
+						.andReturn().getResponse().getStatus();
+				}));
+			}
+			for (var result : results) {
+				assertThat(result.get(30, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(401);
+			}
+		}
+		finally {
+			pool.shutdownNow();
+		}
+
+		User user = userRepository.findById(activeUser.getId()).orElseThrow();
+		assertThat(user.getFailedAttempts()).isEqualTo(attempts);
+		assertThat(user.getLockedUntil()).isAfter(Instant.now());
+	}
+
+	@Test
 	void failedLoginAttemptsArePersistedDespiteException() throws Exception {
 		// This test proves that @Transactional(noRollbackFor = ApiException.class)
 		// correctly persists failed_attempts even when login throws ApiException.
