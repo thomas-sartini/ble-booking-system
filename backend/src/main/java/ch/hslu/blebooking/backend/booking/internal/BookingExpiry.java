@@ -2,6 +2,7 @@ package ch.hslu.blebooking.backend.booking.internal;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.BookingEndReason;
 import ch.hslu.blebooking.backend.booking.BookingFinished;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
@@ -24,6 +28,8 @@ import ch.hslu.blebooking.backend.booking.BookingStatus;
  * locks the same row, {@link ReceiptStore}) either comes first and the job leaves the booking alone, or comes second
  * and sees the new status (LATE_SYNC / LATE_CHECKOUT, §13.2). BookingFinished is published in the same transaction,
  * so it exists exactly when the transition was committed.
+ * <p>
+ * Audited by the system (no actor, FR-07.03) as BOOKING_NO_SHOW or BOOKING_MISSING_CHECKOUT (bookingId, ownerId).
  */
 @Service
 class BookingExpiry {
@@ -35,10 +41,12 @@ class BookingExpiry {
 
 	private final BookingRepository bookings;
 	private final ApplicationEventPublisher events;
+	private final AuditTrail audit;
 
-	BookingExpiry(BookingRepository bookings, ApplicationEventPublisher events) {
+	BookingExpiry(BookingRepository bookings, ApplicationEventPublisher events, AuditTrail audit) {
 		this.bookings = bookings;
 		this.events = events;
+		this.audit = audit;
 	}
 
 	/** @return whether the booking changed */
@@ -49,17 +57,22 @@ class BookingExpiry {
 			return false;
 		}
 		Instant end = booking.getEndTime();
+		String action;
 		if (booking.getStatus() == BookingStatus.BOOKED && now.isAfter(end)) {
 			booking.markNoShow();
+			action = "BOOKING_NO_SHOW";
 			log.info("Booking {} is a no-show", bookingId);
 		}
 		else if (booking.getStatus() == BookingStatus.CHECKED_IN && now.isAfter(end.plus(MISSING_CHECKOUT_AFTER))) {
 			booking.complete(end, BookingEndReason.MISSING_CHECKOUT);
+			action = "BOOKING_MISSING_CHECKOUT";
 			log.info("Booking {} completed without check-out", bookingId);
 		}
 		else {
 			return false;
 		}
+		audit.record(new AuditEntry(null, action, "BOOKING", bookingId, AuditOutcome.SUCCESS,
+				Map.of("bookingId", bookingId, "ownerId", booking.getUserId())));
 		events.publishEvent(new BookingFinished(booking.getId(), booking.getStatus(), booking.getActualStart(),
 				booking.getActualEnd(), booking.getEndReason()));
 		return true;

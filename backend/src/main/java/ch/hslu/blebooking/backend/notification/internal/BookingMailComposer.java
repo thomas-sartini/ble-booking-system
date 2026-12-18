@@ -15,7 +15,8 @@ final class BookingMailComposer {
 
 	enum Kind {
 		CONFIRMED("Booking confirmed", "your booking is confirmed."),
-		CANCELLED("Booking cancelled", "your booking has been cancelled.");
+		CANCELLED("Booking cancelled", "your booking has been cancelled."),
+		EXTENDED("Booking extended", "your booking has been extended. These are the new details.");
 
 		private final String subject;
 		private final String sentence;

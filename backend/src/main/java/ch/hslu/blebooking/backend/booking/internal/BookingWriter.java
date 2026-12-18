@@ -4,11 +4,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.Map;
 
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
 import ch.hslu.blebooking.backend.common.error.ApiException;
 import ch.hslu.blebooking.backend.common.error.ErrorCode;
 
@@ -70,6 +73,14 @@ class BookingWriter {
 	}
 
 	/** D11: price per hour x duration in hours, HALF_UP to 2 decimals. */
+	/** Audit entry BOOKING_CREATED (bookingId, resourceId, start, end, price, walkIn) for a booking just inserted (FR-07.03). */
+	static AuditEntry created(Booking booking, long userId, boolean walkIn) {
+		return new AuditEntry(userId, "BOOKING_CREATED", "BOOKING", booking.getId(), AuditOutcome.SUCCESS,
+				Map.of("bookingId", booking.getId(), "resourceId", booking.getResourceId(), "start",
+						booking.getStartTime().toString(), "end", booking.getEndTime().toString(), "price",
+						BookingMapper.price(booking), "walkIn", walkIn));
+	}
+
 	static BigDecimal price(String pricePerHour, Duration duration) {
 		return new BigDecimal(pricePerHour)
 			.multiply(BigDecimal.valueOf(duration.toMinutes()))

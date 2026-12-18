@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import ch.hslu.blebooking.backend.booking.BookingCancelled;
 import ch.hslu.blebooking.backend.booking.BookingConfirmed;
+import ch.hslu.blebooking.backend.booking.BookingExtended;
 import ch.hslu.blebooking.backend.booking.BookingService;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 import ch.hslu.blebooking.backend.booking.OwnedBooking;
@@ -21,7 +22,7 @@ import ch.hslu.blebooking.backend.user.UserDto;
 import ch.hslu.blebooking.backend.user.UserManagementService;
 
 /**
- * Sends the confirmation and cancellation emails (FR-07.01). Runs asynchronously after the booking transaction
+ * Sends the confirmation, extension and cancellation emails (FR-07.01). Runs asynchronously after the booking transaction
  * committed, so a mail failure never undoes a booking or cancellation.
  * <p>
  * A failed delivery (logged and audited by the {@link MailService}) is logged with the booking id only and rethrown, so the event publication stays incomplete
@@ -53,6 +54,11 @@ class BookingMailListener {
 	}
 
 	@ApplicationModuleListener
+	void on(BookingExtended event) {
+		send(Kind.EXTENDED, event.bookingId());
+	}
+
+	@ApplicationModuleListener
 	void on(BookingCancelled event) {
 		send(Kind.CANCELLED, event.bookingId());
 	}
@@ -68,8 +74,8 @@ class BookingMailListener {
 			log.warn("Booking {} no longer exists, no {} mail sent", bookingId, kind);
 			return;
 		}
-		// a re-submitted confirmation must not arrive after the booking was cancelled
-		if (kind == Kind.CONFIRMED && owned.get().booking().status() != BookingStatus.BOOKED) {
+		// a re-submitted confirmation or extension must not arrive after the booking was cancelled
+		if (kind != Kind.CANCELLED && owned.get().booking().status() != BookingStatus.BOOKED) {
 			log.info("Booking {} is no longer BOOKED, no {} mail sent", bookingId, kind);
 			return;
 		}

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -156,6 +157,33 @@ class BookingMailIT {
 		// no event, so nothing can be delivered later either
 		assertThat(publications.count()).isZero();
 		assertThat(greenMail.getReceivedMessages()).isEmpty();
+	}
+
+	// --- extension (FR-07.01) ---
+
+	@Test
+	void extensionSendsOneMailWithTheNewEndToTheOwner() throws Exception {
+		long id = createBooking(anna, "09:00", "10:00");
+		awaitMails(1);
+		publications.awaitAllCompleted();
+
+		mvc.perform(patch("/bookings/" + id).header(HttpHeaders.AUTHORIZATION, bearer(anna))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"end\": \"" + iso("11:00") + "\"}"))
+			.andExpect(status().isOk());
+		MimeMessage extension = awaitMails(2)[1];
+		publications.awaitAllCompleted();
+
+		assertThat(extension.getSubject()).isEqualTo("Booking extended: Cargo Bike on " + longDate(day));
+		assertThat(((InternetAddress) extension.getRecipients(Message.RecipientType.TO)[0]).getAddress())
+			.isEqualTo("anna@test.com");
+		assertThat(body(extension))
+			.contains("Hello Anna,")
+			.contains("your booking has been extended.")
+			.contains("Time:       09:00–11:00 (Europe/Zurich)")
+			.contains("Price:      CHF 25.00")
+			.contains("Booking ID: " + id);
+		assertThat(greenMail.getReceivedMessages()).hasSize(2);
 	}
 
 	// --- cancellation ---
