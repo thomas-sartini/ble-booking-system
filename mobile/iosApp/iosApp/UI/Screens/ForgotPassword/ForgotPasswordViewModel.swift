@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SharedLogic
 
 @MainActor
 @Observable
@@ -56,8 +55,7 @@ final class ForgotPasswordViewModel {
     }
 
     private static func failure(for error: Error) -> Failure {
-        let coreError = (error as NSError).userInfo["KotlinException"] as? MobileCoreException
-        switch coreError?.code {
+        switch CoreErrorMessages.code(for: error) {
         case .validationError: return .invalidEmail
         case .networkError: return .network
         case .tooManyRequests: return .rateLimited

@@ -3,12 +3,13 @@ import UIKit
 
 /// Semantic colors shared by the iOS screens and matched to Android's BLE theme.
 enum BLETheme {
-    static let background = adaptive(light: 0xF5FBF7, dark: 0x080D0C)
+    static let background = adaptive(light: 0xEFF1F0, dark: 0x080D0C)
     static let surface = adaptive(light: 0xFFFFFF, dark: 0x101716)
     static let surfaceVariant = adaptive(light: 0xE3EFE8, dark: 0x1B2823)
     static let text = adaptive(light: 0x14211B, dark: 0xE8EFEC)
     static let secondaryText = adaptive(light: 0x52645A, dark: 0x9AA9A3)
     static let outline = adaptive(light: 0x73867B, dark: 0x35433D)
+    static let cardOutline = adaptive(light: 0x8DA697, dark: 0x19221F)
 
     static let accent = adaptive(light: 0x006C50, dark: 0x61DDB2)
     static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x00382A)

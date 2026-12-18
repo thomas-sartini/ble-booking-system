@@ -71,6 +71,10 @@ struct TerminalView: View {
                 }
                 .padding(18)
                 .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(BLETheme.cardOutline)
+                }
 
                 DisclosureGroup("terminal_device_details") {
                     VStack(alignment: .leading, spacing: 12) {
@@ -82,6 +86,10 @@ struct TerminalView: View {
                 }
                 .padding(18)
                 .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(BLETheme.cardOutline)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)

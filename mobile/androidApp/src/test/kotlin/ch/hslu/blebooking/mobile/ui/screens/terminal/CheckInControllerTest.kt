@@ -148,10 +148,74 @@ class CheckInControllerTest {
         runCurrent()
         controller.checkIn(terminal)
         runCurrent()
+        assertEquals(CheckInMessage.UNKNOWN, controller.state.value.message)
+        assertTrue(controller.state.value.pendingRecovery)
+        assertFalse(controller.state.value.finished)
+        core.recoverResult = { BleAccessResult("pending-operation", BleAccessStatus.COMPLETED) }
         controller.checkIn(terminal)
         runCurrent()
-        assertEquals(CheckInMessage.UNKNOWN, controller.state.value.message)
         assertEquals(1, core.checkInCalls)
+        assertEquals(1, core.recoverCalls)
+        assertEquals(CheckInMessage.COMPLETED, controller.state.value.message)
+    }
+
+    @Test
+    fun retryableResultSwitchesToRecovery() = runTest {
+        val core = FakeCore(listOf(booking)).apply {
+            result = { BleAccessResult("full", BleAccessStatus.RETRYABLE) }
+            recoverResult = { BleAccessResult("full", BleAccessStatus.COMPLETED) }
+        }
+        val controller = CheckInController(core, this)
+        controller.loadBooking("42")
+        runCurrent()
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(CheckInMessage.RETRYABLE, controller.state.value.message)
+        assertTrue(controller.state.value.pendingRecovery)
+        assertFalse(controller.state.value.finished)
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(1, core.recoverCalls)
+        assertEquals(1, core.checkInCalls)
+        assertTrue(controller.state.value.finished)
+    }
+
+    @Test
+    fun doorOpenKeepsTheActionAvailableForRetry() = runTest {
+        val core = FakeCore(listOf(booking)).apply {
+            result = { throw BleConnectionException(BleError.DOOR_OPEN) }
+        }
+        val controller = CheckInController(core, this)
+        controller.loadBooking("42")
+        runCurrent()
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(CheckInMessage.DOOR_OPEN, controller.state.value.message)
+        assertFalse(controller.state.value.running)
+        assertFalse(controller.state.value.finished)
+        core.result = { BleAccessResult("retry", BleAccessStatus.COMPLETED) }
+        controller.checkIn(terminal)
+        runCurrent()
+        assertEquals(2, core.checkInCalls)
+        assertEquals(CheckInMessage.COMPLETED, controller.state.value.message)
+    }
+
+    @Test
+    fun savedOperationOfThisBookingSwitchesToRecovery() = runTest {
+        val core = FakeCore(listOf(booking)).apply {
+            result = { throw BleAccessException(BleAccessError.PENDING_OPERATION) }
+        }
+        val controller = CheckInController(core, this)
+        controller.loadBooking("42")
+        runCurrent()
+        controller.checkIn(terminal)
+        runCurrent()
+        assertFalse(controller.state.value.pendingRecovery)
+        core.pendingInfo = PendingOperationInfo(42L, 3L, "CHECK_IN")
+        controller.checkIn(terminal)
+        runCurrent()
+        assertTrue(controller.state.value.pendingRecovery)
+        assertEquals(CheckInMessage.UNKNOWN, controller.state.value.message)
     }
 
     @Test
@@ -213,8 +277,14 @@ class CheckInControllerTest {
         var selectedTerminal: Terminal? = null
         var result: suspend () -> BleAccessResult = { BleAccessResult("test-operation", BleAccessStatus.COMPLETED) }
         override suspend fun getActiveBookings(): List<Booking> { bookingCalls++; return bookings }
-        override suspend fun getPendingOperationInfo(): PendingOperationInfo? = null
-        override suspend fun recoverPendingOperation(terminal: Terminal): BleAccessResult = error("Not used")
+        var pendingInfo: PendingOperationInfo? = null
+        var recoverCalls = 0
+        var recoverResult: suspend () -> BleAccessResult = { error("Not used") }
+        override suspend fun getPendingOperationInfo(): PendingOperationInfo? = pendingInfo
+        override suspend fun recoverPendingOperation(terminal: Terminal): BleAccessResult {
+            recoverCalls++
+            return recoverResult()
+        }
         override suspend fun checkIn(booking: Booking, terminal: Terminal): BleAccessResult {
             checkInCalls++
             selectedBooking = booking

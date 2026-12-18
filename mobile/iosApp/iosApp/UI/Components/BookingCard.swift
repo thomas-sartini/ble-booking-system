@@ -90,7 +90,7 @@ struct BookingCard: View {
         .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 20))
         .overlay {
             RoundedRectangle(cornerRadius: 20)
-                .strokeBorder(BLETheme.outline.opacity(0.24))
+                .strokeBorder(BLETheme.cardOutline)
         }
         .accessibilityElement(children: .contain)
     }

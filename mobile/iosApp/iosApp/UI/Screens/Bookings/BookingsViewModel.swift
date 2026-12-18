@@ -19,10 +19,12 @@ final class BookingsViewModel {
         self.mobileCoreApi = mobileCoreApi
     }
 
-    func loadBookings() async {
+    func loadBookings(showLoading: Bool = true) async {
         guard !isLoading, !Task.isCancelled else { return }
         let previousState = state
-        state = .loading
+        if showLoading {
+            state = .loading
+        }
         isLoading = true
         defer { isLoading = false }
 
@@ -37,9 +39,7 @@ final class BookingsViewModel {
                 state = previousState
                 return
             }
-            let coreError = (error as? MobileCoreException)
-                ?? ((error as NSError).userInfo["KotlinException"] as? MobileCoreException)
-            state = .failed(sessionExpired: coreError?.code == .unauthorized)
+            state = .failed(sessionExpired: CoreErrorMessages.code(for: error) == .unauthorized)
         }
     }
 }

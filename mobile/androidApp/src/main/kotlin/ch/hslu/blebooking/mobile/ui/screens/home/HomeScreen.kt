@@ -9,6 +9,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import ch.hslu.blebooking.mobile.ui.components.AppTopBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -81,10 +83,20 @@ fun HomeScreen(
     }
 
     val bookingsState by bookingsViewModel.state.collectAsStateWithLifecycle()
+    val refreshing by bookingsViewModel.refreshing.collectAsStateWithLifecycle()
+    // The login banner is shown once; a refresh dismisses it together with the old error messages.
+    var messageDismissed by rememberSaveable { mutableStateOf(false) }
 
     HomeContent(
         modifier = modifier,
-        messageData = messageData,
+        messageData = messageData.takeUnless { messageDismissed },
+        refreshing = refreshing,
+        onRefresh = {
+            messageDismissed = true
+            bookingsViewModel.refresh()
+            homeViewModel.loadUserProfile()
+            homeViewModel.loadPendingOperation()
+        },
         isLoading = homeState.loggingOut,
         errorMessage = homeState.logoutError?.let { stringResource(it) },
         userProfile = homeState.userProfile,
@@ -111,6 +123,8 @@ fun HomeScreen(
 private fun HomeContent(
     modifier: Modifier = Modifier,
     messageData: MessageData? = null,
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     isLoading: Boolean = false,
     errorMessage: String? = null,
     userProfile: UserProfile? = null,
@@ -137,9 +151,14 @@ private fun HomeContent(
             // Top Bar with menu & logout
             AppTopBar(title = stringResource(R.string.login_brand), showMenu = true, enabled = !isLoading, onLogout = onLogout)
 
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -186,9 +205,11 @@ private fun HomeContent(
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "\uD83D\uDC64",
-                                fontSize = 20.sp
+                            Icon(
+                                painter = painterResource(R.drawable.ic_person),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
 
@@ -282,6 +303,7 @@ private fun HomeContent(
                 TextButton(onClick = onSeeAllBookings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.bookings_see_all), textDecoration = TextDecoration.Underline)
                 }
+            }
             }
 
             val bluetoothReady = bluetoothAvailability == BleAvailability.READY

@@ -33,7 +33,7 @@ struct TerminalCard: View {
         .background(BLETheme.surface, in: RoundedRectangle(cornerRadius: 18))
         .overlay {
             RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(BLETheme.outline.opacity(0.24))
+                .strokeBorder(BLETheme.cardOutline)
         }
         .accessibilityElement(children: .combine)
     }
