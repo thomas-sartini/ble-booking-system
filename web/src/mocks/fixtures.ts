@@ -50,6 +50,8 @@ export const contractAvailability: Availability = {
   resourceId: 3,
   timeZone: 'Europe/Zurich',
   slotMinutes: 30,
+  maxDurationMinutes: 240,
+  horizonDays: 30,
   from: '2026-11-17',
   to: '2026-11-17',
   days: [

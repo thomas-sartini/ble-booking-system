@@ -85,7 +85,8 @@ class AvailabilityService implements AvailabilityQuery {
 			}
 			days.add(new DayAvailability(date, List.copyOf(slots.values())));
 		}
-		return new Availability(resource.id(), zone.getId(), rules.slotMinutes(), from, to, days);
+		return new Availability(resource.id(), zone.getId(), rules.slotMinutes(), rules.maxDuration().toMinutes(),
+				rules.horizon().toDays(), from, to, days);
 	}
 
 	private void validateRange(LocalDate from, LocalDate to) {

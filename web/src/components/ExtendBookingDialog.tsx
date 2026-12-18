@@ -30,8 +30,15 @@ interface Props {
  */
 export function ExtendBookingDialog({ booking, onClose, onExtended, onStale }: Props) {
     const date = booking.start.slice(0, 10);
+    // The windows are needed too: the backend keeps the extended booking inside one window (adjacent ones are not joined).
     const availability = useLoad(
-        (signal) => resourceService.getAvailability(booking.resource.id, date, date, signal),
+        async (signal) => {
+            const [grid, resource] = await Promise.all([
+                resourceService.getAvailability(booking.resource.id, date, date, signal),
+                resourceService.getResource(booking.resource.id, signal),
+            ]);
+            return { days: grid.days, windows: resource.windows, maxMinutes: grid.maxDurationMinutes };
+        },
         `${booking.resource.id}|${date}`,
     );
     const [chosen, setChosen] = useState<string>('');
@@ -41,7 +48,10 @@ export function ExtendBookingDialog({ booking, onClose, onExtended, onStale }: P
     const submitting = useRef(false);
 
     const ends = availability.state.status === 'ready'
-        ? extensionEnds(availability.state.data.days.find((d) => d.date === date), booking.start, booking.end)
+        ? extensionEnds(
+            availability.state.data.days.find((d) => d.date === date), booking.start, booking.end,
+            availability.state.data.windows, availability.state.data.maxMinutes,
+        )
         : [];
     const newEnd = ends.includes(chosen) ? chosen : (ends[0] ?? '');
     const minutesOf = (end: string) => (Date.parse(end) - Date.parse(booking.start)) / 60_000;

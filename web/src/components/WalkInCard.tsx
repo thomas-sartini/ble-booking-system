@@ -9,19 +9,12 @@ import { ApiError } from '@/services/apiClient';
 import { bookingService } from '@/services/bookingService';
 import { messageForError } from '@/services/errorMessages';
 import type { ResourceDetails } from '@/services/types';
-import { isoTime } from '@/utils/week';
+import { isoTime, timeIn } from '@/utils/week';
 
 const WALK_IN_ERRORS = {
     BOOKING_OVERLAP: 'Someone else just started using or booked this resource. The options have been refreshed.',
     OUTSIDE_AVAILABILITY: 'This duration no longer fits into the bookable hours. The options have been refreshed.',
 };
-
-/** "HH:mm" of an ISO time with offset plus some minutes, in the same local time. */
-function endTime(start: string, minutes: number): string {
-    const [h, m] = isoTime(start).split(':').map(Number);
-    const total = (h * 60 + m + minutes) % (24 * 60);
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
 
 /**
  * "Use now" without a prior booking (FR-03.05). Shown only while the resource is free right now and at least one
@@ -107,7 +100,7 @@ export function WalkInCard({ resource, refreshKey }: { resource: ResourceDetails
                                     onChange={() => setMinutes(m)}
                                 />
                                 <span className="font-medium">{m} min</span>
-                                <span className="text-sm text-muted-foreground">until {endTime(options.start, m)}</span>
+                                <span className="text-sm text-muted-foreground">until {timeIn(Date.parse(options.start) + m * 60_000, resource.timeZone)}</span>
                             </label>
                         ))}
                     </fieldset>

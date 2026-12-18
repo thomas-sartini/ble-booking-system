@@ -48,6 +48,10 @@ export interface Availability {
   resourceId: number
   timeZone: string
   slotMinutes: number
+  /** Longest allowed booking, as configured in the backend (D7). */
+  maxDurationMinutes: number
+  /** How many days ahead a booking may start, as configured in the backend (D8). */
+  horizonDays: number
   from: string
   to: string
   days: DayAvailability[]

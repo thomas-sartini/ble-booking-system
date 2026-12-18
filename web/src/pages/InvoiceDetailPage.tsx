@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLoad } from '@/hooks/useLoad'
 import { invoiceService } from '@/services/invoiceService'
+import type { BookingEndReason } from '@/services/types'
+import { END_REASON_LABEL } from '@/utils/booking'
 import { invoiceAmount, invoiceDate, invoiceDateTime } from '@/utils/invoice'
 
 function BackLink() {
@@ -44,7 +46,7 @@ export function InvoiceDetailPage() {
             <div><dt className="text-muted-foreground">Booking</dt><dd><Link className="underline-offset-4 hover:underline" to={`/bookings/${invoice.bookingId}`}>Booking #{invoice.bookingId}</Link></dd></div>
             <div><dt className="text-muted-foreground">Booked</dt><dd>{invoiceDateTime(invoice.bookedStart)} – {invoiceDateTime(invoice.bookedEnd)}</dd></div>
             <div><dt className="text-muted-foreground">Actual</dt><dd>{invoice.actualStart ? invoiceDateTime(invoice.actualStart) : 'No check-in'}{invoice.actualEnd ? ` – ${invoiceDateTime(invoice.actualEnd)}` : ''}</dd></div>
-            {invoice.endReason && <div><dt className="text-muted-foreground">End reason</dt><dd>{invoice.endReason}</dd></div>}
+            {invoice.endReason && <div><dt className="text-muted-foreground">End reason</dt><dd>{END_REASON_LABEL[invoice.endReason as BookingEndReason] ?? invoice.endReason}</dd></div>}
           </dl>
         </CardContent>
       </Card>

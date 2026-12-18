@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { DayAvailability, Slot, SlotStatus } from '../services/types'
+import type { DayAvailability, Slot, SlotStatus, WeeklyWindow } from '../services/types'
 import {
-  extensionEnds, formatDuration, isChangeable, MAX_DURATION_MESSAGE, MAX_DURATION_MINUTES, NOT_AVAILABLE_MESSAGE,
-  pickSlot,
+  extensionEnds, formatDuration, inOneWindow, isChangeable, MAX_DURATION_MESSAGE, MAX_DURATION_MINUTES,
+  NOT_AVAILABLE_MESSAGE, ONE_WINDOW_MESSAGE, pickSlot, priceView,
 } from './booking'
 import { priceFor } from './price'
 
@@ -32,10 +32,24 @@ describe('pickSlot', () => {
     expect(pickSlot(first, day, 2, 30).selection).toMatchObject({ from: 2, to: 5, complete: true })
   })
 
-  it('a click after a complete range starts a new selection', () => {
+  it('a click outside a complete range extends it on either side', () => {
+    const day = makeDay(10)
+    const done = pickSlot(pickSlot(null, day, 3, 30).selection, day, 4, 30).selection!
+    const later = pickSlot(done, day, 5, 30).selection!
+    expect(later).toMatchObject({ from: 3, to: 5, complete: true })
+    expect(pickSlot(later, day, 1, 30).selection).toMatchObject({ from: 1, to: 5, complete: true })
+  })
+
+  it('a click inside a complete range starts a new selection there', () => {
     const day = makeDay(10)
     const done = pickSlot(pickSlot(null, day, 1, 30).selection, day, 3, 30).selection!
-    expect(pickSlot(done, day, 7, 30).selection).toMatchObject({ from: 7, to: 7, complete: false })
+    expect(pickSlot(done, day, 2, 30).selection).toMatchObject({ from: 2, to: 2, complete: false })
+  })
+
+  it('rejects an extension beyond the maximum duration and keeps the range', () => {
+    const day = makeDay(10)
+    const done = pickSlot(pickSlot(null, day, 0, 60).selection, day, 3, 60).selection!
+    expect(pickSlot(done, day, 4, 60)).toEqual({ selection: done, error: MAX_DURATION_MESSAGE })
   })
 
   it('a click on another day starts a new selection there', () => {
@@ -72,9 +86,16 @@ describe('pickSlot', () => {
     expect(pickSlot(null, day, 1, 30)).toEqual({ selection: null, error: NOT_AVAILABLE_MESSAGE })
   })
 
-  it('keeps the maximum at 4 hours (D7)', () => {
+  it('keeps the backend default of 4 hours (D7) and words the limit it is given', () => {
     expect(MAX_DURATION_MINUTES).toBe(240)
-    expect(MAX_DURATION_MESSAGE).toContain('4 hours')
+    expect(MAX_DURATION_MESSAGE).toBe('A booking can last at most 4 h.')
+  })
+
+  it('uses the configured maximum instead of the default', () => {
+    const day = makeDay(10)
+    const first = pickSlot(null, day, 0, 30, undefined, 60).selection!
+    expect(pickSlot(first, day, 2, 30, undefined, 60)).toEqual({ selection: first, error: 'A booking can last at most 1 h.' })
+    expect(pickSlot(first, day, 1, 30, undefined, 60).selection).toMatchObject({ from: 0, to: 1, complete: true })
   })
 })
 
@@ -101,12 +122,48 @@ describe('priceFor (D11)', () => {
   })
 })
 
+// 2026-11-17 is a Tuesday. Two adjacent windows 08:00-10:00 and 10:00-13:00, as an admin may set them up.
+const SPLIT: WeeklyWindow[] = [
+  { dayOfWeek: 'TUESDAY', start: '08:00', end: '10:00' },
+  { dayOfWeek: 'TUESDAY', start: '10:00', end: '13:00' },
+]
+
+describe('inOneWindow', () => {
+  it('accepts a range inside one window, also up to its end', () => {
+    expect(inOneWindow(SPLIT, at(0), at(4))).toBe(true) // 08:00-10:00
+    expect(inOneWindow(SPLIT, at(4), at(6))).toBe(true) // 10:00-11:00
+  })
+
+  it('rejects a range across adjacent windows, as the backend does', () => {
+    expect(inOneWindow(SPLIT, at(3), at(5))).toBe(false) // 09:30-10:30
+  })
+
+  it('rejects another weekday and a range outside every window', () => {
+    expect(inOneWindow([{ dayOfWeek: 'MONDAY', start: '08:00', end: '18:00' }], at(0), at(1))).toBe(false)
+    expect(inOneWindow(SPLIT, at(8), at(10))).toBe(true) // 12:00-13:00
+    expect(inOneWindow(SPLIT, at(8), at(11))).toBe(false) // ends 13:30, after 13:00
+  })
+})
+
+describe('pickSlot with windows', () => {
+  it('rejects a range across two windows and keeps the previous selection', () => {
+    const day = makeDay(10)
+    const first = pickSlot(null, day, 3, 30, SPLIT).selection!
+    expect(pickSlot(first, day, 5, 30, SPLIT)).toEqual({ selection: first, error: ONE_WINDOW_MESSAGE })
+    expect(pickSlot(first, day, 1, 30, SPLIT).selection).toMatchObject({ from: 1, to: 3, complete: true })
+  })
+})
+
 describe('extensionEnds', () => {
   const START = at(2) // 09:00
   const END = at(4) // 10:00
 
   it('offers the end of every free slot that follows the current end without a gap', () => {
     expect(extensionEnds(makeDay(10), START, END)).toEqual([at(5), at(6), at(7), at(8), at(9), at(10)])
+  })
+
+  it('stops at the end of the window that contains the start', () => {
+    expect(extensionEnds(makeDay(10), at(0), at(2), SPLIT)).toEqual([at(3), at(4)]) // no end after 10:00
   })
 
   it('stops at the first slot that is not available', () => {
@@ -142,5 +199,17 @@ describe('isChangeable', () => {
     for (const status of ['CHECKED_IN', 'COMPLETED', 'CANCELLED', 'NO_SHOW']) {
       expect(isChangeable({ status, start }, cutoff - 1)).toBe(false)
     }
+  })
+})
+
+describe('priceView', () => {
+  it('shows the invoice total once invoiced, also for a no-show', () => {
+    expect(priceView({ status: 'NO_SHOW', price: '10.00' }, { id: 7, finalPrice: '5.00' }))
+      .toEqual({ amount: '5.00', label: 'Invoiced', invoiceId: 7 })
+  })
+
+  it('bills nothing for a cancelled booking and shows the booked price otherwise', () => {
+    expect(priceView({ status: 'CANCELLED', price: '10.00' })).toEqual({ amount: null, label: 'Not billed' })
+    expect(priceView({ status: 'BOOKED', price: '10.00' })).toEqual({ amount: '10.00', label: 'Booked price' })
   })
 })

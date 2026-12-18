@@ -203,7 +203,7 @@ export function AdminBookingsPage() {
                                     <TableHead>Time</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Actual use</TableHead>
-                                    <TableHead className="text-right">Price</TableHead>
+                                    <TableHead className="text-right">Booked price</TableHead>
                                     <TableHead className="px-4">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>

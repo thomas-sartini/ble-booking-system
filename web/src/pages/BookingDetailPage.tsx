@@ -2,6 +2,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { BookingPrice } from '@/components/BookingPrice';
 import { BookingStatusBadge } from '@/components/BookingStatusBadge';
 import { ExtendBookingDialog } from '@/components/ExtendBookingDialog';
 import { PageHeader } from '@/components/PageHeader';
@@ -11,14 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLoad } from '@/hooks/useLoad';
 import { bookingService } from '@/services/bookingService';
-import type { BookingEndReason } from '@/services/types';
+import { invoiceService } from '@/services/invoiceService';
+import { END_REASON_LABEL, priceView } from '@/utils/booking';
 import { isoTime, longDateLabel } from '@/utils/week';
-
-const END_REASON_LABEL: Record<BookingEndReason, string> = {
-    CHECK_OUT: 'Checked out at the terminal',
-    AUTO_END: 'Ended automatically by the terminal',
-    MISSING_CHECKOUT: 'No check-out: ended at the booked end time',
-};
 
 // Date and time come from the ISO text, so they stay in the booking's (Zurich) time.
 const dateTimeOf = (iso: string) => `${longDateLabel(iso.slice(0, 10))}, ${isoTime(iso)}`;
@@ -35,7 +31,13 @@ function BackLink() {
 /** Booking detail (ble-protocol.md §14): the booking plus actual start, end and end reason once the terminal reported them. */
 export function BookingDetailPage() {
     const { id = '' } = useParams();
-    const { state, reload } = useLoad((signal) => bookingService.getBooking(id, signal), id);
+    // A finished booking is invoiced; the invoice total is what the user pays (see `priceView`).
+    const { state, reload } = useLoad(async (signal) => {
+        const booking = await bookingService.getBooking(id, signal);
+        const billed = booking.status === 'COMPLETED' || booking.status === 'NO_SHOW';
+        const invoice = billed ? (await invoiceService.listMine(signal)).find((i) => i.bookingId === booking.id) : undefined;
+        return { booking, invoice };
+    }, id);
     const [extending, setExtending] = useState(false);
     // A stale-page error (the booking changed meanwhile) stays visible after the reload.
     const [errorNotice, setErrorNotice] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function BookingDetailPage() {
         );
     }
 
-    const b = state.data;
+    const b = state.data.booking;
     const hasUsage = !!(b.actualStart || b.actualEnd || b.endReason);
 
     return (
@@ -84,8 +86,8 @@ export function BookingDetailPage() {
                             <dd>{isoTime(b.start)}–{isoTime(b.end)}</dd>
                             <dt className="text-muted-foreground">Location</dt>
                             <dd>{b.resource.position ?? '—'}</dd>
-                            <dt className="text-muted-foreground">Total</dt>
-                            <dd className="tabular-nums">{b.currency} {b.price}</dd>
+                            <dt className="text-muted-foreground">Price</dt>
+                            <dd><BookingPrice view={priceView(b, state.data.invoice)} /></dd>
                         </dl>
                     </CardContent>
                 </Card>

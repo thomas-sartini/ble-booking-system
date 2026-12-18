@@ -126,6 +126,8 @@ class BookingExpiryIT {
 
 		assertBooking(booking, "NO_SHOW", null, null, null);
 		assertThat(finished()).containsExactly(new BookingFinished(booking, BookingStatus.NO_SHOW, null, null, null));
+		assertThat(expiryAudit()).containsExactly(
+				"BOOKING_NO_SHOW|null|" + booking + "|{\"ownerId\": " + owner + ", \"bookingId\": " + booking + "}");
 	}
 
 	// --- CHECKED_IN → COMPLETED (MISSING_CHECKOUT) ---
@@ -144,6 +146,16 @@ class BookingExpiryIT {
 		assertBooking(booking, "COMPLETED", ACTUAL_START, END, "MISSING_CHECKOUT");
 		assertThat(finished()).containsExactly(new BookingFinished(booking, BookingStatus.COMPLETED, ACTUAL_START, END,
 				BookingEndReason.MISSING_CHECKOUT));
+		assertThat(expiryAudit()).containsExactly("BOOKING_MISSING_CHECKOUT|null|" + booking + "|{\"ownerId\": "
+				+ owner + ", \"bookingId\": " + booking + "}");
+	}
+
+	/** Audit entries of the expiry job (FR-07.03): action|actor|target|details, written by the system. */
+	private java.util.List<String> expiryAudit() {
+		return jdbc.queryForList("""
+				SELECT action || '|' || COALESCE(actor_user_id::text, 'null') || '|' || target_id || '|' || details::text
+				FROM audit_log WHERE action IN ('BOOKING_NO_SHOW', 'BOOKING_MISSING_CHECKOUT') ORDER BY id""",
+				String.class);
 	}
 
 	@Test
@@ -167,6 +179,7 @@ class BookingExpiryIT {
 		assertThat(data.bookingStatus(completed)).isEqualTo("COMPLETED");
 		assertThat(data.bookingStatus(checkedInRecently)).isEqualTo("CHECKED_IN");
 		assertThat(finished()).isEmpty();
+		assertThat(expiryAudit()).isEmpty();
 	}
 
 	// --- exactly once ---

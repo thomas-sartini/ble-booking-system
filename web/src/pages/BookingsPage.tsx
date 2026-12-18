@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { BookingPrice } from '@/components/BookingPrice';
 import { BookingStatusBadge } from '@/components/BookingStatusBadge';
 import { ExtendBookingDialog } from '@/components/ExtendBookingDialog';
 import { PageHeader } from '@/components/PageHeader';
@@ -20,8 +21,10 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useLoad } from '@/hooks/useLoad';
 import { ApiError } from '@/services/apiClient';
 import { bookingService } from '@/services/bookingService';
+import { invoiceService } from '@/services/invoiceService';
 import { messageForError } from '@/services/errorMessages';
-import type { Booking } from '@/services/types';
+import type { Booking, Invoice } from '@/services/types';
+import { priceView } from '@/utils/booking';
 import { isoTime, longDateLabel } from '@/utils/week';
 
 type Tab = 'upcoming' | 'past';
@@ -36,9 +39,10 @@ const toCents = (amount: string) => {
 };
 const formatCents = (cents: number) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
 
-/** Summary cards computed from the loaded list only (no extra request). Cancelled bookings are not billed. */
-function statsFor(tab: Tab, bookings: Booking[]): Stat[] {
+/** Summary cards from the loaded lists. The total uses the same price as the rows (see `priceView`). */
+function statsFor(tab: Tab, bookings: Booking[], invoices: Map<number, Invoice>): Stat[] {
     const billable = bookings.filter((b) => b.status !== 'CANCELLED');
+    const total = bookings.reduce((sum, b) => sum + toCents(priceView(b, invoices.get(b.id)).amount ?? '0'), 0);
     const featured = bookings[0]; // upcoming: soonest first, past: newest first
     return [
         {
@@ -48,8 +52,8 @@ function statsFor(tab: Tab, bookings: Booking[]): Stat[] {
         },
         {
             label: 'Total',
-            value: `CHF ${formatCents(billable.reduce((sum, b) => sum + toCents(b.price), 0))}`,
-            hint: 'Cancelled bookings excluded',
+            value: `CHF ${formatCents(total)}`,
+            hint: tab === 'upcoming' ? 'Booked prices, the invoice bills actual use' : 'Invoiced amounts, booked prices until invoiced',
         },
         {
             label: tab === 'upcoming' ? 'Next session' : 'Latest session',
@@ -65,7 +69,16 @@ const timeOf = (b: Booking) => `${isoTime(b.start)}–${isoTime(b.end)}`;
 
 export function BookingsPage() {
     const [tab, setTab] = useState<Tab>('upcoming');
-    const { state, reload } = useLoad((signal) => bookingService.listBookings(tab, signal), tab);
+    // Past bookings are billed: their invoices give the amount actually charged.
+    const { state, reload } = useLoad(async (signal) => {
+        const [bookings, invoices] = await Promise.all([
+            bookingService.listBookings(tab, signal),
+            tab === 'past' ? invoiceService.listMine(signal) : Promise.resolve([] as Invoice[]),
+        ]);
+        return { bookings, invoices: new Map(invoices.map((i) => [i.bookingId, i])) };
+    }, tab);
+    const bookings = state.status === 'ready' ? state.data.bookings : [];
+    const price = (b: Booking) => priceView(b, state.status === 'ready' ? state.data.invoices.get(b.id) : undefined);
     // Success is announced by a toast; a stale-list error (INVALID_STATUS / NOT_FOUND) stays visible as an alert.
     const [errorNotice, setErrorNotice] = useState<string | null>(null);
     const [toCancel, setToCancel] = useState<Booking | null>(null);
@@ -136,7 +149,7 @@ export function BookingsPage() {
                     )}
                     {state.status === 'loading' && <LoadingView label="Loading bookings…" rows={3} />}
                     {state.status === 'error' && <ErrorView message={state.message} code={state.code} onRetry={reload} />}
-                    {state.status === 'ready' && state.data.length === 0 && (
+                    {state.status === 'ready' && bookings.length === 0 && (
                         <EmptyView
                             message={current.empty}
                             text="Bookings you make will show up here."
@@ -144,12 +157,12 @@ export function BookingsPage() {
                             action={{ label: 'Browse resources', to: '/resources' }}
                         />
                     )}
-                    {state.status === 'ready' && state.data.length > 0 && (
+                    {state.status === 'ready' && bookings.length > 0 && (
                         <>
-                            <SectionCards stats={statsFor(tab, state.data)} />
+                            <SectionCards stats={statsFor(tab, bookings, state.data.invoices)} />
                             {isMobile ? (
                                 <ul className="flex flex-col gap-3">
-                                    {state.data.map((b) => (
+                                    {bookings.map((b) => (
                                         <li key={b.id}>
                                             <Card>
                                                 <CardContent className="flex flex-col gap-3">
@@ -167,8 +180,8 @@ export function BookingsPage() {
                                                         <dd>{dateOf(b)}</dd>
                                                         <dt className="text-muted-foreground">Time slot</dt>
                                                         <dd>{timeOf(b)}</dd>
-                                                        <dt className="text-muted-foreground">Total</dt>
-                                                        <dd>{b.currency} {b.price}</dd>
+                                                        <dt className="text-muted-foreground">Price</dt>
+                                                        <dd><BookingPrice view={price(b)} /></dd>
                                                     </dl>
                                                     {b.cancellable && (
                                                         <div className="flex gap-2">
@@ -195,12 +208,12 @@ export function BookingsPage() {
                                                 <TableHead>Date</TableHead>
                                                 <TableHead>Time slot</TableHead>
                                                 <TableHead>Status</TableHead>
-                                                <TableHead className="text-right">Total</TableHead>
+                                                <TableHead className="text-right">Price</TableHead>
                                                 <TableHead className="px-4">Actions</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {state.data.map((b) => (
+                                            {bookings.map((b) => (
                                                 <TableRow key={b.id} className="h-16">
                                                     <TableCell className="px-4 text-muted-foreground tabular-nums">
                                                         <Link to={`/bookings/${b.id}`} aria-label={`Details of booking #${b.id}`} className="underline-offset-4 hover:underline">#{b.id}</Link>
@@ -213,7 +226,7 @@ export function BookingsPage() {
                                                     <TableCell>{dateOf(b)}</TableCell>
                                                     <TableCell>{timeOf(b)}</TableCell>
                                                     <TableCell><BookingStatusBadge status={b.status} /></TableCell>
-                                                    <TableCell className="text-right tabular-nums">{b.currency} {b.price}</TableCell>
+                                                    <TableCell className="text-right"><BookingPrice view={price(b)} /></TableCell>
                                                     <TableCell className="px-4">
                                                         {b.cancellable && (
                                                             <div className="flex gap-2">
@@ -233,7 +246,7 @@ export function BookingsPage() {
                                 </div>
                             )}
                             <p className="mt-3 text-sm text-muted-foreground">
-                                Showing {state.data.length} {state.data.length === 1 ? 'booking' : 'bookings'}
+                                Showing {bookings.length} {bookings.length === 1 ? 'booking' : 'bookings'}
                             </p>
                         </>
                     )}
@@ -274,8 +287,8 @@ export function BookingsPage() {
                             <dd>{dateOf(toCancel)}</dd>
                             <dt className="text-muted-foreground">Time</dt>
                             <dd>{timeOf(toCancel)}</dd>
-                            <dt className="text-muted-foreground">Price</dt>
-                            <dd>{toCancel.currency} {toCancel.price}</dd>
+                            <dt className="text-muted-foreground">Booked price</dt>
+                            <dd>{toCancel.currency} {toCancel.price} (not billed once cancelled)</dd>
                         </dl>
                         {cancelError && (
                             <Alert variant="destructive" className="border-danger-foreground/25 bg-danger">

@@ -2,12 +2,16 @@ package ch.hslu.blebooking.backend.auth.internal;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditEntry;
+import ch.hslu.blebooking.backend.audit.AuditOutcome;
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.auth.TokenRevocationService;
 import ch.hslu.blebooking.backend.auth.dto.LoginResponse;
 import ch.hslu.blebooking.backend.auth.dto.RefreshTokenResponse;
@@ -35,6 +39,7 @@ public class AuthService implements TokenRevocationService {
 	private final TokenService tokenService;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final AuditTrail audit;
 	private final long accessTokenTtlSeconds;
 
 	// Timing safety: valid Argon2 hash created at startup to prevent timing attacks when user doesn't exist
@@ -44,11 +49,13 @@ public class AuthService implements TokenRevocationService {
 			TokenService tokenService,
 			RefreshTokenRepository refreshTokenRepository,
 			PasswordEncoder passwordEncoder,
+			AuditTrail audit,
 			@Value("${app.jwt.access-token-ttl}") Duration accessTokenTtl) {
 		this.userAuthService = userAuthService;
 		this.tokenService = tokenService;
 		this.refreshTokenRepository = refreshTokenRepository;
 		this.passwordEncoder = passwordEncoder;
+		this.audit = audit;
 		this.accessTokenTtlSeconds = accessTokenTtl.toSeconds();
 		// Generate a valid dummy hash once at startup for timing-safe operations
 		this.dummyPasswordHash = passwordEncoder.encode("dummy-password-for-timing-safety");
@@ -60,7 +67,10 @@ public class AuthService implements TokenRevocationService {
 	 * Throws AUTHENTICATION_FAILED for any failure (wrong password, unknown user, disabled account, lockout).
 	 *
 	 * Uses noRollbackFor to ensure failed login attempts are persisted even when throwing ApiException.
-	 * This is critical for account lockout to work in production.
+	 * This is critical for account lockout to work in production, and keeps the LOGIN_FAILED audit entry.
+	 * <p>
+	 * Audited (FR-07.03) as LOGIN or LOGIN_FAILED with a reason (UNKNOWN_USER, WRONG_PASSWORD, LOCKED, NOT_ACTIVE).
+	 * Never with the identifier or the password: a mistyped password may end up in the identifier field.
 	 *
 	 * @param identifier email or username (case-insensitive)
 	 * @param password plaintext password
@@ -77,27 +87,28 @@ public class AuthService implements TokenRevocationService {
 		// Check all failure conditions with the same error
 		if (user == null) {
 			// Unknown user - don't record failed attempt, just return generic error
-			throw new ApiException(ErrorCode.AUTHENTICATION_FAILED, GENERIC_AUTH_ERROR);
+			throw loginFailed(null, "UNKNOWN_USER");
 		}
 
 		if (!passwordMatches) {
 			// Wrong password - record failed attempt
 			userAuthService.recordFailedAttempt(user.id());
-			throw new ApiException(ErrorCode.AUTHENTICATION_FAILED, GENERIC_AUTH_ERROR);
+			throw loginFailed(user.id(), "WRONG_PASSWORD");
 		}
 
 		// Account locked
 		if (user.lockedUntil() != null && user.lockedUntil().isAfter(Instant.now())) {
-			throw new ApiException(ErrorCode.AUTHENTICATION_FAILED, GENERIC_AUTH_ERROR);
+			throw loginFailed(user.id(), "LOCKED");
 		}
 
 		// Only ACTIVE users may log in
 		if (user.status() != UserStatus.ACTIVE) {
-			throw new ApiException(ErrorCode.AUTHENTICATION_FAILED, GENERIC_AUTH_ERROR);
+			throw loginFailed(user.id(), "NOT_ACTIVE");
 		}
 
 		// Success: create tokens
 		userAuthService.recordSuccessfulLogin(user.id());
+		audit.record(new AuditEntry(user.id(), "LOGIN", "USER", user.id(), AuditOutcome.SUCCESS, Map.of()));
 
 		String accessToken = tokenService.createAccessToken(user.id(), user.role());
 		TokenService.RefreshTokenData refreshData = tokenService.createRefreshToken(user.id());
@@ -130,9 +141,21 @@ public class AuthService implements TokenRevocationService {
 	public void logout(String rawRefreshToken) {
 		String hash = tokenService.hashRefreshToken(rawRefreshToken);
 		refreshTokenRepository.findByTokenHash(hash).ifPresent(token -> {
+			// audited (FR-07.03) only the first time, a repeated logout with the same token changes nothing
+			if (token.getRevokedAt() == null) {
+				audit.record(new AuditEntry(token.getUserId(), "LOGOUT", "USER", token.getUserId(),
+						AuditOutcome.SUCCESS, Map.of()));
+			}
 			token.setRevokedAt(Instant.now());
 		});
 		// No error if token not found - prevents information leakage
+	}
+
+	/** Audits LOGIN_FAILED and returns the generic error, which is the same for every reason (no enumeration). */
+	private ApiException loginFailed(Long userId, String reason) {
+		audit.record(new AuditEntry(userId, "LOGIN_FAILED", "USER", userId, AuditOutcome.FAILURE,
+				Map.of("reason", reason)));
+		return new ApiException(ErrorCode.AUTHENTICATION_FAILED, GENERIC_AUTH_ERROR);
 	}
 
 	/**
@@ -159,6 +182,9 @@ public class AuthService implements TokenRevocationService {
 		if (token.getRevokedAt() != null) {
 			// Reuse detection: revoke all active tokens for this user
 			revokeAllForUser(token.getUserId());
+			// FR-07.03: possible token theft. No actor: it may be the user or whoever copied the token.
+			audit.record(new AuditEntry(null, "REFRESH_TOKEN_REUSED", "USER", token.getUserId(), AuditOutcome.FAILURE,
+					Map.of("action", "ALL_SESSIONS_REVOKED")));
 			throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN, "Invalid or expired refresh token");
 		}
 

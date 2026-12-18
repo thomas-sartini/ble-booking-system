@@ -93,6 +93,8 @@ class AvailabilityIT {
 			.andExpect(jsonPath("$.resourceId").value(resource))
 			.andExpect(jsonPath("$.timeZone").value("Europe/Zurich"))
 			.andExpect(jsonPath("$.slotMinutes").value(30))
+			.andExpect(jsonPath("$.maxDurationMinutes").value(240))
+			.andExpect(jsonPath("$.horizonDays").value(30))
 			.andExpect(jsonPath("$.from").value(date.toString()))
 			.andExpect(jsonPath("$.to").value(date.toString()))
 			.andExpect(jsonPath("$.days.length()").value(1))

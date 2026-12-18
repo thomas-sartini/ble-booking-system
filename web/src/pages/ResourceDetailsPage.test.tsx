@@ -18,7 +18,7 @@ function recordAvailability() {
     const u = new URL(request.url)
     ranges.push(`${u.searchParams.get('from')}..${u.searchParams.get('to')}`)
     return HttpResponse.json({
-      resourceId: Number(params.id), timeZone: 'Europe/Zurich', slotMinutes: 30,
+      resourceId: Number(params.id), timeZone: 'Europe/Zurich', slotMinutes: 30, maxDurationMinutes: 240, horizonDays: 30,
       from: u.searchParams.get('from'), to: u.searchParams.get('to'), days: [],
     })
   }))
@@ -64,6 +64,7 @@ describe('ResourceDetailsPage', () => {
     expect(screen.getByText('16 Nov – 22 Nov')).toBeInTheDocument()
     expect(prev).toBeDisabled()
 
+    await waitFor(() => expect(next).toBeEnabled())
     await userEvent.click(next)
     await waitFor(() => expect(ranges).toEqual(['2026-11-16..2026-11-22', '2026-11-23..2026-11-29']))
     expect(prev).toBeEnabled()
@@ -78,6 +79,7 @@ describe('ResourceDetailsPage', () => {
     const ranges = recordAvailability()
     renderApp('/resources/1')
     const next = await screen.findByRole('button', { name: /Next week/ })
+    await waitFor(() => expect(next).toBeEnabled()) // the horizon comes with the first week's availability
 
     for (let i = 0; i < 4; i++) await userEvent.click(next)
     await waitFor(() => expect(ranges.at(-1)).toBe('2026-12-14..2026-12-20'))
@@ -89,6 +91,7 @@ describe('ResourceDetailsPage', () => {
     const ranges = recordAvailability()
     renderApp('/resources/1')
     const next = await screen.findByRole('button', { name: /Next week/ })
+    await waitFor(() => expect(next).toBeEnabled())
     for (let i = 0; i < 5; i++) await userEvent.click(next)
     await waitFor(() => expect(ranges.at(-1)).toBe('2026-12-21..2026-12-27'))
     expect(next).toBeDisabled()

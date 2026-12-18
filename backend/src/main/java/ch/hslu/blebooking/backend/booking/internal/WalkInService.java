@@ -15,6 +15,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.BookingConfirmed;
 import ch.hslu.blebooking.backend.booking.BookingDto;
 import ch.hslu.blebooking.backend.booking.BookingResource;
@@ -45,11 +46,12 @@ class WalkInService implements WalkIn {
 	private final BookingWriter writer;
 	private final BookingMapper mapper;
 	private final ApplicationEventPublisher events;
+	private final AuditTrail audit;
 	private final Clock clock;
 
 	WalkInService(BookingRepository bookingRepository, ResourceCatalog catalog, UserAuthService userAuthService,
 			BookingRules rules, BookingWriter writer, BookingMapper mapper, ApplicationEventPublisher events,
-			Clock clock) {
+			AuditTrail audit, Clock clock) {
 		this.bookingRepository = bookingRepository;
 		this.catalog = catalog;
 		this.userAuthService = userAuthService;
@@ -57,6 +59,7 @@ class WalkInService implements WalkIn {
 		this.writer = writer;
 		this.mapper = mapper;
 		this.events = events;
+		this.audit = audit;
 		this.clock = clock;
 	}
 
@@ -100,6 +103,7 @@ class WalkInService implements WalkIn {
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 
+		audit.record(BookingWriter.created(booking, userId, true));
 		events.publishEvent(new BookingConfirmed(booking.getId()));
 		return mapper.toDto(booking, new BookingResource(resource.id(), resource.name(), resource.type(),
 				resource.position()), now);

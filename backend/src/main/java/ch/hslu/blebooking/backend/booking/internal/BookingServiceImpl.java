@@ -21,6 +21,7 @@ import ch.hslu.blebooking.backend.audit.AuditEntry;
 import ch.hslu.blebooking.backend.audit.AuditOutcome;
 import ch.hslu.blebooking.backend.audit.AuditTrail;
 import ch.hslu.blebooking.backend.booking.BookingConfirmed;
+import ch.hslu.blebooking.backend.booking.BookingExtended;
 import ch.hslu.blebooking.backend.booking.BookingDto;
 import ch.hslu.blebooking.backend.booking.BookingResource;
 import ch.hslu.blebooking.backend.booking.BookingService;
@@ -94,6 +95,7 @@ class BookingServiceImpl implements BookingService {
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 
+		audit.record(BookingWriter.created(booking, userId, false));
 		events.publishEvent(new BookingConfirmed(booking.getId()));
 		return mapper.toDto(booking, bookingResource(resource), now);
 	}
@@ -138,6 +140,7 @@ class BookingServiceImpl implements BookingService {
 		audit.record(new AuditEntry(userId, "BOOKING_EXTENDED", "BOOKING", bookingId, AuditOutcome.SUCCESS,
 				Map.of("bookingId", bookingId, "oldEnd", oldEnd.toString(), "newEnd", newEnd.toString(),
 						"oldPrice", oldPrice, "newPrice", BookingMapper.price(booking))));
+		events.publishEvent(new BookingExtended(bookingId)); // FR-07.01: the owner gets an email
 		return mapper.toDto(booking, bookingResource(resource), now);
 	}
 
@@ -279,12 +282,16 @@ class BookingServiceImpl implements BookingService {
 
 	// --- cancel ---
 
+	/** Audited as BOOKING_CANCELLED (bookingId, resourceId) only if the booking was really cancelled (FR-07.03). */
 	@Override
 	@Transactional
 	public void cancel(long bookingId, long userId) {
 		// the row lock serialises concurrent cancellations, so only one of them publishes an event
 		Booking booking = bookingRepository.findForUpdate(bookingId, userId).orElseThrow(BookingServiceImpl::notFound);
-		cancellation.cancelLocked(booking); // D12: idempotent if already CANCELLED
+		if (cancellation.cancelLocked(booking)) { // D12: idempotent if already CANCELLED
+			audit.record(new AuditEntry(userId, "BOOKING_CANCELLED", "BOOKING", bookingId, AuditOutcome.SUCCESS,
+					Map.of("bookingId", bookingId, "resourceId", booking.getResourceId())));
+		}
 	}
 
 	private static ApiException validation(String detail) {

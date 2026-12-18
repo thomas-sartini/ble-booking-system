@@ -1,5 +1,6 @@
 package ch.hslu.blebooking.backend.booking.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import ch.hslu.blebooking.backend.booking.ReceiptConflictReason;
+import ch.hslu.blebooking.backend.resource.TerminalActivity;
 
 public interface ReceiptRepository extends JpaRepository<Receipt, UUID> {
 
@@ -33,6 +35,14 @@ public interface ReceiptRepository extends JpaRepository<Receipt, UUID> {
 			ORDER BY r.receivedAt, r.terminalId, r.eventNumber
 			""")
 	List<Receipt> findOpenConflicts();
+
+	/** Highest event number and last stored time per terminal, for the admin terminal list (§12.4). */
+	@Query("""
+			SELECT new ch.hslu.blebooking.backend.resource.TerminalActivity$Activity(
+			    r.terminalId, MAX(r.eventNumber), MAX(r.receivedAt))
+			FROM Receipt r WHERE r.terminalId IN :terminalIds GROUP BY r.terminalId
+			""")
+	List<TerminalActivity.Activity> activityOf(Collection<Long> terminalIds);
 
 	/** The receipt, locked for update, so resolving it does not interleave with a reason change (§13.2). */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

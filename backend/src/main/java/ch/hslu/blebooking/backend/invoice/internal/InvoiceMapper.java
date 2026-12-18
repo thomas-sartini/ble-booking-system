@@ -18,7 +18,7 @@ final class InvoiceMapper {
 		Calculation calculation = json.readValue(invoice.getCalculationJson(), Calculation.class);
 		List<InvoiceDto.InvoicePositionDto> positions = calculation.positions().stream()
 				.map(InvoiceMapper::toPositionDto).toList();
-		String resourceName = booking == null || booking.resource() == null ? "Ressource" : booking.resource().name();
+		String resourceName = booking == null || booking.resource() == null ? "Resource" : booking.resource().name();
 		return new InvoiceDto(invoice.getId(), invoice.getInvoiceNumber(), invoice.getBookingId(), invoice.getUserId(),
 				money(invoice.getFinalPrice()), invoice.getStatus(), invoice.getCreatedAt(), invoice.getDueDate(),
 				invoice.getPaidAt(), invoice.getQrReference(), positions, resourceName,
@@ -30,7 +30,8 @@ final class InvoiceMapper {
 	}
 
 	private static InvoiceDto.InvoicePositionDto toPositionDto(InvoicePricing.Position position) {
-		return new InvoiceDto.InvoicePositionDto(position.kind().name(), position.label(), position.quantityMinutes(),
+		// label from the kind, so invoices stored with the former German labels are shown in English too
+		return new InvoiceDto.InvoicePositionDto(position.kind().name(), position.kind().label(), position.quantityMinutes(),
 				position.rate() == null ? null : money(position.rate()), money(position.amount()));
 	}
 

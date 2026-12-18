@@ -67,8 +67,8 @@ class InvoiceApplicationService {
 	}
 
 	void sendNewInvoiceMail(long invoiceId) {
-		invoices.findById(invoiceId).ifPresent(invoice -> sendMail(invoice, "Neue Rechnung",
-				"Ihre Rechnung " + invoice.getInvoiceNumber() + " ist verfügbar unter " + webBaseUrl() + "/invoices"));
+		invoices.findById(invoiceId).ifPresent(invoice -> sendMail(invoice, "New invoice",
+				"Your invoice " + invoice.getInvoiceNumber() + " is available at " + webBaseUrl() + "/invoices"));
 	}
 
 	@Transactional
@@ -135,7 +135,7 @@ class InvoiceApplicationService {
 		String customer = user == null ? "Kunde" : (user.firstName() + " " + user.lastName()).trim();
 		String email = user == null ? "" : user.email();
 		invoice.setPdfData(pdf.generate(invoice, customer, email,
-				booking.resource() == null ? "Ressource" : booking.resource().name(), bookedStart, bookedEnd,
+				booking.resource() == null ? "Resource" : booking.resource().name(), bookedStart, bookedEnd,
 				actualStart, actualEnd, noShow, breakdown));
 		invoices.saveAndFlush(invoice);
 		audit.record(new AuditEntry(null, "INVOICE_CREATED", "INVOICE", invoice.getId(), AuditOutcome.SUCCESS,
@@ -198,9 +198,9 @@ class InvoiceApplicationService {
 	}
 
 	void sendStatusMail(long invoiceId, InvoiceStatus status) {
-		invoices.findById(invoiceId).ifPresent(invoice -> sendMail(invoice, "Rechnungsstatus geändert",
-				"Der Status der Rechnung " + invoice.getInvoiceNumber() + " wurde auf " + status.name()
-						+ " gesetzt. " + webBaseUrl() + "/invoices"));
+		invoices.findById(invoiceId).ifPresent(invoice -> sendMail(invoice, "Invoice status changed",
+				"The status of invoice " + invoice.getInvoiceNumber() + " was changed to " + status.name()
+						+ ". " + webBaseUrl() + "/invoices"));
 	}
 
 	private void sendMail(Invoice invoice, String subject, String body) {
