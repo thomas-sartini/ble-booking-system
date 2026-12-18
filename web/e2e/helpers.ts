@@ -135,10 +135,10 @@ export async function selectRange(region: Locator, range: FreeRange) {
   if (range.last !== range.first) await slotButton(region, range.last).click()
 }
 
-/** Writes a screenshot for the verification report, only if E2E_SCREENSHOTS=1. Never call it on the login form. */
+/** Writes a screenshot for the end-to-end test document, only if E2E_SCREENSHOTS=1. Never call it on the login form. */
 export async function shot(page: Page, name: string) {
   if (process.env.E2E_SCREENSHOTS !== '1') return
-  const dir = fileURLToPath(new URL('../../docs/verification/assets/', import.meta.url))
+  const dir = fileURLToPath(new URL('../../docs/architecture/assets/end-to-end/web/', import.meta.url))
   mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: `${dir}${name}.png`, fullPage: true })
 }
