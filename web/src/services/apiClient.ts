@@ -62,23 +62,56 @@ async function send(path: string, options: RequestOptions, withAuth: boolean, ac
   }
 }
 
-// One refresh at a time: parallel 401s await the same promise.
+/** Name of the Web Lock that serialises token refreshes across all tabs of this origin. */
+export const REFRESH_LOCK = 'ble-booking-auth-refresh'
+
+/**
+ * Runs `fn` while holding the cross-tab refresh lock. The tokens live in localStorage, which all tabs share, and the
+ * backend rotates the refresh token on every use: two tabs refreshing with the same token would make the second one
+ * look like a stolen token, and the backend then revokes every session of the user. Without the Web Locks API (old
+ * browsers, tests) `fn` runs directly; the token check in {@link refreshSession} still covers the common case.
+ */
+function withRefreshLock(fn: () => Promise<void>): Promise<void> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  return locks ? locks.request(REFRESH_LOCK, fn) : fn()
+}
+
+// One refresh at a time: parallel 401s in this tab await the same promise, other tabs wait for the lock.
 let refreshInFlight: Promise<void> | null = null
 
-function refreshSession(): Promise<void> {
+/** @param rejectedToken the access token the backend answered with 401 */
+function refreshSession(rejectedToken: string | null): Promise<void> {
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    refreshInFlight = withRefreshLock(async () => {
+      // Another tab refreshed while this one waited: use its new tokens instead of sending the rotated refresh token.
+      const current = tokenStore.getAccessToken()
+      if (current && current !== rejectedToken) return
       const refreshToken = tokenStore.getRefreshToken()
       if (!refreshToken) throw new ApiError(401, 'UNAUTHORIZED', null)
       const response = await send('/auth/refresh', { method: 'POST', body: { refreshToken } }, false)
       if (!response.ok) throw await toApiError(response)
       const data = await response.json()
       tokenStore.setTokens(data.accessToken, data.refreshToken)
-    })().finally(() => {
+    }).finally(() => {
       refreshInFlight = null
     })
   }
   return refreshInFlight
+}
+
+/**
+ * Refreshes after a 401. Only a rejected refresh (401/400: token invalid, expired or revoked) ends the session; a
+ * network error or server error is passed on and the user stays logged in, so the next request can try again.
+ */
+async function refreshOrExpire(rejectedToken: string | null): Promise<void> {
+  try {
+    await refreshSession(rejectedToken)
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) throw err
+    tokenStore.clear()
+    tokenStore.notifySessionExpired()
+    throw new ApiError(401, 'UNAUTHORIZED', null)
+  }
 }
 
 async function parse<T>(response: Response): Promise<T> {
@@ -91,16 +124,11 @@ async function parse<T>(response: Response): Promise<T> {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   // Calls that work without a login (the token in the path is the credential): no bearer token, no refresh.
   const isAuthCall = path.startsWith('/auth/') || path.startsWith('/invitations/')
+  const usedToken = tokenStore.getAccessToken()
   let response = await send(path, options, !isAuthCall)
 
   if (response.status === 401 && !isAuthCall) {
-    try {
-      await refreshSession()
-    } catch {
-      tokenStore.clear()
-      tokenStore.notifySessionExpired()
-      throw new ApiError(401, 'UNAUTHORIZED', null)
-    }
+    await refreshOrExpire(usedToken)
     response = await send(path, options, true)
   }
 
@@ -110,15 +138,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
 /** Authenticated binary response (for example an invoice PDF); uses the same one-time token refresh as JSON calls. */
 export async function apiBlobRequest(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<Blob> {
+  const usedToken = tokenStore.getAccessToken()
   let response = await send(path, options, true, 'application/pdf')
   if (response.status === 401) {
-    try {
-      await refreshSession()
-    } catch {
-      tokenStore.clear()
-      tokenStore.notifySessionExpired()
-      throw new ApiError(401, 'UNAUTHORIZED', null)
-    }
+    await refreshOrExpire(usedToken)
     response = await send(path, options, true, 'application/pdf')
   }
   if (!response.ok) throw await toApiError(response)
