@@ -237,7 +237,9 @@ class InvoiceBillingIT {
 	}
 
 	private String finalPrice(long bookingId) {
-		return jdbc.queryForObject("SELECT final_price::text FROM invoice WHERE booking_id = ?", String.class, bookingId);
+		// null while the invoice does not exist yet, so await() keeps polling instead of failing on the first try
+		return jdbc.query("SELECT final_price::text FROM invoice WHERE booking_id = ?",
+				(rs, row) -> rs.getString(1), bookingId).stream().findFirst().orElse(null);
 	}
 
 	private long insertBooking(long owner, long resourceId, String status, String price) {
