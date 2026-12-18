@@ -18,7 +18,7 @@ The **hourly rate** is derived from the price fixed when the booking was made (`
 
 | End reason | Calculation |
 |---|---|
-| `CHECK_OUT` or `AUTO_END` | **Usage:** from the actual start to the actual end, at most until the booked end, rounded up to started 15 minutes × hourly rate. **Overtime:** if the actual end is more than 5 minutes after the booked end, the whole time after the booked end is charged, rounded up to started 15 minutes × hourly rate × 1.5. |
+| `CHECK_OUT` or `AUTO_END` | **Usage:** from the actual start, at the earliest the booked start, to the actual end, at most until the booked end, rounded up to started 15 minutes × hourly rate. **Overtime:** if the actual end is more than 5 minutes after the booked end, the whole time after the booked end is charged, rounded up to started 15 minutes × hourly rate × 1.5. |
 | `MISSING_CHECKOUT` (no check-out 24 h after the end) | Booked price + fixed fee of CHF 50.00 |
 | `NO_SHOW` | 50 % of the booked price |
 

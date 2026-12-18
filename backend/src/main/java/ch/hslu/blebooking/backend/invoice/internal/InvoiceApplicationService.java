@@ -110,7 +110,7 @@ class InvoiceApplicationService {
 		String number = "RE-" + invoiceDate.getYear() + "-" + String.format("%06d", sequence);
 		BillReference reference = BillReference.forInvoice(number);
 		Map<String, Object> calculation = new LinkedHashMap<>();
-		calculation.put("ruleVersion", "FR-06.02-v1");
+		calculation.put("ruleVersion", "FR-06.02-v2");
 		calculation.put("lockedPrice", lockedPrice);
 		calculation.put("hourlyPrice", breakdown.hourlyPrice());
 		calculation.put("bookedStart", bookedStart);

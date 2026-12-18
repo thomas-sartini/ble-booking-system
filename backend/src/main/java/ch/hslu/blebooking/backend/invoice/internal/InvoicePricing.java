@@ -38,7 +38,9 @@ public final class InvoicePricing {
 			positions.add(position(PositionKind.MISSING_CHECKOUT_FEE, null, null,
 					MISSING_FEE));
 		} else {
-			usageMinutes = roundedMinutes(Duration.between(actualStart, min(actualEnd, bookedEnd)).toSeconds());
+			// billed only within the booked interval: a check-in up to 10 min early (check-in window) costs nothing extra
+			usageMinutes = roundedMinutes(
+					Duration.between(max(actualStart, bookedStart), min(actualEnd, bookedEnd)).toSeconds());
 			if (usageMinutes > 0) {
 				BigDecimal usageAmount = hourlyPrice.multiply(BigDecimal.valueOf(usageMinutes))
 						.divide(BigDecimal.valueOf(60), 8, RoundingMode.HALF_UP);
@@ -82,6 +84,10 @@ public final class InvoicePricing {
 
 	private static Instant min(Instant first, Instant second) {
 		return first.isBefore(second) ? first : second;
+	}
+
+	private static Instant max(Instant first, Instant second) {
+		return first.isAfter(second) ? first : second;
 	}
 
 	/** Kind of an invoice line with its English label; the label is not read from stored invoices. */
