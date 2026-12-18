@@ -12,6 +12,8 @@ When a booking ends, the backend calculates the price from the actual usage and 
 
 The invoice is created automatically by the event `BookingFinished` after the booking's final status has been saved. Each booking gets at most one invoice: the database allows only one invoice per booking, and a lock per booking prevents two invoices from being created at the same time. If the total is CHF 0.00, no invoice is created, because a QR bill requires at least CHF 0.01; this is recorded in the audit log as `INVOICE_SKIPPED`.
 
+A booking can finish a second time: if the CHECK_IN receipt reaches the backend only after the booking was marked `NO_SHOW`, the booking is checked in late and ends later as `COMPLETED`. The existing invoice is then recalculated. If it is still `DUE`, it keeps its number, reference and due date, gets the new amount, calculation and PDF, and the user receives an email (`INVOICE_CORRECTED`). If it is already `PENDING` or `PAID`, or the new amount is below CHF 0.01, it is not changed and is flagged for an admin in the audit log (`INVOICE_CORRECTION_REQUIRED`, outcome `WARNING`).
+
 ## Pricing rules
 
 The **hourly rate** is derived from the price fixed when the booking was made (`locked_price` ÷ booked duration). Later price changes of the resource do not affect existing bookings.

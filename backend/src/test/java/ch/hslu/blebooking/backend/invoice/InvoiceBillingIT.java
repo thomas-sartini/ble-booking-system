@@ -200,6 +200,46 @@ class InvoiceBillingIT {
 				Integer.class)).isEqualTo(1);
 	}
 
+	@Test
+	void noShowInvoiceIsCorrectedWhenTheCheckInArrivesLate() {
+		// LATE_SYNC: the no-show job ran first, then the CHECK_IN and CHECK_OUT receipts arrive
+		publish(new BookingFinished(booking, BookingStatus.NO_SHOW, null, null, null));
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(finalPrice(booking)).isEqualTo("30.00"));
+		long id = jdbc.queryForObject("SELECT id FROM invoice WHERE booking_id = ?", Long.class, booking);
+		String number = jdbc.queryForObject("SELECT invoice_number FROM invoice WHERE id = ?", String.class, id);
+
+		publish(new BookingFinished(booking, BookingStatus.COMPLETED, start, end, BookingEndReason.CHECK_OUT));
+
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(finalPrice(booking)).isEqualTo("60.00"));
+		assertThat(count(booking)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT invoice_number FROM invoice WHERE id = ?", String.class, id))
+				.isEqualTo(number);
+		assertThat(jdbc.queryForObject("SELECT calculation_json ->> 'noShow' FROM invoice WHERE id = ?", String.class,
+				id)).isEqualTo("false");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE action = 'INVOICE_CORRECTED' "
+				+ "AND target_id = ? AND details ->> 'oldTotal' = '30.00' AND details ->> 'newTotal' = '60.00'",
+				Integer.class, id)).isEqualTo(1);
+	}
+
+	@Test
+	void paidInvoiceIsNotChangedButFlaggedForAnAdmin() {
+		publish(new BookingFinished(booking, BookingStatus.NO_SHOW, null, null, null));
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(count(booking)).isEqualTo(1));
+		long id = jdbc.queryForObject("SELECT id FROM invoice WHERE booking_id = ?", Long.class, booking);
+		jdbc.update("UPDATE invoice SET status = 'PAID' WHERE id = ?", id);
+
+		publish(new BookingFinished(booking, BookingStatus.COMPLETED, start, end, BookingEndReason.CHECK_OUT));
+
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM audit_log WHERE action = 'INVOICE_CORRECTION_REQUIRED' AND target_id = ? "
+						+ "AND outcome = 'WARNING'", Integer.class, id)).isEqualTo(1));
+		assertThat(finalPrice(booking)).isEqualTo("30.00");
+	}
+
+	private String finalPrice(long bookingId) {
+		return jdbc.queryForObject("SELECT final_price::text FROM invoice WHERE booking_id = ?", String.class, bookingId);
+	}
+
 	private long insertBooking(long owner, long resourceId, String status, String price) {
 		return jdbc.queryForObject("""
 				INSERT INTO booking (user_id, resource_id, start_time, end_time, status, locked_price)
