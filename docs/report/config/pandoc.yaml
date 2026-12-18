@@ -25,5 +25,4 @@ input-files:
   - ${.}/../chapters/05-implementation.md
   - ${.}/../chapters/06-validation-evaluation.md
   - ${.}/../chapters/07-outlook.md
-  - ${.}/../chapters/08-appendices.md
-  - ${.}/../chapters/09-lists.md
+  - ${.}/../chapters/08-lists.md

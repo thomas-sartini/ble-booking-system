@@ -2,7 +2,7 @@
 
 This document describes how the mobile app and the door terminal communicate over Bluetooth Low Energy (BLE) for check-in and check-out: the BLE interface, the messages, the signed data objects and the normal flows. It covers protocol version 4, revision 0.10.
 
-Related documents: how the app finds a terminal is described in [advertising and discovery](advertising-and-discovery.md), why the protocol is secure in [BLE security](security.md), and what happens when something goes wrong in [recovery and sync](recovery-and-sync.md). The detailed contract with all rules and the decision log is kept in the [archive](../../old/api/ble-protocol.md).
+Related documents: how the app finds a terminal is described in [advertising and discovery](advertising-and-discovery.md), why the protocol is secure in [BLE security](security.md), and what happens when something goes wrong in [recovery and sync](recovery-and-sync.md).
 
 ## Overview
 

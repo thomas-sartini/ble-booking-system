@@ -1,4 +1,178 @@
 -- Layout only: allocate room to descriptive columns without changing content.
+
+-- Table text is set in TeX Gyre Heros at 8.97 bp on a line of 476.2 bp,
+-- with 6 bp of padding on each side of a column border.
+local FONT_SIZE = 8.97
+local LINE_WIDTH = 476.2
+local PADDING = 12.05
+local STEP = 4
+-- Advance widths of TeX Gyre Heros (the metrics of Helvetica), per 1000 em.
+local GLYPH = {
+  [' ']=278, ['!']=278, ['"']=355, ['#']=556, ['$']=556, ['%']=889,
+  ['&']=667, ["'"]=191, ['(']=333, [')']=333, ['*']=389, ['+']=584,
+  [',']=278, ['-']=333, ['.']=278, ['/']=278, ['0']=556, ['1']=556,
+  ['2']=556, ['3']=556, ['4']=556, ['5']=556, ['6']=556, ['7']=556,
+  ['8']=556, ['9']=556, [':']=278, [';']=278, ['<']=584, ['=']=584,
+  ['>']=584, ['?']=556, ['@']=1015, ['A']=667, ['B']=667, ['C']=722,
+  ['D']=722, ['E']=667, ['F']=611, ['G']=778, ['H']=722, ['I']=278,
+  ['J']=500, ['K']=667, ['L']=556, ['M']=833, ['N']=722, ['O']=778,
+  ['P']=667, ['Q']=778, ['R']=722, ['S']=667, ['T']=611, ['U']=722,
+  ['V']=667, ['W']=944, ['X']=667, ['Y']=667, ['Z']=611, ['[']=278,
+  ['\\']=278, [']']=278, ['^']=469, ['_']=556, ['`']=333, ['a']=556,
+  ['b']=556, ['c']=500, ['d']=556, ['e']=556, ['f']=278, ['g']=556,
+  ['h']=556, ['i']=222, ['j']=222, ['k']=500, ['l']=222, ['m']=833,
+  ['n']=556, ['o']=556, ['p']=556, ['q']=556, ['r']=333, ['s']=500,
+  ['t']=278, ['u']=556, ['v']=500, ['w']=722, ['x']=500, ['y']=500,
+  ['z']=500, ['{']=334, ['|']=260, ['}']=334, ['~']=584,
+}
+local OTHER_GLYPH = 556
+-- TeX Gyre Cursor is scaled to 0.95 and has fixed-width glyphs of 600.
+local CODE_GLYPH = 570
+
+local function text_width(text, glyph)
+  local width = 0
+  for _, code in utf8.codes(text) do
+    width = width + (glyph or GLYPH[utf8.char(code)] or OTHER_GLYPH)
+  end
+  return width * FONT_SIZE / 1000
+end
+
+local SPACE = text_width(' ')
+
+local function rows_of(tbl)
+  local rows = {}
+  for _, row in ipairs(tbl.head.rows) do rows[#rows + 1] = row end
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.body) do rows[#rows + 1] = row end
+  end
+  return rows
+end
+
+-- Widths of the words of a cell. Code is set in the monospaced font, and a
+-- long code word may break at its separators, so it counts in short pieces.
+local function word_widths(blocks)
+  local words, glued = {}, false
+  local function add(width)
+    if glued then words[#words] = words[#words] + width else words[#words + 1] = width end
+  end
+  pandoc.Blocks(blocks):walk({
+    Str = function(str) add(text_width(str.text)); glued = true end,
+    Space = function() glued = false end,
+    SoftBreak = function() glued = false end,
+    LineBreak = function() glued = false end,
+    Code = function(code)
+      for part in code.text:gsub('([/_.(),:;=-])', '%1 '):gmatch('%S+') do
+        add(text_width(part, CODE_GLYPH)); glued = false
+      end
+    end,
+  })
+  return words
+end
+
+-- Number of lines a cell needs at a column width, wrapped word by word.
+local function line_count(words, width)
+  local lines, used = 1, 0
+  for _, word in ipairs(words) do
+    if used == 0 then
+      used = word
+    elseif used + SPACE + word <= width then
+      used = used + SPACE + word
+    else
+      lines, used = lines + 1, word
+    end
+    if word > width then lines = lines + math.ceil(word / width) - 1 end
+  end
+  return lines
+end
+
+-- Height of the table in lines: every row is as high as its highest cell.
+-- Fewer lines in total breaks the tie between equally high tables.
+local function table_cost(cells, widths)
+  local cost = 0
+  for _, row in ipairs(cells) do
+    local highest, all = 1, 0
+    for col, words in pairs(row) do
+      local lines = line_count(words, widths[col])
+      highest, all = math.max(highest, lines), all + lines
+    end
+    cost = cost + highest + all * 0.01
+  end
+  return cost
+end
+
+-- Start every column at its longest word, then give the remaining width,
+-- step by step, to the column that saves the most lines per point.
+local function auto_widths(tbl)
+  local n = #tbl.colspecs
+  if n < 2 then return nil end
+  local cells, widths, longest, minimum = {}, {}, {}, {}
+  for i = 1, n do widths[i], longest[i] = STEP, STEP end
+  for _, row in ipairs(rows_of(tbl)) do
+    local entry, col = {}, 1
+    for _, cell in ipairs(row.cells) do
+      if cell.col_span == 1 and col <= n then
+        local words, length = word_widths(cell.contents), 0
+        for _, word in ipairs(words) do
+          widths[col] = math.max(widths[col], math.min(word, 90) + 1)
+          length = length + word + SPACE
+        end
+        longest[col] = math.max(longest[col], length + 1)
+        entry[col] = words
+      end
+      col = col + cell.col_span
+    end
+    cells[#cells + 1] = entry
+  end
+  local rest = LINE_WIDTH - PADDING * (n - 1)
+  for i = 1, n do rest, minimum[i] = rest - widths[i], widths[i] end
+  local cost = table_cost(cells, widths)
+  while rest >= STEP do
+    local best, best_gain, best_size
+    for i = 1, n do
+      local size = STEP
+      while size <= rest and widths[i] < longest[i] do
+        widths[i] = widths[i] + size
+        local gain = (cost - table_cost(cells, widths)) / size
+        widths[i] = widths[i] - size
+        if gain > 1e-9 and (not best or gain > best_gain) then
+          best, best_gain, best_size = i, gain, size
+        end
+        size = size + STEP
+      end
+    end
+    if not best then break end
+    widths[best] = widths[best] + best_size
+    rest = rest - best_size
+    cost = table_cost(cells, widths)
+  end
+  -- Moving width from one column to another can still save lines.
+  local moved = true
+  while moved do
+    moved = false
+    for from = 1, n do
+      for to = 1, n do
+        if from ~= to and widths[from] - STEP >= minimum[from] then
+          for size = STEP, widths[from] - minimum[from], STEP do
+            widths[from], widths[to] = widths[from] - size, widths[to] + size
+            local new_cost = table_cost(cells, widths)
+            if new_cost < cost - 1e-9 then
+              cost, moved = new_cost, true
+              break
+            end
+            widths[from], widths[to] = widths[from] + size, widths[to] - size
+          end
+        end
+      end
+    end
+  end
+  -- Space that saves no line is shared by all columns, in proportion.
+  local total = 0
+  for i = 1, n do total = total + widths[i] end
+  local shares = {}
+  for i = 1, n do shares[i] = widths[i] / total end
+  return shares
+end
+
 function Table(tbl)
   if FORMAT ~= 'latex' then return nil end
   local cells = tbl.head.rows[1] and tbl.head.rows[1].cells
@@ -31,6 +205,7 @@ function Table(tbl)
     widths = {0.30, 0.08}
     for i = 1, n do widths[#widths + 1] = 0.62 / n end
   end
+  widths = widths or auto_widths(tbl)
   if widths then
     for i, width in ipairs(widths) do tbl.colspecs[i][2] = width end
     return tbl
