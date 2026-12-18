@@ -114,14 +114,14 @@ void handleStatus() {
   }
   answer["label"] = config.label;
   // The event log: the newest event, the highest event the backend has acknowledged with a
-  // signed UPDATE, and the events still waiting for upload (section 10.5).
+  // signed UPDATE, and the events still waiting for upload.
   answer["lastEvent"] = access_control::lastEvent();
   answer["ack"] = access_control::acknowledgedEvent();
   answer["unacked"] = access_control::unacknowledgedEvents();
   answer["clock"] = terminal_clock::trusted() ? "TRUSTED" : "UNTRUSTED";
   answer["fw"] = terminal_config::kFirmwareVersion;
   answer["proto"] = terminal_config::kProtocolVersion;
-  // Not in the contract table; receivers ignore unknown fields (section 3.2).
+  // Not in the contract table; receivers ignore unknown fields.
   answer["setupMode"] = inSetupMode;
   answer["certificate"] = certificateUsable();
   send(answer);
@@ -170,7 +170,7 @@ void handleKeygen() {
   sendPublicKey(publicKey);
 }
 
-// The provisioning itself (section 10.9); returns nullptr or the error code. Nothing is
+// The provisioning itself; returns nullptr or the error code. Nothing is
 // stored before the bundle and the new certificate have been checked.
 const char* provision(JsonObjectConst command,
                       const uint8_t privateKey[p256::kPrivateKeyLength],
@@ -181,11 +181,11 @@ const char* provision(JsonObjectConst command,
       provisioning::readProvisionCommand(command, p256::isValidPublicKey, &next, &time);
   if (error != nullptr) return error;
   // A provisioned terminal only accepts a new bundle for itself, e.g. after a backend key
-  // rotation (contract section 15.3). Another terminal ID needs a factory reset first.
+  // rotation. Another terminal ID needs a factory reset first.
   if (isProvisioned && next.terminalId != config.terminalId) return "OTHER_TERMINAL";
 
-  // A new TLS certificate for the identity key, valid from the provisioning time (section
-  // 8.2). Success is only reported for a certificate that checks out.
+  // A new TLS certificate for the identity key, valid from the provisioning time. Success is only reported for a
+  // certificate that checks out.
   if (!hardware_random::ready()) return "RNG_UNAVAILABLE";
   uint8_t der[tls_certificate::kMaxDerLength];
   size_t length = 0;

@@ -1,24 +1,24 @@
 # State of Research and Practice
 
-This chapter describes how equipment is lent today, which wireless technologies identify people at a door, and how smartphones are used as keys. It then looks at the security problems of wireless access control and at the standards, practices and alternatives in this field, and states what the findings mean for the project. The decisions of the project are explained in Chapter 3.
+This chapter describes how equipment is lent today, how wireless technologies and smartphones are used at doors, which security problems they have, and what this means for the project. The decisions of the project are explained in Chapter 3.
 
 ## Equipment Lending in Practice
 
-Many universities manage their equipment with web-based booking systems. One example is leihs, an open-source system developed at the Zurich University of the Arts and used by several Swiss universities [@leihs]. Users reserve equipment online, but the handover and the return still take place at a counter with staff.
+Many universities manage their equipment with web-based booking systems such as leihs, an open-source system used by several Swiss universities [@leihs]. Users reserve online, but handover and return still take place at a staffed counter.
 
-Self-service lockers remove the counter. At the University of Warwick, for example, students open a laptop locker with their university card [@warwickLockers]. The locker automates the handover, but it depends on the campus card system and records a loan rather than the actual time of use.
+Self-service lockers remove the counter: at the University of Warwick, students open a laptop locker with their university card [@warwickLockers]. The locker depends on the campus card system and records a loan rather than the actual time of use.
 
-In these two examples, the booking is either linked to a handover by staff, or the handover is automated without a link to the booking and the billing. This is the gap that the research question in Chapter 1 addresses.
+In both examples, either the handover needs staff, or it is automated without a link to booking and billing. This is the gap that the research question in Chapter 1 addresses.
 
 ## Wireless Identification
 
 ### Near Field Communication
 
-Near Field Communication (NFC) works over a distance of a few centimetres. Contactless cards for payment, public transport and building access are based on the international standard ISO/IEC 14443. A smartphone can act as such a card: Android has supported card emulation by an app since version 4.4 [@androidHce], and iOS offers it for cards in Apple Wallet. NFC needs no pairing (the one-time exchange of keys with which Bluetooth devices learn to trust each other), and because the user has to hold the phone to the reader, the short range also shows that the user wants to open the door.
+Near Field Communication (NFC) works over a few centimetres. Contactless cards for payment, transport and building access follow ISO/IEC 14443, and a smartphone can act as such a card: Android has supported card emulation by an app since version 4.4 [@androidHce], iOS offers it for cards in Apple Wallet. NFC needs no pairing (the one-time exchange of keys with which Bluetooth devices learn to trust each other), and the short range shows that the user wants to open the door.
 
 ### Bluetooth Low Energy
 
-Bluetooth Low Energy (BLE) is the energy-saving part of the Bluetooth standard and is built into almost every smartphone. It is used, for example, in fitness trackers, sensors, beacons and smart locks, and reaches several metres. A BLE device sends short advertising packets, so that a phone can find it without a connection. After connecting, the two devices usually exchange data through the Generic Attribute Profile (GATT): the device offers its data as small values, called characteristics, which the phone reads or writes one by one [@bluetoothLePrimer]. Since Android 10 and iOS 11, apps can also open a channel of the Logical Link Control and Adaptation Protocol (L2CAP). Such a channel carries a continuous data stream, like a network connection [@androidL2cap; @appleL2cap]. Unlike NFC, BLE usually needs an app, and the longer range alone does not show that the user wants to open a door.
+Bluetooth Low Energy (BLE) is the energy-saving part of the Bluetooth standard, built into almost every smartphone and used, for example, in beacons and smart locks. It reaches several metres. A device sends short advertising packets, so that a phone finds it without a connection. After connecting, data is usually exchanged through the Generic Attribute Profile (GATT) as small values, called characteristics [@bluetoothLePrimer]. Since Android 10 and iOS 11, apps can also open a channel of the Logical Link Control and Adaptation Protocol (L2CAP), which carries a continuous data stream [@androidL2cap; @appleL2cap]. Unlike NFC, BLE usually needs an app, and its range alone does not show that the user wants to open a door.
 
 ### The Smartphone as a Key
 
@@ -30,7 +30,7 @@ Both technologies are used today to turn a smartphone into a key:
 - **Cars.** The Digital Key 3.0 specification of the Car Connectivity Consortium uses BLE to authenticate the phone and Ultra-Wideband (UWB) to measure its distance to the car, with NFC as a fallback [@cccDigitalKey3].
 - **One standard for doors.** In February 2026, the Connectivity Standards Alliance released Aliro 1.0, a vendor-independent standard for opening doors with a phone over NFC, BLE or BLE with UWB. Apple, Google and Samsung plan to support it in their wallets [@aliro2026].
 
-In these examples, the phone takes the place of a card or a key, and with Digital Key and Aliro, shared standards now exist next to the proprietary systems.
+In these examples, the phone takes the place of a card or a key, and with Digital Key and Aliro, shared standards now exist next to proprietary systems.
 
 ## Security of Wireless Access Control
 
@@ -38,18 +38,18 @@ In these examples, the phone takes the place of a card or a key, and with Digita
 
 Wireless identification has some typical weaknesses, independent of the technology:
 
-- **Cloned credentials.** If a credential uses weak cryptography, it can be copied. The widely used MIFARE Classic cards were broken in 2008 [@garcia2008mifare]. In 2024, researchers still forged keys for about three million hotel locks that use these cards [@unsaflok2024].
+- **Cloned credentials.** Weak cryptography allows copies. The widely used MIFARE Classic cards were broken in 2008 [@garcia2008mifare], and in 2024 researchers still forged keys for about three million hotel locks that use them [@unsaflok2024].
 - **Replay.** A recorded message can be sent again later, unless it contains something fresh, such as a random challenge, or is valid only once.
-- **Relay.** An attacker forwards the radio signal between a distant key and the lock. This works even with strong encryption, because the messages are not changed. Relay attacks opened and started cars with keyless entry [@francillon2011relay] and allowed payments from a locked iPhone [@radu2022emv]. Only a secure distance measurement prevents them. This is why the newer standards add UWB, and why Bluetooth 6.0 added Channel Sounding in 2024 [@bluetoothCore6].
+- **Relay.** An attacker forwards the radio signal between a distant key and the lock. Strong encryption does not help, because the messages are not changed. Relay attacks opened and started cars [@francillon2011relay] and allowed payments from a locked iPhone [@radu2022emv]. Only a secure distance measurement prevents them, which is why newer standards add UWB and Bluetooth 6.0 added Channel Sounding [@bluetoothCore6].
 - **Revocation without a network.** A lock without its own network connection learns about a revoked key only through a phone. If the revoked user keeps the phone offline, the lock keeps opening [@ho2016smartlocks].
 
 ### BLE Locks
 
-Several studies looked at BLE smart locks in particular. Ho et al. analysed five commercial locks [@ho2016smartlocks]. Besides the revocation problem above, they found that automatic unlocking measures whether a phone is near, not whether the user wants to open the door. At the security conference DEF CON 24, Rose and Ramsey opened 12 of 16 BLE locks over the air, partly because the locks sent passwords in plain text or used predictable values [@rose2016picking]. An analysis of more than 18,900 Android apps found that over 45 % of them did not protect their BLE data themselves [@sivakumaran2019ble].
+Several studies looked at BLE smart locks. Ho et al. analysed five commercial locks and found, besides the revocation problem, that automatic unlocking measures whether a phone is near, not whether the user wants to open the door [@ho2016smartlocks]. Rose and Ramsey opened 12 of 16 BLE locks over the air, partly because of passwords in plain text or predictable values [@rose2016picking]. Over 45 % of more than 18,900 analysed Android apps did not protect their BLE data themselves [@sivakumaran2019ble].
 
-The security of the BLE link itself is also limited. In a downgrade attack, an attacker makes both devices use a weaker option than they support. This works for BLE on the key negotiation, which can be forced to a short key, and on secure pairing, which can be forced to a weaker method [@antonioli2020knob; @zhang2020breaking]. Newer work shows that relay attacks also work against BLE. In 2022, NCC Group relayed BLE traffic to unlock cars and smart locks from far outside the radio range [@nccgroup2022relay]. In the same year, Staat et al. opened a car and a smart lock by relaying the analogue radio signal, and manipulated a Bluetooth distance measurement while relaying over 90 m [@staat2022relay].
+The BLE link itself can be weakened: downgrade attacks force a short key or a weaker pairing method [@antonioli2020knob; @zhang2020breaking]. Relay attacks also work against BLE: NCC Group unlocked cars and smart locks from far outside the radio range [@nccgroup2022relay], and Staat et al. even manipulated a Bluetooth distance measurement while relaying over 90 m [@staat2022relay].
 
-In the examples shown, the locks were attacked where they relied on the BLE link alone, on reusable secrets, or on the presence of a phone as a sign of intent.
+In these examples, locks failed where they relied on the BLE link alone, on reusable secrets, or on the presence of a phone as a sign of intent.
 
 ## Standards, Practices and Alternatives
 

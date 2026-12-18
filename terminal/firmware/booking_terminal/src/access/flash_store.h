@@ -1,6 +1,6 @@
 // flash_store.h
 //
-// The ledger's files on LittleFS (docs/specs/ble/protocol.md, section 10.5). LittleFS uses the
+// The ledger's files on LittleFS (docs/specs/ble/protocol.md). LittleFS uses the
 // data partition "ffat" of the default partition scheme (9.4 MB). The upload over DFU writes
 // only the app, never the partition table, so the firmware must fit the table that is on the
 // board. If the partition is missing, begin() fails and the terminal refuses every check-in.

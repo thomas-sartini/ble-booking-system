@@ -3,7 +3,7 @@ package ch.hslu.blebooking.backend.common.crypto;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Backend ticket signing keys from the environment (docs/api/ble-protocol.md §5, §15.3).
+ * Backend ticket signing keys from the environment (docs/specs/ble/security.md).
  *
  * @param privateKey     {@code BLE_TICKET_PRIVATE_KEY}: current key, unencrypted PKCS#8 PEM
  * @param kid            {@code BLE_TICKET_KID}: ID of the current key

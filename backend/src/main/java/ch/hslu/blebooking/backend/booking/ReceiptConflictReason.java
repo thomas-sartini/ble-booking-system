@@ -1,8 +1,9 @@
 package ch.hslu.blebooking.backend.booking;
 
 /**
- * Why a stored receipt could not be applied to its booking as expected (docs/api/ble-protocol.md §13.2). The receipt
- * is accepted anyway; the reason is stored in receipt.conflict_reason and listed for the admin (§12.4).
+ * Why a stored receipt could not be applied to its booking as expected (docs/specs/ble/recovery-and-sync.md). The
+ * receipt
+ * is accepted anyway; the reason is stored in receipt.conflict_reason and listed for the admin.
  * <p>
  * One reason per receipt. When several apply, the first of these wins: WRONG_DEVICE (the receipt is not applied), the
  * booking-state reason, AUTO_END, UNTRUSTED_TIME. Nothing is lost: event type and time quality stay in the receipt's
@@ -23,7 +24,8 @@ public enum ReceiptConflictReason {
 	/** CHECK_OUT / AUTO_END after the job completed the booking with MISSING_CHECKOUT. */
 	LATE_CHECKOUT,
 	/**
-	 * CHECK_OUT / AUTO_END for a booking that an earlier end receipt already completed. Not in the §13.2 table, which
+	 * CHECK_OUT / AUTO_END for a booking that an earlier end receipt already completed. Not in the table of the
+	 * specification, which
 	 * has no row for a second end event; the booking stays as it is.
 	 */
 	ALREADY_ENDED,

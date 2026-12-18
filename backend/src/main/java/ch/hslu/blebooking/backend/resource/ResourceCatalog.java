@@ -9,8 +9,8 @@ import java.util.Optional;
  * <p>
  * The role is the JWT "role" claim as a string ({@code STUDENT}, {@code STAFF}, {@code ADMIN}), because this
  * module does not depend on the user module. A window is eligible if its permitted role equals the role;
- * {@code ADMIN} is eligible for every window (D3). A resource is visible if it is ACTIVE and has at least one
- * eligible window (D4).
+ * {@code ADMIN} is eligible for every window. A resource is visible if it is ACTIVE and has at least one
+ * eligible window.
  */
 public interface ResourceCatalog {
 

@@ -44,7 +44,7 @@ import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 
 /**
- * Booking expiry job (docs/api/ble-protocol.md §13.3, §13.4, D-S7): both transitions at the exact edge, a second run,
+ * Booking expiry job (docs/specs/ble/recovery-and-sync.md): both transitions at the exact edge, a second run,
  * races with a receipt on the same booking and late receipts after the job. The scheduler is off in tests
  * ({@code app.booking.expiry.enabled=false}); the tests run the job directly.
  */
@@ -278,7 +278,7 @@ class BookingExpiryIT {
 			.isEqualTo(Recorded.stored(ReceiptConflictReason.LATE_SYNC));
 		assertBooking(booking, "CHECKED_IN", ACTUAL_START, null, null);
 
-		// the loan is real: its end completes the booking, which reports the corrected outcome (§13.4)
+		// the loan is real: its end completes the booking, which reports the corrected outcome
 		assertThat(ledger.record(receipt(booking, ReceiptType.CHECK_OUT), owner)).isEqualTo(Recorded.stored(null));
 		assertThat(finished()).extracting(BookingFinished::status)
 			.containsExactly(BookingStatus.NO_SHOW, BookingStatus.COMPLETED);

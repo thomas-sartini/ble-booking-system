@@ -7,15 +7,15 @@
 //   1. It advertises the BLE Booking Service so that the mobile app can find it
 //      (docs/specs/ble/advertising-and-discovery.md).
 //   2. The app reads the LE_PSM characteristic, opens an L2CAP channel and runs TLS 1.2
-//      against the terminal's certificate (section 8). Inside TLS both sides exchange JSON
-//      messages (section 7.3) within the time limits of section 10.1.
+//      against the terminal's certificate. Inside TLS both sides exchange JSON
+//      messages within the time limits.
 //   3. After HELLO the phone checks in with a backend-signed ticket and a proof of its device
 //      key, checks out with the device key of the active loan, or asks for the result of an
 //      earlier operation (QUERY). UPDATE and SYNC move receipts to the backend.
 //   4. The box keeps its records (loan, signed receipts) on flash and moves the latch
-//      according to them (sections 10.3 to 10.7).
+//      according to them.
 //   5. In setup mode (jumper D4 to GND at boot) the terminal creates its identity key and its
-//      certificate and is provisioned over USB (section 10.9). It does not advertise then.
+//      certificate and is provisioned over USB. It does not advertise then.
 //
 // This file only wires the modules together; each of them is described in its header and in
 // terminal/CODE-DOCUMENTATION.md. Build, flash and test steps: README.md in this folder.
@@ -259,7 +259,7 @@ void setup() {
 
   if (setupMode) {
     // The radio runs so that the hardware RNG delivers true random numbers for the identity
-    // key (section 4). Nothing is advertised.
+    // key. Nothing is advertised.
     ble_link::beginRadio(usb_setup::label());
     return;
   }

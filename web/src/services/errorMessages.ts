@@ -3,7 +3,7 @@ import { ApiError } from './apiClient'
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
 /**
- * User-facing text per error code (booking-api.md §7, ble-protocol.md §12). Never branches on `detail` text.
+ * User-facing text per error code (docs/specs/api/rest-api.md). Never branches on `detail` text.
  * `overrides` lets a page word a code for its own context (e.g. NOT_FOUND for a terminal).
  */
 export function messageForError(err: unknown, overrides: Partial<Record<string, string>> = {}): string {
@@ -25,7 +25,7 @@ export function messageForError(err: unknown, overrides: Partial<Record<string, 
       return 'Your account is not active. Please contact an administrator.'
     case 'VALIDATION_ERROR':
       return err.detail ?? GENERIC_ERROR_MESSAGE
-    // ble-protocol.md §12.5
+    // docs/specs/api/rest-api.md
     case 'DEVICE_EXISTS':
       return 'This device key is already registered to another account.'
     case 'DEVICE_REVOKED':

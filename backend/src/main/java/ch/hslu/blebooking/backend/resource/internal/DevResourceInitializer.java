@@ -20,11 +20,11 @@ import ch.hslu.blebooking.backend.resource.ResourceType;
 import ch.hslu.blebooking.backend.resource.TerminalStatus;
 
 /**
- * Creates demo resources with weekly windows (docs/api/booking-api.md, §5 "Dev seed data").
+ * Creates demo resources with weekly windows (docs/specs/api/rest-api.md).
  * Only active in the "dev" profile. Idempotent: a resource is created only if none with the same name exists.
  * <p>
  * Optionally an ACTIVE BLE terminal for the "Nintendo Game Boy" with the test-vector terminal key
- * (docs/api/ble-protocol.md §17), so the check-in can be tried end to end with {@code bleref fake-terminal}. Its
+ * (docs/specs/ble/protocol.md), so the check-in can be tried end to end with {@code bleref fake-terminal}. Its
  * private key is public, so this needs the separate flag {@code app.ble.seed-test-terminal}
  * ({@code APP_BLE_SEED_TEST_TERMINAL}, default {@code false}) in addition to the dev profile: Railway runs the dev
  * profile too and must never get this terminal. Created only if the resource has no ACTIVE or INACTIVE terminal.
@@ -39,7 +39,7 @@ class DevResourceInitializer implements ApplicationRunner {
 	private static final List<String> STUDENT_AND_STAFF = List.of("STUDENT", "STAFF");
 	private static final List<String> STAFF_ONLY = List.of("STAFF");
 
-	/** day_of_week values (D2): 0 = Monday ... 6 = Sunday. */
+	/** day_of_week values: 0 = Monday ... 6 = Sunday. */
 	private static final List<Integer> MON_TO_FRI = List.of(0, 1, 2, 3, 4);
 	private static final List<Integer> SATURDAY = List.of(5);
 	private static final List<Integer> EVERY_DAY = List.of(0, 1, 2, 3, 4, 5, 6);

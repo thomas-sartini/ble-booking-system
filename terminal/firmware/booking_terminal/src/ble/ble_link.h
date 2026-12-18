@@ -1,7 +1,7 @@
 // ble_link.h
 //
 // The BLE side of the terminal with NimBLE-Arduino (docs/specs/ble/advertising-and-discovery.md and
-// docs/specs/ble/protocol.md, section 7.1):
+// docs/specs/ble/protocol.md):
 //
 //   advertising   ADV_IND with flags and the Booking Service UUID, the label in the scan
 //                 response, 152.5 ms, -24 dBm; stopped while a phone is connected
@@ -11,7 +11,7 @@
 //                 pairing; application data runs only over this channel (TLS, ble_session.h)
 //
 // The NimBLE callbacks run in the NimBLE task. They only queue events and received bytes;
-// the Arduino loop takes them with poll() and read() (section 10.1: "All BLE callbacks only
+// the Arduino loop takes them with poll() and read() ("All BLE callbacks only
 // enqueue events"). write() and disconnect() are called from the loop.
 //
 // Build: NimBLE-Arduino 2.x needs L2CAP CoC switched on with
@@ -33,7 +33,7 @@ enum class Event : uint8_t {
 };
 
 // Starts NimBLE only, without GATT, L2CAP or advertising: in setup mode the radio must run so
-// that the hardware RNG delivers true random numbers (section 4).
+// that the hardware RNG delivers true random numbers.
 bool beginRadio(const char* label);
 
 // Starts NimBLE with the L2CAP server, the GATT service and the advertising data. Does not

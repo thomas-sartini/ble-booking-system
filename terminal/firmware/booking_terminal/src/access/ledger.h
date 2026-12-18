@@ -1,7 +1,7 @@
 // ledger.h
 //
-// The durable records of the terminal (docs/specs/ble/protocol.md, sections 3.4, 9.3, 9.6 and
-// 10.3 to 10.5):
+// The durable records of the terminal (docs/specs/ble/protocol.md):
+//
 //
 //   loan            the active loan: booking, end time, device key, op of the check-in
 //   event log       one signed receipt per event (CHECK_IN, CHECK_OUT, AUTO_END), numbered
@@ -40,16 +40,16 @@
 
 namespace ledger {
 
-// Limits (contract section 3.4).
+// Limits.
 constexpr int64_t kQueueCapacity = 200;   // unacknowledged events
 constexpr int64_t kCheckInLimit = 190;    // CHECK_IN refused from this queue length on
 constexpr size_t kOpLogKeep = 200;        // acknowledged operations kept for retries
 constexpr size_t kMinUsedJtis = 64;       // used ticket IDs kept at least
 constexpr int64_t kJtiKeepSeconds = 600;  // used ticket IDs kept until exp + 10 min
-constexpr int64_t kOverdueGraceSeconds = 900;  // section 10.4
+constexpr int64_t kOverdueGraceSeconds = 900;
 
-constexpr size_t kMaxSyncReceipts = 3;     // receipts per SYNC_RESULT (section 9.6)
-constexpr size_t kMaxMessageLength = 2048;  // longest JSON message (section 3.4)
+constexpr size_t kMaxSyncReceipts = 3;     // receipts per SYNC_RESULT
+constexpr size_t kMaxMessageLength = 2048;  // longest JSON message
 
 constexpr size_t kIdLength = 36;    // UUID
 constexpr size_t kDkidBytes = 16;   // dkid = the first 16 bytes of SHA-256(dpk)
@@ -84,19 +84,19 @@ struct Loan {
   int64_t end;    // bend of the ticket
 };
 
-// An authenticated CHECK_IN: ticket verified (section 10.2) and proof verified.
+// An authenticated CHECK_IN: ticket verified and proof verified.
 struct CheckIn {
   const char* op;
   const char* jti;
   int64_t bookingId;
   int64_t bookingEnd;       // bend
-  int64_t ticketNotBefore;  // nbf, re-checked after the PROOF (section 10.3)
+  int64_t ticketNotBefore;  // nbf, re-checked after the PROOF
   int64_t ticketExpiry;     // exp, re-checked after the PROOF and kept in the used ticket store
   uint8_t devicePublicKey[p256::kPublicKeyLength];
 };
 
 // A CHECK_OUT request (AUTH_REQ carries op and bid, no ticket). The preflight fills in the
-// device key that must sign the PROOF (section 9.4).
+// device key that must sign the PROOF.
 struct CheckOut {
   const char* op;
   int64_t bookingId;
@@ -104,7 +104,7 @@ struct CheckOut {
 };
 
 // A QUERY request (AUTH_REQ carries only the op of an earlier CHECK_IN or CHECK_OUT). The
-// preflight fills in the booking and the device key saved with that operation (section 9.4).
+// preflight fills in the booking and the device key saved with that operation.
 struct Query {
   const char* op;
   int64_t bookingId;
@@ -128,7 +128,7 @@ struct Operation {
   char dkid[kDkidLength + 1];  // device key of the operation
 };
 
-// dkid = b64u(SHA-256(dpk)[0..16]) (contract section 3.1).
+// dkid = b64u(SHA-256(dpk)[0..16]).
 bool deviceKeyId(const uint8_t publicKey[p256::kPublicKeyLength],
                  char dkid[kDkidLength + 1]);
 
@@ -143,7 +143,7 @@ class Ledger {
   int64_t lastEvent() const { return lastEvent_; }
   // Number of events after `ack`, the highest acknowledged event number.
   int64_t unacknowledged(int64_t ack) const;
-  // Overdue: clock TRUSTED and now > bend + 15 min (section 10.4).
+  // Overdue: clock TRUSTED and now > bend + 15 min.
   bool overdue(const Conditions& conditions) const;
   // Looks up `op` in the operation log. `operation` may be nullptr.
   bool findOperation(const char* op, Operation* operation) const;
@@ -155,10 +155,10 @@ class Ledger {
   // valid PROOF.
   const char* preflightCheckIn(const CheckIn& checkIn) const;
 
-  // The checks before the challenge for a CHECK_OUT (section 9.3). A known op must be a
+  // The checks before the challenge for a CHECK_OUT. A known op must be a
   // CHECK_OUT of the same bid (otherwise OP_CONFLICT); its PROOF key is the device key saved
   // with the operation. A new op needs an active loan of bid (otherwise NO_ACTIVE_LOAN); its
-  // PROOF key is the device key of the loan. The clock does not matter (section 10.6). Fills
+  // PROOF key is the device key of the loan. The clock does not matter. Fills
   // checkOut->devicePublicKey and returns nullptr if the CHECK_OUT may go ahead.
   const char* preflightCheckOut(CheckOut* checkOut);
 
@@ -168,7 +168,7 @@ class Ledger {
 
   // --- After a valid PROOF ---
 
-  // Executes an authenticated CHECK_IN (section 10.3): a known op returns its saved receipt
+  // Executes an authenticated CHECK_IN: a known op returns its saved receipt
   // (no new event) or OP_CONFLICT. A new op is checked, in this order, against the ticket
   // time and the clock (TIME_UNTRUSTED, TICKET_NOT_YET_VALID, TICKET_EXPIRED), the queue
   // (STORAGE_FULL), the used tickets (TICKET_USED), the earlier check-ins of the booking
@@ -181,7 +181,7 @@ class Ledger {
   const char* commitCheckIn(const CheckIn& checkIn, const Conditions& conditions,
                             JsonDocument* result, bool* created);
 
-  // Executes an authenticated CHECK_OUT (section 10.3): a known op returns its saved receipt
+  // Executes an authenticated CHECK_OUT: a known op returns its saved receipt
   // or OP_CONFLICT; otherwise the active loan must still belong to the booking and the
   // device key (NO_ACTIVE_LOAN), the queue must have room (STORAGE_FULL) and the door must be
   // closed (DOOR_OPEN). Results as in commitCheckIn(); the latch may lock only when
@@ -209,7 +209,7 @@ class Ledger {
   bool pendingReceipts(int64_t ack, JsonDocument* reply);
 
   // Drops acknowledged events that the operation log no longer needs and expired ticket
-  // IDs (section 10.5). Returns false if the write failed; nothing is lost then.
+  // IDs. Returns false if the write failed; nothing is lost then.
   bool prune(int64_t ack, int64_t now);
 
   // Deletes every record (factory reset).

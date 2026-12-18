@@ -1,8 +1,8 @@
 package ch.hslu.blebooking.backend.booking;
 
 /**
- * Whether the terminal clock was trusted when it wrote a receipt, field {@code tq} (docs/api/ble-protocol.md §9.6,
- * §10.6). Stored in receipt.time_quality as its {@link #code()}.
+ * Whether the terminal clock was trusted when it wrote a receipt, field {@code tq} (docs/specs/ble/protocol.md).
+ * Stored in receipt.time_quality as its {@link #code()}.
  */
 public enum TimeQuality {
 

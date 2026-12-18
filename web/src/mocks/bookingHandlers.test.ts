@@ -113,7 +113,7 @@ describe('GET and DELETE /bookings (mock)', () => {
     }
   })
 
-  it('answers CHANGE_WINDOW_CLOSED from start − 10 min (D12), also after the start', async () => {
+  it('answers CHANGE_WINDOW_CLOSED from start − 10 min, also after the start', async () => {
     // now is 10:00: 10:10 is exactly the cutoff, 10:11 is still open
     const atCutoff = seedBooking(slot('2026-11-16', '10:10', '11:00'))
     const open = seedBooking(slot('2026-11-16', '10:11', '11:00'))

@@ -1,4 +1,4 @@
-"""Builds the content of tools/ble-ref/ble-test-vectors.json (§17).
+"""Builds the content of tools/ble-ref/ble-test-vectors.json.
 
 Everything is derived from the TEST-ONLY material in :mod:`bleref.testkeys`.
 ECDSA signatures use RFC 6979 (deterministic) only so that the file is
@@ -82,16 +82,16 @@ def build() -> dict:
     device_pub = public_b64u(device)
     device_dkid = dkid(public_bytes(device))
 
-    # ------------------------------------------------------------ ticket (§6.1)
+    # ------------------------------------------------------------ ticket
     claims = ticket_claims(tk.TICKET_JTI, tk.BID, tk.RID, tk.TID, device_pub, tk.BOOKING_END, tk.TICKET_IAT)
     ticket = _ticket_token(claims)
     t_header, t_payload, t_sig = ticket.split(".")
 
-    # ------------------------------------------------------------ update (§6.2)
+    # ------------------------------------------------------------ update
     u_claims = update_claims(tk.TID, UPDATE_IAT, 0)
     update = jws_sign(backend, tk.TEST_KID, TYP_UPDATE, u_claims, deterministic=True)
 
-    # ------------------------------------------------------------ handshake (§8)
+    # ------------------------------------------------------------ handshake
     app_epk, term_epk = public_b64u(app_eph), public_b64u(term_eph)
     app_n, term_n = b64u_encode(tk.APP_NONCE), b64u_encode(tk.TERMINAL_NONCE)
     tr = transcript(app_epk, term_epk, app_n, term_n, tk.TID, tk.RID)
@@ -102,7 +102,7 @@ def build() -> dict:
     hello = {"t": "HELLO", "v": PROTOCOL_VERSION, "epk": app_epk, "n": app_n}
     hello_ack = {"t": "HELLO_ACK", "v": PROTOCOL_VERSION, "tid": tk.TID, "rid": tk.RID, "epk": term_epk, "n": term_n, "sig": hs_sig}
 
-    # ------------------------------------------------------------ proof (§9.4)
+    # ------------------------------------------------------------ proof
     c = b64u_encode(tk.CHALLENGE)
     p_str = proof_string(tr.th_b64u, c, tk.OP_CHECKIN, "CHECK_IN", tk.BID, tk.TID, tk.RID, tk.TICKET_JTI)
     p_sig = b64u_encode(_sig(device, p_str))
@@ -111,7 +111,7 @@ def build() -> dict:
     c_q = b64u_encode(tk.QUERY_CHALLENGE)
     p_q = proof_string(tr.th_b64u, c_q, tk.OP_CHECKIN, "QUERY", tk.BID, tk.TID, tk.RID, None)
 
-    # ------------------------------------------------------------ receipts (§9.6)
+    # ------------------------------------------------------------ receipts
     def receipt(**kw):
         return make_receipt(terminal, tid=tk.TID, rid=tk.RID, deterministic=True, **kw)
 
@@ -122,7 +122,7 @@ def build() -> dict:
     high_s = r_in_sig[:32] + (N - int.from_bytes(r_in_sig[32:], "big")).to_bytes(32, "big")
     r_in_high_s = dict(r_in, sig=b64u_encode(high_s))
 
-    # ------------------------------------------------------------ frames (§8.3): one complete check-in session
+    # ------------------------------------------------------------ frames: one complete check-in session
     a2t_plain = [
         {"t": "SYNC", "update": update},
         {"t": "AUTH_REQ", "op": tk.OP_CHECKIN, "act": "CHECK_IN", "ticket": ticket},
@@ -152,7 +152,7 @@ def build() -> dict:
     t2a = frames(k_t2a, t2a_plain)
     a2t_ct = [bytes.fromhex(f["ciphertext_tag_hex"]) for f in a2t]
 
-    # ------------------------------------------------------------ framing (§7.3), informative
+    # ------------------------------------------------------------ framing, informative
     hello_bytes = json_bytes(hello)
 
     # ------------------------------------------------------------ negative
@@ -185,12 +185,12 @@ def build() -> dict:
     p_other_th = proof_string(other_tr.th_b64u, c, tk.OP_CHECKIN, "CHECK_IN", tk.BID, tk.TID, tk.RID, tk.TICKET_JTI)
 
     negative = [
-        # public keys (§3.2, §3.3)
+        # public keys
         {"id": "pubkey_not_on_curve", "kind": "public_key", "description": "device key with Y+1: not a P-256 point", "public_b64u": b64u_encode(b"\x04" + x + y_plus), "expect": "reject"},
         {"id": "pubkey_all_zero", "kind": "public_key", "description": "0x04 followed by 64 zero bytes", "public_b64u": b64u_encode(b"\x04" + bytes(64)), "expect": "reject"},
         {"id": "pubkey_compressed", "kind": "public_key", "description": "valid point but SEC1 compressed (33 bytes)", "public_b64u": b64u_encode(bytes([2 + (pub[64] & 1)]) + x), "expect": "reject"},
         {"id": "pubkey_bad_prefix", "kind": "public_key", "description": "65 bytes but first byte 0x05", "public_b64u": b64u_encode(b"\x05" + x + y), "expect": "reject"},
-        # b64u (§3.2); valid form of all inputs decodes to the 16-byte app nonce
+        # b64u; valid form of all inputs decodes to the 16-byte app nonce
         {"id": "b64u_padding", "kind": "b64u", "description": "padding '=' present", "input": nonce_b64u + "==", "expect": "reject"},
         {"id": "b64u_plus", "kind": "b64u", "description": "'+' instead of '-'", "input": "+" + nonce_b64u[1:], "expect": "reject"},
         {"id": "b64u_slash", "kind": "b64u", "description": "'/' instead of '_'", "input": "/" + nonce_b64u[1:], "expect": "reject"},
@@ -198,7 +198,7 @@ def build() -> dict:
         {"id": "b64u_newline", "kind": "b64u", "description": "trailing newline", "input": nonce_b64u + "\n", "expect": "reject"},
         {"id": "b64u_non_canonical", "kind": "b64u", "description": "last character has a non-zero unused trailing bit (decodes to the same bytes)", "input": non_canonical, "expect": "reject"},
         {"id": "b64u_bad_length", "kind": "b64u", "description": "length mod 4 == 1", "input": nonce_b64u + "AAA", "expect": "reject"},
-        # tickets (§3.3, §10.2): expect = terminal ERROR code; evaluate at now = ticket.now
+        # tickets: expect = terminal ERROR code; evaluate at now = ticket.now
         {"id": "jws_alg_none", "kind": "ticket", "description": "alg none, empty signature", "jws": _jws_custom({"alg": "none", "kid": tk.TEST_KID, "typ": TYP_TICKET}, claims, None), "expect": "TICKET_INVALID"},
         {"id": "jws_alg_hs256", "kind": "ticket", "description": "alg HS256, HMAC keyed with the backend public key bytes", "jws": hs256_token, "expect": "TICKET_INVALID"},
         {"id": "jws_alg_es384", "kind": "ticket", "description": "alg ES384 in header, otherwise valid ES256 signature over this header", "jws": _jws_custom({"alg": "ES384", "kid": tk.TEST_KID, "typ": TYP_TICKET}, claims), "expect": "TICKET_INVALID"},
@@ -219,18 +219,18 @@ def build() -> dict:
         {"id": "ticket_dpk_invalid_point", "kind": "ticket", "description": "validly signed, dpk not on the curve", "jws": _ticket_token(tclaims(dpk=b64u_encode(b"\x04" + x + y_plus))), "expect": "TICKET_INVALID"},
         {"id": "ticket_expired", "kind": "ticket", "description": "now = exp + 31", "jws": ticket, "now": claims["exp"] + 31, "expect": "TICKET_EXPIRED"},
         {"id": "ticket_not_yet_valid", "kind": "ticket", "description": "now = nbf - 31", "jws": ticket, "now": claims["nbf"] - 31, "expect": "TICKET_NOT_YET_VALID"},
-        # updates (§9.2, §10.6): ignored silently
+        # updates: ignored silently
         {"id": "update_wrong_tid", "kind": "update", "description": "validly signed for terminal 8", "jws": jws_sign(backend, tk.TEST_KID, TYP_UPDATE, update_claims(8, UPDATE_IAT, 0), deterministic=True), "expect": "ignored"},
         {"id": "update_wrong_key", "kind": "update", "description": "signed with the other terminal key", "jws": jws_sign(other_terminal, tk.TEST_KID, TYP_UPDATE, u_claims, deterministic=True), "expect": "ignored"},
         {"id": "update_ticket_typ", "kind": "update", "description": "the valid ticket presented as update", "jws": ticket, "expect": "ignored"},
-        # frames (§8.3): decrypt with the given key and the expected counter → must fail
+        # frames: decrypt with the given key and the expected counter → must fail
         {"id": "frame_wrong_counter", "kind": "frame", "description": "a2t frame #1 while counter 0 is expected", "key_hex": k_a2t.hex(), "expected_counter": 0, "data_hex": a2t_ct[1].hex(), "expect": "reject"},
         {"id": "frame_replay", "kind": "frame", "description": "a2t frame #0 replayed when counter 1 is expected", "key_hex": k_a2t.hex(), "expected_counter": 1, "data_hex": a2t_ct[0].hex(), "expect": "reject"},
         {"id": "frame_tag_bitflip", "kind": "frame", "description": "a2t frame #0, last tag bit flipped", "key_hex": k_a2t.hex(), "expected_counter": 0, "data_hex": _flip(a2t_ct[0], -1).hex(), "expect": "reject"},
         {"id": "frame_ciphertext_bitflip", "kind": "frame", "description": "a2t frame #0, first ciphertext byte xor 0x80", "key_hex": k_a2t.hex(), "expected_counter": 0, "data_hex": _flip(a2t_ct[0], 0, 0x80).hex(), "expect": "reject"},
         {"id": "frame_wrong_direction_key", "kind": "frame", "description": "a2t frame #0 decrypted with kT2A", "key_hex": k_t2a.hex(), "expected_counter": 0, "data_hex": a2t_ct[0].hex(), "expect": "reject"},
         {"id": "frame_truncated_tag", "kind": "frame", "description": "a2t frame #0 with the last tag byte removed", "key_hex": k_a2t.hex(), "expected_counter": 0, "data_hex": a2t_ct[0][:-1].hex(), "expect": "reject"},
-        # signatures outside JWS (§3.3, §8.1, §9.4, §9.6)
+        # signatures outside JWS
         {"id": "receipt_tampered", "kind": "receipt", "description": "en changed after signing", "receipt": r_tampered, "expect": "reject"},
         {"id": "receipt_sig_r_zero", "kind": "receipt", "description": "r = 0", "receipt": r_bad_r, "expect": "reject"},
         {"id": "receipt_sig_s_eq_n", "kind": "receipt", "description": "s = n", "receipt": r_bad_s, "expect": "reject"},
@@ -239,7 +239,7 @@ def build() -> dict:
         {"id": "handshake_fake_terminal", "kind": "handshake", "description": "HS signed by another terminal key: app must disconnect", "hs": tr.hs.decode(), "sig": b64u_encode(_sig(other_terminal, tr.hs)), "expect": "reject"},
         {"id": "proof_other_session", "kind": "proof", "description": "valid device signature over a PROOF string with another th (replayed proof)", "proof_string": p_str.decode(), "sig": b64u_encode(_sig(device, p_other_th)), "expect": "PROOF_INVALID"},
         {"id": "proof_other_device", "kind": "proof", "description": "correct PROOF string signed by another device key", "proof_string": p_str.decode(), "sig": b64u_encode(_sig(other_device, p_str)), "expect": "PROOF_INVALID"},
-        # framing (§7.3): receiver must drop the connection
+        # framing: receiver must drop the connection
         {"id": "framing_no_first", "kind": "framing", "description": "first chunk lacks FIRST", "chunks_hex": [(bytes([0x02]) + b"\x00\x02{}").hex()], "expect": "reject"},
         {"id": "framing_length_over_2048", "kind": "framing", "description": "announced length 2049", "chunks_hex": [(bytes([0x01]) + (2049).to_bytes(2, "big") + b"{").hex()], "expect": "reject"},
         {"id": "framing_reserved_bits", "kind": "framing", "description": "FIRST|LAST plus reserved bit 2 set", "chunks_hex": [(bytes([0x07]) + b"\x00\x02{}").hex()], "expect": "reject"},
@@ -252,7 +252,7 @@ def build() -> dict:
         "WARNING": tk.WARNING,
         "format": FORMAT_VERSION,
         "protocol": "BLEBK1",
-        "contract": "docs/api/ble-protocol.md (v0.4)",
+        "contract": "BLE Access Protocol v1, contract v0.4",
         "generator": "tools/ble-ref/generate_vectors.py",
         "notes": [
             "All keys, nonces and IDs are TEST-ONLY and public.",
@@ -328,7 +328,7 @@ def build() -> dict:
             "json": r_in,
             "string": rcpt_string(r_in).decode(),
             "verify_with": "keys.terminal",
-            "high_s_variant": {"description": "same receipt with s replaced by n - s; MUST be accepted (§3.3)", "json": r_in_high_s},
+            "high_s_variant": {"description": "same receipt with s replaced by n - s; MUST be accepted", "json": r_in_high_s},
             "variants": [
                 {"name": "check_out", "json": r_out, "string": rcpt_string(r_out).decode()},
                 {"name": "auto_end", "json": r_auto, "string": rcpt_string(r_auto).decode()},
@@ -341,7 +341,7 @@ def build() -> dict:
             "verify_with": "keys.backend",
         },
         "framing": {
-            "description": "Informative (§7.3). handshake.hello split with chunk size 20 (MTU 23) and 244 (MTU 247).",
+            "description": "Informative. handshake.hello split with chunk size 20 (MTU 23) and 244 (MTU 247).",
             "message_hex": hello_bytes.hex(),
             "chunk_size_20": [ch.hex() for ch in chunk_message(hello_bytes, 20)],
             "chunk_size_244": [ch.hex() for ch in chunk_message(hello_bytes, 244)],

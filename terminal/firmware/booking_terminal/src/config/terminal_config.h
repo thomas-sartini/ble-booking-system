@@ -10,11 +10,11 @@
 
 namespace terminal_config {
 
-// Reported by {"cmd":"status"} (docs/specs/ble/protocol.md, section 10.9).
+// Reported by {"cmd":"status"} (docs/specs/ble/protocol.md).
 constexpr char kFirmwareVersion[] = "0.1.0";
 constexpr int kProtocolVersion = 4;
 
-// Setup input (contract section 10.9): a jumper wire from this pin to GND during boot
+// Setup input (protocol specification): a jumper wire from this pin to GND during boot
 // selects setup mode. The pin uses the internal pull-up, so it reads HIGH without the
 // jumper. The name D4 is used instead of a number, because the number depends on the
 // "Pin Numbering" setting of the board.

@@ -11,7 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The configured backend ticket signing keys (docs/api/ble-protocol.md §5, §15.3).
+ * The configured backend ticket signing keys (docs/specs/ble/security.md).
  * <p>
  * The <b>current</b> key signs every ticket and terminal update. The optional <b>next</b> key exists only during a
  * key rotation: it is given to the terminals together with the current key, so the keys can be swapped later. Both
@@ -60,7 +60,7 @@ public final class BleTicketKeys {
 			if (!devProfile) {
 				throw new IllegalStateException(
 						"BLE_TICKET_PRIVATE_KEY is not set: the backend cannot sign BLE tickets "
-								+ "(see docs/api/ble-protocol.md §5 and .env.example)");
+								+ "(see docs/specs/ble/security.md and .env.example)");
 			}
 			String kid = isBlank(properties.kid()) ? DEV_EPHEMERAL_KID : properties.kid().strip();
 			current = build(kid, P256.generateKeyPair(), "BLE_TICKET_KID");
@@ -112,7 +112,7 @@ public final class BleTicketKeys {
 		return Optional.empty();
 	}
 
-	/** All known keys, current first. This is the {@code backendKeys} list of the provisioning bundle (§15.1). */
+	/** All known keys, current first. This is the {@code backendKeys} list of the provisioning bundle. */
 	public List<BleTicketKey> all() {
 		List<BleTicketKey> keys = new ArrayList<>(2);
 		keys.add(current);

@@ -18,7 +18,7 @@ WARNING = "TEST-ONLY - public key material, never use in production"
 
 TEST_KID = "tk-test"
 
-# Scenario (§3.1 examples). 1795698000 = 2026-11-26T13:00:00Z.
+# Scenario (example values). 1795698000 = 2026-11-26T13:00:00Z.
 TID = 7
 RID = 3
 BID = 1234

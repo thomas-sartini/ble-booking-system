@@ -105,7 +105,7 @@ def test_framing(case):
 
 
 def test_framing_length_reached_waits_for_last():
-    """v0.4 §7.3: only a LAST chunk ends a message; data after the announced length is an error."""
+    """v0.4: only a LAST chunk ends a message; data after the announced length is an error."""
     r = Reassembler()
     assert r.feed(bytes([0x01]) + b"\x00\x02{}") is None
     assert r.feed(bytes([0x02])) == b"{}"

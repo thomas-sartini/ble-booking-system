@@ -3,12 +3,12 @@ package ch.hslu.blebooking.backend.device;
 import java.util.List;
 
 /**
- * Registration, listing and revocation of the caller's devices (docs/api/ble-protocol.md §12.1).
+ * Registration, listing and revocation of the caller's devices (docs/specs/api/rest-api.md).
  * Errors are thrown as {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  */
 public interface DeviceService {
 
-	/** Most active devices per user; registering one more revokes the oldest active one (§19 D-S11). */
+	/** Most active devices per user; registering one more revokes the oldest active one. */
 	int MAX_ACTIVE_DEVICES = 3;
 
 	/**

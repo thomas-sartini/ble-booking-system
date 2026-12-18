@@ -13,6 +13,7 @@ rectangle "Mobile app" {
   usecase "Recover an interrupted\ncheck-in or check-out" as recover
   usecase "UC-08 Check out at the terminal" as uc08
   usecase "UC-02 Sign in and sign out" as uc02
+  usecase "UC-03 Reset the password" as uc03
   usecase "Connect to the terminal" as connect
   usecase "Report the result\nto the backend" as report
   usecase "UC-10 Manage own devices" as uc10
@@ -23,6 +24,7 @@ recover ..> uc07 : <<extend>>
 recover ..> uc08 : <<extend>>
 user -- uc08
 user -- uc02
+user -- uc03
 
 uc07 ..> connect : <<include>>
 uc08 ..> report : <<include>>

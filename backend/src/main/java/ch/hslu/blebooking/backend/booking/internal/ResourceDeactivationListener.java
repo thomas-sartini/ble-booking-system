@@ -16,7 +16,7 @@ import ch.hslu.blebooking.backend.resource.ResourceDeactivated;
  * purpose: it runs in the transaction of the status change, so the cancellations and the new status are committed
  * together, and it can report the number to the admin. Only bookings that can still be changed are cancelled: BOOKED
  * with {@code start > now + }{@link BookingRules#CHANGE_CUTOFF}, the same deadline as for the owner's and the admin's
- * cancellation (D12). Bookings whose check-in window has opened stay BOOKED and run normally, because a ticket may
+ * cancellation. Bookings whose check-in window has opened stay BOOKED and run normally, because a ticket may
  * already have been issued and redeemed offline at the terminal. CHECKED_IN bookings are not touched either.
  * <p>
  * Every cancelled booking gets a {@link BookingCancelled}, so the owner receives the normal cancellation mail after

@@ -1,4 +1,4 @@
-"""BLE central transport with bleak (§7.1, §7.2). Acts as the app against a real terminal."""
+"""BLE central transport with bleak. Acts as the app against a real terminal."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from .app import ConnectionLost
 from .discovery import Candidate, order_by_rssi
 from .framing import FramingError, Reassembler, chunk_message
 
-# BLE Booking Service UUID (docs/ble-advertising-and-discovery.md §4). RX/TX are unchanged.
+# BLE Booking Service UUID (docs/specs/ble/advertising-and-discovery.md). RX/TX are unchanged.
 SERVICE_UUID = "fd698d10-c5c7-429b-9fb3-18a41dd73998"
 RX_UUID = "8b0ed43e-09c3-46a3-8bb1-9ffd97e2eab8"  # app -> terminal, write with response
 TX_UUID = "d576b251-4d71-41a3-8270-a62cd9d79769"  # terminal -> app, notify
@@ -24,7 +24,7 @@ async def scan_candidates(timeout: float = SCAN_TIMEOUT) -> list[Candidate]:
 
     The service UUID is checked again in code (the OS filter alone is not
     relied on). Name and RSSI are hints; the terminal is identified only by
-    the signed ``HELLO_ACK`` after connecting (§7.2).
+    the signed ``HELLO_ACK`` after connecting.
     """
     found = await BleakScanner.discover(timeout=timeout, return_adv=True, service_uuids=[SERVICE_UUID])
     candidates = []
@@ -36,7 +36,7 @@ async def scan_candidates(timeout: float = SCAN_TIMEOUT) -> list[Candidate]:
 
 
 class BleTransport:
-    """Message transport over GATT with §7.3 framing. Use as ``async with``."""
+    """Message transport over GATT with chunked framing. Use as ``async with``."""
 
     def __init__(self, device, chunk_size: int | None = None, verbose: bool = False):
         self.device = device
@@ -67,14 +67,14 @@ class BleTransport:
     def chunk_size(self) -> int:
         if self.chunk_size_override:
             return self.chunk_size_override
-        # bleak reports the ATT MTU; chunk = MTU - 3 (§7.2 step 3).
+        # bleak reports the ATT MTU; chunk = MTU - 3.
         return max(20, min(self.client.mtu_size - 3, 512))
 
     async def __aenter__(self):
         return await self.open()
 
     async def open(self):
-        """Connect, check the service and characteristics, enable notifications (§7.2 steps 2-5)."""
+        """Connect, check the service and characteristics, enable notifications."""
         try:
             await self.client.connect()
         except Exception as exc:  # noqa: BLE001 - bleak raises platform-specific errors

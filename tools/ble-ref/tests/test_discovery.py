@@ -1,4 +1,4 @@
-"""§7.2 terminal selection: candidates by RSSI, verified by the signed HELLO_ACK."""
+"""Terminal selection: candidates by RSSI, verified by the signed HELLO_ACK."""
 
 import argparse
 import asyncio
@@ -17,7 +17,7 @@ from bleref.discovery import Candidate, NoTerminalFound, order_by_rssi, run_on_v
 from bleref.memlink import MemoryLink
 from tests.test_simulation import make_terminal, ticket
 
-DISCOVERY_DOC = Path(__file__).resolve().parents[3] / "docs" / "ble-advertising-and-discovery.md"
+DISCOVERY_DOC = Path(__file__).resolve().parents[3] / "docs" / "specs" / "ble" / "advertising-and-discovery.md"
 
 
 def _terminal(tid=tk.TID, rid=tk.RID, key="terminal"):

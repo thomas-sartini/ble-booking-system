@@ -1,11 +1,11 @@
 title: BLE Booking System with Secure User Management
-subtitle: Project Report - Draft
+subtitle: Project Report
 author:
   - Thomas Sartini
   - Nicola Anghileri
   - Julian Hoffer
   - Oguzhan Akyol
-date: 28 September 2026
+date: 18 December 2026
 lang: en-GB
 toc-title: Table of Contents
 reference-section-title: References
@@ -32,7 +32,13 @@ urlcolor: ReportLink
 toccolor: ReportInk
 citecolor: ReportLink
 abstract: |
-  Abstract goes here.
+  Managing shared resources requires a reliable connection between user identity, reservations, and actual resource usage. This project investigates how these elements can be securely linked using Bluetooth Low Energy while allowing physical access terminals to operate without an internet connection.
+
+  A functional prototype was developed that combines secure user management, resource booking, and smartphone-based access. Users can reserve available resources, check in and out using their smartphones, and receive invoices based on their recorded usage.
+
+  The system was evaluated through automated tests, security tests, and practical scenarios involving a physical prototype. The results show that access permissions can be verified and usage events recorded independently of network connectivity. These events can subsequently be synchronized to update booking information and calculate usage costs automatically.
+
+  The findings demonstrate that digital reservations and physical resource usage can be securely integrated without requiring continuous internet connectivity at physical access terminals.
 secnumdepth: 2
 nocite: '@hsluReportGuide2025'
 header-includes:

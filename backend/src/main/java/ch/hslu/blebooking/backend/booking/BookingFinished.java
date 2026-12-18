@@ -3,11 +3,12 @@ package ch.hslu.blebooking.backend.booking;
 import java.time.Instant;
 
 /**
- * Published when a booking reaches a final state that billing needs (docs/api/ble-protocol.md §13.4): COMPLETED from
- * a receipt, COMPLETED (MISSING_CHECKOUT) or NO_SHOW from the expiry job (§13.3). Published once per transition, in
- * the transaction of the transition. Normally a booking has one; a NO_SHOW booking whose CHECK_IN arrives late (LATE_SYNC,
- * §13.2) is checked in again and later gets a second event with COMPLETED, which supersedes the NO_SHOW. Pricing is
- * not part of this event (D-S10).
+ * Published when a booking reaches a final state that billing needs (docs/specs/api/billing.md): COMPLETED from
+ * a receipt, COMPLETED (MISSING_CHECKOUT) or NO_SHOW from the expiry job. Published once per transition, in
+ * the transaction of the transition. Normally a booking has one; a NO_SHOW booking whose CHECK_IN arrives late
+ * (LATE_SYNC) is checked in again and later gets a second event with COMPLETED, which supersedes the NO_SHOW. Pricing
+ * is
+ * not part of this event.
  *
  * @param bookingId   booking
  * @param status      COMPLETED or NO_SHOW

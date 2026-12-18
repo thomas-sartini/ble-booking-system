@@ -1,7 +1,8 @@
 package ch.hslu.blebooking.backend.resource;
 
 /**
- * A registered terminal in any status, for other modules (e.g. the receipt upload, docs/api/ble-protocol.md §13.1).
+ * A registered terminal in any status, for other modules (e.g. the receipt upload,
+ * docs/specs/ble/recovery-and-sync.md).
  *
  * @param id         {@code tid}
  * @param resourceId {@code rid}

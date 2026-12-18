@@ -1,35 +1,6 @@
-# React + TypeScript + Vite
+# Web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+React and TypeScript single-page app for booking and administration, built with Vite, Tailwind CSS and shadcn/ui. Structure, screens and testing are described in the [web architecture](../docs/architecture/web.md); running the whole system in the [local setup](../docs/local-setup.md).
 
 ## Project scripts
 
@@ -43,6 +14,7 @@ Run from `web/`:
 | `npm run lint` | Oxlint |
 | `npm test` | Vitest (React Testing Library + MSW), runs once |
 | `npm run test:watch` | Vitest in watch mode |
+| `npm run e2e` | Playwright end-to-end tests against a running backend, see [end-to-end tests](../docs/architecture/end-to-end-tests.md#web-booking-flows) |
 
 ## Configuration
 
@@ -53,7 +25,7 @@ Copy `.env.example` to `.env.local`.
 
 ## Mock API
 
-`src/mocks/` holds MSW handlers that follow `docs/api/booking-api.md`. The same handlers serve the tests (`src/mocks/server.ts`) and the dev server (`src/mocks/browser.ts`).
+`src/mocks/` holds MSW handlers that follow the [REST API](../docs/specs/api/rest-api.md). The same handlers serve the tests (`src/mocks/server.ts`) and the dev server (`src/mocks/browser.ts`).
 
 ```bash
 VITE_USE_MOCKS=true npm run dev

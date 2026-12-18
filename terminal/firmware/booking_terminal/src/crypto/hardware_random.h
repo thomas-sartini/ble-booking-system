@@ -3,7 +3,7 @@
 // The random number source of the terminal: the hardware RNG of the ESP32-S3.
 //
 // The hardware RNG is only a cryptographically secure generator while the radio is on
-// (docs/specs/ble/protocol.md, section 4). The firmware therefore starts the BLE controller in
+// (docs/specs/ble/protocol.md). The firmware therefore starts the BLE controller in
 // every mode, also in setup mode, and refuses to create a key while ready() is false.
 
 #pragma once

@@ -13,13 +13,13 @@
 namespace ble_session {
 namespace {
 
-// Rate limit (contract section 10.1): these errors count, the others do not.
+// Rate limit: these errors count, the others do not.
 bool countsForRateLimit(const char* code) {
   return strncmp(code, "TICKET_", 7) == 0 || strcmp(code, "PROOF_INVALID") == 0 ||
          strcmp(code, "BAD_MESSAGE") == 0 || strcmp(code, "NOT_AUTHENTICATED") == 0;
 }
 
-// Parses one message body: a JSON object with a string "t" (section 3.2). The records
+// Parses one message body: a JSON object with a string "t". The records
 // layer has checked UTF-8 and the length already.
 bool parseMessage(const char* body, size_t length, JsonDocument* document) {
   if (deserializeJson(*document, body, length) != DeserializationError::Ok) return false;
@@ -74,7 +74,7 @@ void Session::onConnected(uint32_t nowMs) {
 void Session::onChannelOpened(uint32_t nowMs) {
   update(nowMs);
   if (state_ != State::kAwaitChannel) {
-    // Only one channel per connection (section 10.1); the link refuses a second one, so
+    // Only one channel per connection; the link refuses a second one, so
     // this means the channel came back after it closed: end the connection.
     if (state_ != State::kIdle) closeNow("unexpected L2CAP channel");
     return;
@@ -196,7 +196,7 @@ void Session::pump(uint32_t nowMs) {
       offset += consumed;
       if (result == json_records::Result::kViolation) {
         countError("BAD_MESSAGE", nowMs);
-        closeNow("malformed record (section 7.3)");
+        closeNow("malformed record");
       } else if (result == json_records::Result::kMessage) {
         handleMessage(nowMs);
         reader_.wipe();
@@ -209,7 +209,7 @@ void Session::pump(uint32_t nowMs) {
 void Session::handleMessage(uint32_t nowMs) {
   JsonDocument message;
   if (!parseMessage(reader_.body(), reader_.length(), &message)) {
-    // Section 7.3: invalid JSON closes the connection without an answer.
+    // Invalid JSON closes the connection without an answer.
     countError("BAD_MESSAGE", nowMs);
     closeNow("message is not a JSON object with \"t\"");
     return;
@@ -227,7 +227,7 @@ void Session::handleMessage(uint32_t nowMs) {
   handler_(*this, object, nowMs);
 }
 
-// Section 8.4: HELLO {t, v:4} -> HELLO_ACK {t, v:4, tid, rid}.
+// HELLO {t, v:4} -> HELLO_ACK {t, v:4, tid, rid}.
 void Session::handleHello(JsonObjectConst hello, uint32_t nowMs) {
   if (!hasType(hello, "HELLO") || !hello["v"].is<int>()) {
     sendError("BAD_MESSAGE", nowMs);
@@ -266,7 +266,7 @@ void Session::fail(const char* code, uint32_t nowMs) {
   sendError(code, nowMs);
 }
 
-// ERROR, then close_notify; the terminal disconnects after 2 s (section 9.7, 10.1).
+// ERROR, then close_notify; the terminal disconnects after 2 s.
 void Session::sendError(const char* code, uint32_t nowMs) {
   countError(code, nowMs);
   JsonDocument error;

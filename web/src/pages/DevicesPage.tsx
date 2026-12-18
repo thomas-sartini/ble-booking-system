@@ -17,7 +17,7 @@ import { formatInstant } from '@/utils/week';
 
 const DEVICE_GONE = 'This device no longer exists. The list has been refreshed.';
 
-/** Account → My devices (ble-protocol.md §14): the caller's device keys, with "Block" (DELETE /devices/{id}). */
+/** Account → My devices (docs/architecture/web.md): the caller's device keys, with "Block" (DELETE /devices/{id}). */
 export function DevicesPage() {
     const { state, reload } = useLoad((signal) => deviceService.listDevices(signal), 'devices');
     const [toBlock, setToBlock] = useState<Device | null>(null);

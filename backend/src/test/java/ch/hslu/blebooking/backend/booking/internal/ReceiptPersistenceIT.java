@@ -26,7 +26,7 @@ import ch.hslu.blebooking.backend.booking.TimeQuality;
 import ch.hslu.blebooking.backend.common.TestData;
 
 /**
- * Receipt and booking lifecycle columns through JPA (docs/api/ble-protocol.md §9.6, §13.6). Every repository call
+ * Receipt and booking lifecycle columns through JPA (docs/specs/ble/protocol.md). Every repository call
  * runs in its own transaction, so values are read back from the database, not from the persistence context.
  */
 @SpringBootTest

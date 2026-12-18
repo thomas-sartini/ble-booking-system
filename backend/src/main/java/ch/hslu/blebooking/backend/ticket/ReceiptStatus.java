@@ -1,8 +1,8 @@
 package ch.hslu.blebooking.backend.ticket;
 
 /**
- * Result of one uploaded receipt (docs/api/ble-protocol.md §12.3). The app removes the receipt from its outbox for
- * every status (§11.4).
+ * Result of one uploaded receipt (docs/specs/api/rest-api.md). The app removes the receipt from its outbox for
+ * every status.
  */
 public enum ReceiptStatus {
 

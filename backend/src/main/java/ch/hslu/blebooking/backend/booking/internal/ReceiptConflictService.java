@@ -20,8 +20,8 @@ import ch.hslu.blebooking.backend.common.error.ApiException;
 import ch.hslu.blebooking.backend.common.error.ErrorCode;
 
 /**
- * Lists and resolves receipt conflicts (docs/api/ble-protocol.md §12.4). The receipt row is locked while it is
- * resolved, so a concurrent receipt application that changes the reason (§13.2) runs before or after, never in
+ * Lists and resolves receipt conflicts (docs/specs/api/rest-api.md). The receipt row is locked while it is
+ * resolved, so a concurrent receipt application that changes the reason runs before or after, never in
  * between.
  */
 @Service
@@ -63,7 +63,7 @@ class ReceiptConflictService implements ReceiptConflictAdministration {
 			.filter(r -> r.getConflictReason() != null)
 			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Receipt conflict not found."));
 		if (receipt.resolveConflict(clock.instant().truncatedTo(ChronoUnit.MICROS))) {
-			// target_id is a number; the receipt id is a UUID and goes into the details (§13.5)
+			// target_id is a number; the receipt id is a UUID and goes into the details
 			audit.record(new AuditEntry(adminUserId, "RECEIPT_CONFLICT_RESOLVED", "RECEIPT", null,
 					AuditOutcome.SUCCESS, Map.of("receiptId", receipt.getId().toString(), "note", note)));
 		}

@@ -10,7 +10,7 @@ import ch.hslu.blebooking.backend.booking.BookingStatus;
 
 /**
  * Cancelling a booking, shared by the owner (DELETE /bookings/{id}) and admins (POST /admin/bookings/{id}/cancel,
- * #225), so both follow the same rules (D12) and publish the same event.
+ * #225), so both follow the same rules and publish the same event.
  */
 @Component
 class BookingCancellation {

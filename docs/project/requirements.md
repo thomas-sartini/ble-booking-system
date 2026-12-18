@@ -54,6 +54,14 @@ How each requirement is verified is described in [expected results](expected-res
 | FR-04.04 | The system shall record confirmed, cancelled, in-use, and completed states and valid transitions; expiry or no-show shall have an explicit outcome under the agreed policy. | Must | 1.0 |
 | FR-04.05 | Users shall see their own current/past bookings; Admins shall inspect bookings for administration, without exposing other users' details to ordinary users. | Must | 1.0 |
 
+### Known limitations
+
+The requirements above stay as agreed. The prototype deviates from them in the following points.
+
+| Requirement | Limitation | Reason |
+|:--|:--|:--|
+| FR-04.03 | A booking can be extended only until 10 minutes before its start, not during its use. | The offline terminal knows the end of a booking only from the check-in ticket ([BLE protocol](../specs/ble/protocol.md#loans-and-automatic-end)). Extending a running booking would need a new signed message to the terminal and a change to the protocol. |
+
 ### FR-05 — BLE access, terminal, and offline operation
 
 | ID | Requirement | Priority | Version |

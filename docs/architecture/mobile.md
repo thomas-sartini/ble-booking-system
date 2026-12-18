@@ -119,6 +119,7 @@ The only entrance to the core for the screens. [`MobileCoreFactory`](../../mobil
 | `checkIn`, `checkOut` | Perform the action at a selected terminal |
 | `getPendingOperationInfo`, `recoverPendingOperation` | Find an operation without a known result and resolve it |
 | `login`, `logout`, `restoreSession` | Manage the session |
+| `requestPasswordReset` | Request a password reset email; the new password is set in the web app |
 | `getActiveBookings`, `getUserProfile` | Load data for the screens |
 | `previewCheckInTicket` | Diagnostic: request and validate a ticket without using BLE |
 
@@ -220,7 +221,7 @@ The client is built with Ktor, an HTTP client for Kotlin Multiplatform. The requ
 
 | Area | Request | Response |
 |---|---|---|
-| Login and tokens | `LoginRequestDto`, `RefreshTokenRequestDto`, `LogoutRequestDto` | `LoginResponseDto`, `RefreshTokenResponseDto` |
+| Login and tokens | `LoginRequestDto`, `RefreshTokenRequestDto`, `LogoutRequestDto`, `PasswordResetRequestDto` | `LoginResponseDto`, `RefreshTokenResponseDto` |
 | User and bookings | – | `UserProfileResponseDto`, `BookingDto` |
 | Devices | `RegisterDeviceRequestDto` | `DeviceDto` |
 | Tickets | `IssueTicketRequest` | `TicketResponse` with `TicketTerminal` |
@@ -326,6 +327,7 @@ The complete flow, with every message between app, terminal and backend, is desc
 | Screen | Purpose |
 |---|---|
 | Login | Sign in with email and password |
+| Forgot password | Request a reset link by email |
 | Home | Greeting, Bluetooth state and logout. Shows the bookings ready for check-in or check-out, and an operation that still has to be resolved. |
 | Bookings | All active bookings |
 | Scanning | Nearby terminals with their signal strength |

@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Maps the table device: a registered device key of one user (docs/api/ble-protocol.md §12.1). Other modules refer
+ * Maps the table device: a registered device key of one user (docs/specs/api/rest-api.md). Other modules refer
  * to it only by its id. Rows are inserted by {@link DeviceRepository#insertIfAbsent}.
  */
 @Entity

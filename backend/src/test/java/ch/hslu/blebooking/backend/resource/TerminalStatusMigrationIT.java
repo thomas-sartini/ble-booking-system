@@ -22,7 +22,7 @@ import ch.hslu.blebooking.backend.TestcontainersConfiguration;
 import ch.hslu.blebooking.backend.common.TestData;
 
 /**
- * V7 on a database that already has terminals (docs/api/ble-protocol.md §13.6): migrates a separate database to V6,
+ * V7 on a database that already has terminals (docs/architecture/data-model.md): migrates a separate database to V6,
  * inserts a terminal like before, then migrates to V7.
  */
 @SpringBootTest
@@ -71,7 +71,7 @@ class TerminalStatusMigrationIT {
 
 		// UNIQUE(resource_id) is gone: a replacement can be registered next to the REMOVED one
 		jdbc.update("INSERT INTO terminal (public_key, status, resource_id) VALUES ('k1', 'ACTIVE', ?)", resource);
-		// ... but only one not-REMOVED terminal per resource (D-S8)
+		// ... but only one not-REMOVED terminal per resource
 		assertThatThrownBy(() -> jdbc.update(
 				"INSERT INTO terminal (public_key, status, resource_id) VALUES ('k2', 'INACTIVE', ?)", resource))
 			.isInstanceOf(DataIntegrityViolationException.class);

@@ -70,7 +70,7 @@ export function ResourceDetailsPage() {
     const currentMonday = today ? mondayOf(today) : null;
     const monday = currentMonday ? addDays(currentMonday, 7 * weekOffset) : null;
     const sunday = monday ? addDays(monday, 6) : null;
-    // The next week is only useful if it starts within the booking horizon (D8, configured in the backend and sent with
+    // The next week is only useful if it starts within the booking horizon (configured in the backend and sent with
     // the availability); later weeks are empty. The horizon of the last loaded week stays valid while the next one loads.
     const [horizonDays, setHorizonDays] = useState<number | null>(null);
     const hasNextWeek = !!monday && !!today && horizonDays !== null && addDays(monday, 7) <= addDays(today, horizonDays);

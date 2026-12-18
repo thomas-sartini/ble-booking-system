@@ -71,7 +71,7 @@ def vectors_header() -> str:
         (c_str(hs["hs"]), c_str(hs["hs_sig_b64u"]), "terminal"),
         (c_str(data["proof"]["string"]), c_str(data["proof"]["sig_b64u"]), "device"),
         (c_str(receipt["string"]), c_str(receipt["json"]["sig"]), "terminal"),
-        # Same receipt with s replaced by n - s: MUST be accepted (section 3.3).
+        # Same receipt with s replaced by n - s: MUST be accepted.
         (c_str(receipt["string"]), c_str(receipt["high_s_variant"]["json"]["sig"]), "terminal"),
     ]
     lines = [

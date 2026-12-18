@@ -42,8 +42,8 @@ import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
- * GET /bookings, GET /bookings/{id}, DELETE /bookings/{id} (T-057, T-058): scopes and sorting, ownership (D13),
- * cancellation rules (D12: BOOKED and now < start − 10 min), the cancellable flag and the BookingCancelled event.
+ * GET /bookings, GET /bookings/{id}, DELETE /bookings/{id} (T-057, T-058): scopes and sorting, ownership,
+ * cancellation rules (BOOKED and now < start − 10 min), the cancellable flag and the BookingCancelled event.
  * No @Transactional, so real commits are tested.
  */
 @SpringBootTest
@@ -262,7 +262,7 @@ class MyBookingsIT {
 
 	@Test
 	void bookedBookingCannotBeCancelledOnceTheCheckInWindowOpened() throws Exception {
-		// D12: the change window closes at start − 10 min (fixed-clock edges: BookingExtensionIT, AdminBookingCancelIT)
+		// The change window closes at start − 10 min (fixed-clock edges: BookingExtensionIT, AdminBookingCancelIT)
 		long otherRoom = data.resource("Other Room", null, "FIXED", "0", "ACTIVE", null);
 		Instant now = Instant.now();
 		long soon = data.booking(me, otherRoom, now.plus(Duration.ofMinutes(5)), now.plus(Duration.ofMinutes(35)),

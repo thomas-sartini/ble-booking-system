@@ -33,7 +33,7 @@ import ch.hslu.blebooking.backend.user.UserStatus;
 /**
  * Walk-in (FR-03.05): a booking from now. Same rules as POST /bookings for account, role, window and overlap, but
  * without the slot grid and the "start in the future" rule, which a start of "now" cannot meet. The start is in the
- * past by less than a minute, so the ticket window (start − 10 min … end − 10 min, ble-protocol.md §12.2) is open
+ * past by less than a minute, so the ticket window (start − 10 min … end − 10 min, docs/specs/api/rest-api.md) is open
  * right away.
  */
 @Service
@@ -82,10 +82,10 @@ class WalkInService implements WalkIn {
 			throw new ApiException(ErrorCode.VALIDATION_ERROR, "durationMinutes must be one of " + DURATIONS + ".");
 		}
 
-		// 3. resource visible to the user (D4)
+		// 3. resource visible to the user
 		ResourceDetails resource = visible(resourceId, role);
 
-		// 4. inside one eligible window that contains now, until the end (D3, D7)
+		// 4. inside one eligible window that contains now, until the end
 		Instant start = start(now);
 		Duration duration = Duration.ofMinutes(minutes);
 		Instant end = start.plus(duration);
@@ -99,7 +99,7 @@ class WalkInService implements WalkIn {
 			throw new ApiException(ErrorCode.NOT_FOUND, "Resource not found");
 		}
 
-		// 6. no blocking overlap (D10), enforced by the database
+		// 6. no blocking overlap, enforced by the database
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 

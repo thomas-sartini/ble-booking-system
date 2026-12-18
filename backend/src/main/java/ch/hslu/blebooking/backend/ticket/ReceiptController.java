@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * POST /terminal-receipts (docs/api/ble-protocol.md §12.3). Any authenticated user may upload any receipt (courier
+ * POST /terminal-receipts (docs/specs/api/rest-api.md). Any authenticated user may upload any receipt (courier
  * principle); the terminal signature makes it trustworthy, not the uploader.
  */
 @RestController

@@ -63,7 +63,8 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
     const end = slots.at(-1)?.end;
     const minutes = slots.length * availability.slotMinutes;
     const timeRange = start && end ? `${isoTime(start)}–${isoTime(end)}` : '';
-    // D12: a booking can be cancelled or changed until CHANGE_CUTOFF_MINUTES before its start, so not one that starts sooner.
+    // A booking can be cancelled or changed until CHANGE_CUTOFF_MINUTES before its start, so not one that starts
+    // sooner.
     const startsSoon = !!start && Date.parse(start) - Date.now() < CHANGE_CUTOFF_MINUTES * 60_000;
 
     const confirm = async () => {

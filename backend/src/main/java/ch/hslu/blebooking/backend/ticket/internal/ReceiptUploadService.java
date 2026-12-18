@@ -40,12 +40,12 @@ import ch.hslu.blebooking.backend.ticket.internal.ReceiptFormat.InvalidReceiptEx
 import ch.hslu.blebooking.backend.ticket.internal.ReceiptFormat.ParsedReceipt;
 
 /**
- * Receipt upload (docs/api/ble-protocol.md §12.3, §13.1). Every receipt is checked and stored on its own: one bad
+ * Receipt upload (docs/specs/api/rest-api.md). Every receipt is checked and stored on its own: one bad
  * receipt never affects the others, and each stored receipt is committed in its own transaction by the booking
  * module. The acks are read after all receipts are processed, so the order of the receipts in the request does not
  * matter.
  * <p>
- * Checks per receipt, in the order of §13.1: terminal known and not REMOVED, format, signature, {@code rid} = the
+ * Checks per receipt, in this order: terminal known and not REMOVED, format, signature, {@code rid} = the
  * terminal's resource, then stored / duplicate / conflict. INACTIVE terminals still deliver receipts: they were
  * taken out of service, but the events they recorded before are real.
  */
@@ -135,8 +135,8 @@ class ReceiptUploadService implements ReceiptUpload {
 		}
 
 		// 3. store unless (tid, en) exists, then apply to the booking
-		// 4. a booking conflict never rejects the receipt (§13.2): ACCEPTED; the booking module audits the
-		// conflict as RECEIPT_CONFLICT (§13.5)
+		// 4. a booking conflict never rejects the receipt: ACCEPTED; the booking module audits the
+		// conflict as RECEIPT_CONFLICT
 		Recorded recorded = ledger.record(parsed.toTerminalReceipt(), userId);
 		return switch (recorded.outcome()) {
 			case STORED -> {
@@ -165,7 +165,7 @@ class ReceiptUploadService implements ReceiptUpload {
 		return EcdsaSignatures.verify(key, receipt.signingString(), receipt.sig());
 	}
 
-	/** Not stored; audited as SECURITY (§13.5). Details never contain the receipt or its signature. */
+	/** Not stored; audited as SECURITY. Details never contain the receipt or its signature. */
 	private Result reject(long userId, Long tid, Long en, ReceiptRejectReason reason, String cause) {
 		log.warn("Receipt rejected: tid {}, en {}, {} ({}), uploaded by user {}", tid, en, reason, cause, userId);
 		audit.record(new AuditEntry(userId, "RECEIPT_REJECTED", "TERMINAL", tid, AuditOutcome.SECURITY,

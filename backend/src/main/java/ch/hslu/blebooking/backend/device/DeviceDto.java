@@ -3,7 +3,7 @@ package ch.hslu.blebooking.backend.device;
 import java.time.Instant;
 
 /**
- * A device as returned by the API (docs/api/ble-protocol.md §12.1). The public key itself is not returned.
+ * A device as returned by the API (docs/specs/api/rest-api.md). The public key itself is not returned.
  *
  * @param id        device id, sent by the app when it requests a ticket
  * @param keyId     {@code dkid} of the device key

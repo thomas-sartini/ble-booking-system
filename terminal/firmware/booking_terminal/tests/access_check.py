@@ -65,7 +65,7 @@ class Terminal:
         return self.send({"cmd": "testState"})
 
     def check_in(self, bid: int, bend: int, op: str | None = None, jti: str | None = None) -> dict:
-        # The terminal checks the ticket time window again after the proof (section 10.3), so
+        # The terminal checks the ticket time window again after the proof, so
         # the ticket is valid around the terminal's own time, whatever the booking end is.
         now = self.state()["now"]
         return self.send({"cmd": "testCheckIn", "bid": bid, "bend": bend,

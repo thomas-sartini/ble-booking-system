@@ -2,7 +2,7 @@
   "WARNING": "TEST-ONLY - public key material, never use in production",
   "format": 1,
   "protocol": "BLEBK1",
-  "contract": "docs/api/ble-protocol.md (v0.4)",
+  "contract": "BLE Access Protocol v1, contract v0.4",
   "generator": "tools/ble-ref/generate_vectors.py",
   "notes": [
     "All keys, nonces and IDs are TEST-ONLY and public.",
@@ -213,7 +213,7 @@
     "string": "BLEBK1|RCPT|7|3|1|5f0c3d1e-7a2b-4c9d-8e1f-0a3b5c7d9e2f|CHECK_IN|1234|6eKELOPC1xF8xKNJWprDIQ|9b1e6c2a-4f3d-4a8e-9c71-2d5b8e0f1a34|1795698060|T",
     "verify_with": "keys.terminal",
     "high_s_variant": {
-      "description": "same receipt with s replaced by n - s; MUST be accepted (§3.3)",
+      "description": "same receipt with s replaced by n - s; MUST be accepted",
       "json": {
         "v": 1,
         "tid": 7,
@@ -283,7 +283,7 @@
     "verify_with": "keys.backend"
   },
   "framing": {
-    "description": "Informative (§7.3). handshake.hello split with chunk size 20 (MTU 23) and 244 (MTU 247).",
+    "description": "Informative. handshake.hello split with chunk size 20 (MTU 23) and 244 (MTU 247).",
     "message_hex": "7b2274223a2248454c4c4f222c2276223a312c2265706b223a22424839706d6c47346c48553335566a557442356d384b4652744f56496e6b3755335236785f496f48386e4e624841383371726f6b6970544e4f7336684367674b7731765f6330526d4f6d6c372d63767874772d586b5451222c226e223a22354b6f42794f4354754a44326a557a6741434b635677227d",
     "chunk_size_20": [
       "0100907b2274223a2248454c4c4f222c2276223a",

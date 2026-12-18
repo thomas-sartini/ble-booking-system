@@ -25,7 +25,7 @@ The diagram sources are in [`assets`](assets): `use-cases-web.puml` and `use-cas
 |---|---|---|---|
 | [UC-01](#uc-01-register-through-an-invitation) | Register through an invitation | Invited person | Web |
 | [UC-02](#uc-02-sign-in-and-sign-out) | Sign in and sign out | User, admin | Web, mobile |
-| [UC-03](#uc-03-reset-the-password) | Reset the password | User, admin | Web |
+| [UC-03](#uc-03-reset-the-password) | Reset the password | User, admin | Web (request also in mobile) |
 | [UC-04](#uc-04-find-and-book-a-resource) | Find and book a resource | User | Web |
 | [UC-05](#uc-05-start-a-walk-in) | Start a walk-in | User | Web |
 | [UC-06](#uc-06-manage-own-bookings) | Manage own bookings | User | Web |
@@ -93,7 +93,7 @@ The diagram sources are in [`assets`](assets): `use-cases-web.puml` and `use-cas
 
 **Main flow:**
 
-1. The user requests a password reset with their email address.
+1. The user requests a password reset with their email address, in the web app or on the login screen of the mobile app.
 2. The system sends a reset link by email.
 3. The user opens the link and sets a new password.
 
@@ -158,7 +158,7 @@ The diagram sources are in [`assets`](assets): `use-cases-web.puml` and `use-cas
 
 **Alternative flows:**
 
-- Less than 10 minutes before the start, or after check-in: the booking can no longer be extended or cancelled.
+- Less than 10 minutes before the start, or after check-in: the booking can no longer be extended or cancelled. FR-04.03 also asks for extension during use; this is a [known limitation](requirements.md#known-limitations).
 - The extension is not free: the system rejects it.
 - A booking that is `COMPLETED`, `CANCELLED` or `NO_SHOW` cannot be changed.
 

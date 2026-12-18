@@ -1,6 +1,6 @@
 // json_records.h
 //
-// Application message delimitation inside TLS (docs/specs/ble/protocol.md, section 7.3): a
+// Application message delimitation inside TLS (docs/specs/ble/protocol.md): a
 // strict profile of JSON Text Sequences (RFC 7464) in each direction:
 //
 //   0x1E || UTF-8 JSON object (compact, one line) || 0x0A
@@ -24,7 +24,7 @@ namespace json_records {
 
 constexpr uint8_t kRecordSeparator = 0x1E;
 constexpr uint8_t kLineFeed = 0x0A;
-constexpr size_t kMaxBodyLength = 2048;  // section 3.4
+constexpr size_t kMaxBodyLength = 2048;
 constexpr uint32_t kIncompleteTimeoutMs = 2000;
 
 enum class Result : uint8_t {

@@ -27,7 +27,7 @@ const ACTION_LABEL: Record<ReceiptAction, string> = {
     AUTO_END: 'Auto end',
 };
 
-// ble-protocol.md §13.2
+// docs/specs/ble/recovery-and-sync.md
 const REASON: Record<ReceiptConflictReason, { label: string; text: string }> = {
     LATE_SYNC: { label: 'Late sync', text: 'Check-in arrived after the booking was marked as no-show.' },
     BOOKING_CANCELLED: { label: 'Booking cancelled', text: 'Receipt for a cancelled booking.' },
@@ -40,7 +40,7 @@ const REASON: Record<ReceiptConflictReason, { label: string; text: string }> = {
     UNTRUSTED_TIME: { label: 'Untrusted time', text: 'The terminal clock was not synchronized.' },
 };
 
-/** Admin → Receipt conflicts (ble-protocol.md §14, §12.4): open conflicts, "Mark resolved" with a note. */
+/** Admin → Receipt conflicts (docs/architecture/web.md): open conflicts, "Mark resolved" with a note. */
 export function ReceiptConflictsPage() {
     const { state, reload } = useLoad((signal) => adminService.listOpenReceiptConflicts(signal), 'receipt-conflicts');
     const [toResolve, setToResolve] = useState<ReceiptConflict | null>(null);

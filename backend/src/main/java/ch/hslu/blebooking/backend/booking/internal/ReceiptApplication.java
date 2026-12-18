@@ -21,7 +21,7 @@ import ch.hslu.blebooking.backend.booking.TimeQuality;
 import ch.hslu.blebooking.backend.device.DeviceDirectory;
 
 /**
- * Applies a stored receipt to its booking (docs/api/ble-protocol.md §13.1 step 4, §13.2). A booking problem never
+ * Applies a stored receipt to its booking (docs/specs/ble/recovery-and-sync.md). A booking problem never
  * rejects the receipt; it sets the receipt's conflict reason instead.
  * <p>
  * Runs in the transaction that stored the receipt, with the booking row locked by the caller, so receipts of one
@@ -61,7 +61,7 @@ class ReceiptApplication {
 	}
 
 	/**
-	 * Every new or changed conflict reason is audited as RECEIPT_CONFLICT / WARNING (§13.5), with the courier whose
+	 * Every new or changed conflict reason is audited as RECEIPT_CONFLICT / WARNING, with the courier whose
 	 * upload caused it; for a waiting end receipt that is the courier of the CHECK_IN.
 	 */
 	private void apply(Booking booking, Receipt receipt, long uploaderId) {

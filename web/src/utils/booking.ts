@@ -2,24 +2,24 @@ import type { Booking, BookingEndReason, DayAvailability, DayName, Invoice, Slot
 import { isoTime } from './week'
 
 /**
- * The backend's default maximum booking duration (D7, `app.booking.max-duration`). The screens use the value the
+ * The backend's default maximum booking duration (`app.booking.max-duration`). The screens use the value the
  * availability response carries (`maxDurationMinutes`); this default is only for the mocks and tests.
  */
 export const MAX_DURATION_MINUTES = 4 * 60
 
 /**
- * The backend's default booking horizon (D8, `app.booking.horizon`). The screens use `horizonDays` from the
+ * The backend's default booking horizon (`app.booking.horizon`). The screens use `horizonDays` from the
  * availability response; this default is only for the mocks and tests.
  */
 export const BOOKING_HORIZON_DAYS = 30
 
 /**
  * A booking can be extended or cancelled while it is BOOKED and now < start − 10 min, i.e. before the check-in window
- * opens (booking-api.md D12). The server decides; the UI only uses this to hide actions that cannot work.
+ * opens (docs/specs/api/rest-api.md). The server decides; the UI only uses this to hide actions that cannot work.
  */
 export const CHANGE_CUTOFF_MINUTES = 10
 
-/** The client-side hint for D12, for bookings that carry no `cancellable` flag (admin list). */
+/** The client-side hint for the change cut-off, for bookings that carry no `cancellable` flag (admin list). */
 export function isChangeable(b: { status: string; start: string }, now: number = Date.now()): boolean {
   return b.status === 'BOOKED' && now < Date.parse(b.start) - CHANGE_CUTOFF_MINUTES * 60_000
 }
@@ -33,7 +33,8 @@ const DAY_BY_INDEX: DayName[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'TH
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
 /**
- * Whether start..end lies in one of the given windows, the same check as the backend (booking-api.md D3, D7): a window
+ * Whether start..end lies in one of the given windows, the same check as the backend (docs/specs/api/rest-api.md): a
+ * window
  * on the start's weekday that contains the start and does not end before the end. Adjacent windows are not joined, so
  * 11:00–13:00 is rejected for the windows 08:00–12:00 and 12:00–18:00. Start and end are ISO texts in the resource's
  * zone.

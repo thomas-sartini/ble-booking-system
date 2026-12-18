@@ -4,8 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * One audit log entry. {@code details} must never contain tickets, keys or signatures (docs/api/ble-protocol.md
- * §13.5).
+ * One audit log entry. {@code details} must never contain tickets, keys or signatures (docs/architecture/security.md).
  *
  * @param actorUserId  user who triggered the action, or {@code null}
  * @param action       e.g. {@code RECEIPT_REJECTED} (max 50 chars)

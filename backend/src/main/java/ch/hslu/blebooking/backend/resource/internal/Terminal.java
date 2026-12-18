@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import ch.hslu.blebooking.backend.resource.TerminalStatus;
 
 /**
- * Maps the table terminal: a BLE terminal of one resource (docs/api/ble-protocol.md §12.4). Other modules refer to it
+ * Maps the table terminal: a BLE terminal of one resource (docs/specs/api/rest-api.md). Other modules refer to it
  * only by its id.
  */
 @Entity

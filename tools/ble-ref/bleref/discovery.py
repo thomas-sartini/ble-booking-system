@@ -1,4 +1,4 @@
-"""Discovery and terminal selection (§7.1, §7.2; docs/ble-advertising-and-discovery.md).
+"""Discovery and terminal selection (docs/specs/ble/advertising-and-discovery.md).
 
 Advertising carries only the service UUID (and maybe a display name). It is
 never trusted: two terminals cannot be told apart before connecting. The app
@@ -47,7 +47,7 @@ async def run_on_verified_terminal(
     flows do). Only :class:`HandshakeRejected` and connection failures before
     the handshake move on to the next candidate; any later error is final for
     this attempt and is raised unchanged (an unknown result must be resolved
-    with ``query`` at the same terminal, §11.3).
+    with ``query`` at the same terminal).
     """
     rejected: list[tuple[Candidate, Exception]] = []
     for cand in order_by_rssi(candidates):

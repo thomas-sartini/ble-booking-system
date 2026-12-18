@@ -1,4 +1,4 @@
-// Shapes from docs/api/booking-api.md §3 (binding contract).
+// Shapes from docs/specs/api/rest-api.md (binding contract).
 
 export type Role = 'STUDENT' | 'STAFF' | 'ADMIN'
 export type ResourceType = 'MOBILE' | 'FIXED'
@@ -48,9 +48,9 @@ export interface Availability {
   resourceId: number
   timeZone: string
   slotMinutes: number
-  /** Longest allowed booking, as configured in the backend (D7). */
+  /** Longest allowed booking, as configured in the backend. */
   maxDurationMinutes: number
-  /** How many days ahead a booking may start, as configured in the backend (D8). */
+  /** How many days ahead a booking may start, as configured in the backend. */
   horizonDays: number
   from: string
   to: string
@@ -74,7 +74,7 @@ export interface Booking {
   currency: 'CHF'
   cancellable: boolean
   createdAt: string
-  /** Terminal time of the check-in (ble-protocol.md §13.2); null or absent until set. */
+  /** Terminal time of the check-in (docs/specs/ble/recovery-and-sync.md); null or absent until set. */
   actualStart?: string | null
   /** Terminal time of the check-out / AUTO_END, or the booked end for MISSING_CHECKOUT. */
   actualEnd?: string | null
@@ -89,12 +89,12 @@ export interface CreateBookingRequest {
 
 export type BookingScope = 'upcoming' | 'past' | 'all'
 
-// ---- BLE access (docs/api/ble-protocol.md §12, §13.2) -------------------------------------------
+// ---- BLE access (docs/specs/api/rest-api.md) -------------------------------------------
 
-/** Why a booking became COMPLETED (§13.2, §13.3). */
+/** Why a booking became COMPLETED. */
 export type BookingEndReason = 'CHECK_OUT' | 'AUTO_END' | 'MISSING_CHECKOUT'
 
-/** Device key of the caller (§12.1). Times are UTC instants. */
+/** Device key of the caller. Times are UTC instants. */
 export interface Device {
   id: number
   keyId: string
@@ -105,7 +105,7 @@ export interface Device {
 
 export type TerminalStatus = 'ACTIVE' | 'INACTIVE' | 'REMOVED'
 
-/** Terminal in the admin API (§12.4). Times are UTC instants. */
+/** Terminal in the admin API. Times are UTC instants. */
 export interface Terminal {
   id: number
   resourceId: number
@@ -122,7 +122,7 @@ export interface RegisterTerminalRequest {
   publicKey: string
 }
 
-/** Returned once by POST /admin/terminals (§15.1); the backend does not keep it. */
+/** Returned once by POST /admin/terminals; the backend does not keep it. */
 export interface ProvisioningBundle {
   terminalId: number
   resourceId: number
@@ -143,7 +143,7 @@ export type ReceiptConflictReason =
   | 'WRONG_DEVICE'
   | 'UNTRUSTED_TIME'
 
-/** Receipt conflict (§12.4): `tid` terminal, `en` event number, `act` action, `bid` booking. */
+/** Receipt conflict: `tid` terminal, `en` event number, `act` action, `bid` booking. */
 export interface ReceiptConflict {
   /** UUID of the stored receipt. */
   receiptId: string

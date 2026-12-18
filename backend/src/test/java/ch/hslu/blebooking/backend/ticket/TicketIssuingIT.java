@@ -44,7 +44,7 @@ import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * POST /bookings/{id}/tickets (docs/api/ble-protocol.md §12.2, §6, D-S2, D-S3): every check in its order, the window
+ * POST /bookings/{id}/tickets (docs/specs/api/rest-api.md): every check in its order, the window
  * edges, and the content of the ticket and the terminal update, verified with the test-vector backend key.
  * The application clock is a {@link MutableClock}. No @Transactional, so real commits are tested.
  */
@@ -187,7 +187,7 @@ class TicketIssuingIT {
 		assertThat(testVectorKey.verify(ticket, TicketSigningService.TYP).getIssueTime().toInstant()).isEqualTo(NOW);
 	}
 
-	// --- window edges (D-S3) ---
+	// --- window edges ---
 
 	@Test
 	void windowOpensExactlyTenMinutesBeforeStart() throws Exception {

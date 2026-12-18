@@ -15,7 +15,7 @@ public interface TerminalRepository extends JpaRepository<Terminal, Long> {
 
 	boolean existsByResourceIdAndStatusNot(long resourceId, TerminalStatus status);
 
-	/** The not-REMOVED terminals of the resources, at most one per resource (D-S8). */
+	/** The not-REMOVED terminals of the resources, at most one per resource. */
 	List<Terminal> findByResourceIdInAndStatusNot(Collection<Long> resourceIds, TerminalStatus status);
 
 	Optional<Terminal> findFirstByResourceIdAndStatus(long resourceId, TerminalStatus status);

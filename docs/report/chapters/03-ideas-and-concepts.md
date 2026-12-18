@@ -39,7 +39,7 @@ Within this framework, the team made the following decisions. They are not part 
 
 The main technical and architectural decisions are compared with **weighted decision matrices**. For each decision, the criteria were derived from the requirements and from the findings of Chapter 2, and weighted according to their importance for the project. Each alternative is rated from 0 to 10 per criterion (10 = best); the weighted value is shown in brackets.
 
-The matrix for the firmware framework was created during the spike T-047, when the decision was made. **All other matrices were reconstructed retrospectively** at the end of the project from the reasons documented at the time in the spikes, the old design documents and the decision log of the BLE protocol. They make the reasoning transparent and comparable; the decisions themselves were taken earlier, in team discussions, without numerical scores.
+The matrix for the firmware framework was created during the spike T-047, when the decision was made. **All other matrices were reconstructed retrospectively** at the end of the project from the reasons documented at the time in the spikes, the old design documents and the decision log kept with the BLE protocol during development. They make the reasoning transparent and comparable; the decisions themselves were taken earlier, in team discussions, without numerical scores.
 
 ## Identification at the Terminal: NFC or BLE
 
@@ -103,7 +103,7 @@ Chapter 2 showed that the security of the BLE link itself can be downgraded [@an
 
 : Weighted decision matrix: secure channel between phone and terminal
 
-**Decision: TLS over an L2CAP channel.** BLE pairing does not authenticate the terminal against a key known to the backend and is vulnerable to downgrades. The team first designed its own encryption with an elliptic-curve key exchange and AES-GCM over GATT characteristics (decision D-S9 in the protocol). It was replaced by standard TLS [@rfc8446; @rfc5246] (D-S16), because a self-made construction is hard to get right and hard to review. The app accepts the terminal only if its key matches the key that the backend sent with the ticket.
+**Decision: TLS over an L2CAP channel.** BLE pairing does not authenticate the terminal against a key known to the backend and is vulnerable to downgrades. The team first designed its own encryption with an elliptic-curve key exchange and AES-GCM over GATT characteristics. It was replaced by standard TLS [@rfc8446; @rfc5246], because a self-made construction is hard to get right and hard to review. The app accepts the terminal only if its key matches the key that the backend sent with the ticket.
 
 ### Cryptographic Building Blocks
 
@@ -113,7 +113,7 @@ The remaining security decisions were made by comparing a few established option
 |---|---|---|
 | Signature algorithm | ECDSA P-256, Ed25519, RSA | **ECDSA P-256.** Supported by the Android Keystore and the Secure Enclave of Apple devices, so the device key can stay in secure hardware [@androidKeystore; @appleSecureEnclave], and by the Java and ESP32 libraries. RSA keys and signatures are larger. |
 | Format of tickets and terminal updates | Own binary format; JSON Web Signature | **JWS with ES256** [@rfc7515; @rfc7518]. Standard libraries exist in Java and Kotlin, and the format is easy to inspect during development. |
-| TLS version | TLS 1.3; TLS 1.2 | **TLS 1.3 preferred, restricted TLS 1.2 profile allowed** (D-S19). The TLS library available for the terminal offers no TLS 1.3 server, so the prototype uses TLS 1.2 with modern ciphers only. |
+| TLS version | TLS 1.3; TLS 1.2 | **TLS 1.3 preferred, restricted TLS 1.2 profile allowed**. The TLS library available for the terminal offers no TLS 1.3 server, so the prototype uses TLS 1.2 with modern ciphers only. |
 | Password storage | bcrypt; Argon2id | **Argon2id**, as recommended by OWASP [@owaspPasswordStorage; @rfc9106]. |
 | Sessions of web and mobile app | Server sessions; JWT access tokens with refresh tokens | **Short-lived JWT access tokens (15 min) with rotating refresh tokens (7 days)** [@rfc7519]. One stateless API serves the browser and the app; a reused refresh token revokes all sessions of the user. |
 
@@ -262,12 +262,12 @@ The booking is the central object of the system. Its status changes only through
 
 ## Development of the Concept
 
-The concept was refined during the project, mainly in the BLE protocol. Each change is recorded in the decision log of the protocol:
+The concept was refined during the project, mainly in the BLE protocol. The most important changes were:
 
-- **Secure channel (D-S9 → D-S16).** The own encryption over GATT was replaced by standard TLS over an L2CAP channel.
-- **Check-out (D-S1).** A separate ticket for the check-out was dropped. The terminal knows the active loan and only requires the same device key, so equipment can always be returned, even without a network.
-- **Offline phone (D-S13).** Fetching tickets in advance for a phone without a network was dropped. The phone is online in normal use; only the terminal is offline.
-- **Forgotten check-out (D-S7).** First, an overdue loan was to end only at the next check-in. To free the compartment reliably, the terminal now ends it by itself 15 minutes after the booking end.
+- **Secure channel.** The own encryption over GATT was replaced by standard TLS over an L2CAP channel.
+- **Check-out.** A separate ticket for the check-out was dropped. The terminal knows the active loan and only requires the same device key, so equipment can always be returned, even without a network.
+- **Offline phone.** Fetching tickets in advance for a phone without a network was dropped. The phone is online in normal use; only the terminal is offline.
+- **Forgotten check-out.** First, an overdue loan was to end only at the next check-in. To free the compartment reliably, the terminal now ends it by itself 15 minutes after the booking end.
 
 ## Answers to the Questions of Chapter 2
 

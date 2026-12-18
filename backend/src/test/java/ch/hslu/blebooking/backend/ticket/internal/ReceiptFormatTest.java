@@ -32,8 +32,7 @@ import ch.hslu.blebooking.backend.ticket.internal.ReceiptFormat.ParsedReceipt;
 
 /**
  * Receipt format, {@code RCPT} signing string and signature against the shared test vectors
- * (tools/ble-ref/ble-test-vectors.json, sections {@code receipt} and {@code negative}; docs/api/ble-protocol.md §4, §9.6,
- * §17).
+ * (tools/ble-ref/ble-test-vectors.json, sections {@code receipt} and {@code negative}; docs/specs/ble/protocol.md).
  */
 class ReceiptFormatTest {
 

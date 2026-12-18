@@ -165,7 +165,7 @@ void setupClient(Client& client, const ClientOptions& options, int* suites) {
   mbedtls_ssl_conf_extended_master_secret(
       &client.config, options.extendedMasterSecret ? MBEDTLS_SSL_EXTENDED_MS_ENABLED
                                                    : MBEDTLS_SSL_EXTENDED_MS_DISABLED);
-  // The app pins the key itself (section 8.2); the test checks it after the handshake.
+  // The app pins the key itself; the test checks it after the handshake.
   mbedtls_ssl_conf_authmode(&client.config, MBEDTLS_SSL_VERIFY_NONE);
   mbedtls_ssl_conf_rng(&client.config, clientRandom, nullptr);
   mbedtls_ssl_setup(&client.ssl, &client.config);

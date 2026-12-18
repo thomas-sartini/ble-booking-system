@@ -5,7 +5,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
- * Response of {@code POST /terminal-receipts} (docs/api/ble-protocol.md §12.3).
+ * Response of {@code POST /terminal-receipts} (docs/specs/api/rest-api.md).
  *
  * @param results         one per uploaded receipt, in upload order
  * @param terminalUpdates one fresh signed terminal update per terminal with at least one ACCEPTED or DUPLICATE receipt

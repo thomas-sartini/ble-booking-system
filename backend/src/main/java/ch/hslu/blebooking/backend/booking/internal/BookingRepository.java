@@ -37,7 +37,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
 	@Query("select b from Booking b where b.id = :id and b.userId = :userId")
 	Optional<Booking> findForUpdate(Long id, Long userId);
 
-	/** Locks the booking row until the transaction ends, whoever owns it (receipts, §13.1 step 4). */
+	/** Locks the booking row until the transaction ends, whoever owns it (receipts). */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select b from Booking b where b.id = :id")
 	Optional<Booking> lockById(Long id);
@@ -47,7 +47,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
 	@Query("select b from Booking b where b.resourceId = :resourceId and b.status = ch.hslu.blebooking.backend.booking.BookingStatus.BOOKED and b.startTime > :after order by b.id")
 	List<Booking> lockFutureBooked(Long resourceId, Instant after);
 
-	/** Ids of bookings in a status whose end is before the given time, oldest end first (jobs of §13.3). */
+	/** Ids of bookings in a status whose end is before the given time, oldest end first (expiry job). */
 	@Query("select b.id from Booking b where b.status = :status and b.endTime < :endBefore order by b.endTime, b.id")
 	List<Long> findIdsByStatusAndEndTimeBefore(BookingStatus status, Instant endBefore, Limit limit);
 

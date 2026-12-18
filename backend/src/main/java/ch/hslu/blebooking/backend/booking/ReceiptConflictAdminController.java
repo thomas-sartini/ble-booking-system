@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Receipt conflict endpoints (docs/api/ble-protocol.md §12.4). ADMIN only; other roles get {@code 403}. The methods
+ * Receipt conflict endpoints (docs/specs/api/rest-api.md). ADMIN only; other roles get {@code 403}. The methods
  * are public so that the method security proxy always applies.
  */
 @RestController

@@ -1,7 +1,7 @@
 import { apiRequest } from './apiClient'
 import type { Booking, BookingScope, CreateBookingRequest, WalkInOptions } from './types'
 
-// Typed for booking-api.md §4. Used from step 2 (create) and step 3 (list/cancel).
+// Typed for docs/specs/api/rest-api.md. Used from step 2 (create) and step 3 (list/cancel).
 export const bookingService = {
   createBooking(request: CreateBookingRequest) {
     return apiRequest<Booking>('/bookings', { method: 'POST', body: request })

@@ -14,7 +14,7 @@ import ch.hslu.blebooking.backend.common.error.ApiException;
 import ch.hslu.blebooking.backend.common.error.ErrorCode;
 
 /**
- * Resource catalog endpoints (docs/api/booking-api.md, US-02.01). Requires authentication.
+ * Resource catalog endpoints (docs/specs/api/rest-api.md, US-02.01). Requires authentication.
  */
 @RestController
 @RequestMapping("/resources")

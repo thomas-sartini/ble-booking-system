@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * POST /bookings/{id}/tickets (docs/api/ble-protocol.md §12.2). Requires authentication; only the booking's owner gets
+ * POST /bookings/{id}/tickets (docs/specs/api/rest-api.md). Requires authentication; only the booking's owner gets
  * a ticket.
  */
 @RestController

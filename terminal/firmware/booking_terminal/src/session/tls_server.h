@@ -1,9 +1,9 @@
 // tls_server.h
 //
-// The terminal's TLS server over the L2CAP channel (docs/specs/ble/protocol.md, section 8),
+// The terminal's TLS server over the L2CAP channel (docs/specs/ble/protocol.md),
 // with mbedTLS 2.28 of the board package. That version has no TLS 1.3 server and no RFC 9266
-// exporter, so the terminal uses the restricted TLS 1.2 profile of section 8.1 and the proof
-// mode NO_EXPORTER of section 8.3 (cb = "-"):
+// exporter, so the terminal uses the restricted TLS 1.2 profile and the proof
+// mode NO_EXPORTER (cb = "-"):
 //
 //   version       TLS 1.2 only
 //   cipher suite  TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 only
@@ -31,7 +31,7 @@
 namespace tls_server {
 
 // Ciphertext buffers. A full TLS record is at most 16 KiB + overhead, but no record of this
-// protocol gets near that: application messages are at most 2050 bytes (section 7.3).
+// protocol gets near that: application messages are at most 2050 bytes.
 constexpr size_t kInputBufferSize = 6144;
 constexpr size_t kOutputBufferSize = 6144;
 

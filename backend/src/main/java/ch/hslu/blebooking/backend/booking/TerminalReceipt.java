@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * A terminal receipt whose format, terminal and signature the caller has already checked
- * (docs/api/ble-protocol.md §9.6, §13.1 steps 1–2), ready to be stored.
+ * (docs/specs/ble/protocol.md), ready to be stored.
  *
  * @param terminalId  {@code tid}
  * @param eventNumber {@code en}, at least 1

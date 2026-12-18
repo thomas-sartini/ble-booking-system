@@ -24,7 +24,7 @@ import org.bouncycastle.jce.ECNamedCurveTable;
 import org.bouncycastle.jce.spec.ECNamedCurveParameterSpec;
 
 /**
- * NIST P-256 (secp256r1) keys as the BLE protocol encodes them (docs/api/ble-protocol.md §3.1–§3.3, §5).
+ * NIST P-256 (secp256r1) keys as the BLE protocol encodes them (docs/specs/ble/protocol.md).
  * <ul>
  * <li>public keys: SEC1 uncompressed, 65 bytes {@code 0x04‖X‖Y}, as {@code b64u} (87 chars), always checked to be a
  * point on the curve;</li>
@@ -133,7 +133,7 @@ public final class P256 {
 
 	// ---------------------------------------------------------------- dkid
 
-	/** {@code dkid = b64u(SHA-256(publicKey65)[0..16])} (§3.1). */
+	/** {@code dkid = b64u(SHA-256(publicKey65)[0..16])}. */
 	public static String keyId(ECPublicKey key) {
 		return keyId(encodePublicKey(key));
 	}
