@@ -46,6 +46,20 @@ describe('slot selection', () => {
     expect(slotButton(day, '09:30')).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('extends a completed range with a third click and keeps the earlier slots marked', async () => {
+    const day = await openBike()
+    await click(day, '10:00', '10:30', '11:00')
+    expect(summary()).toHaveTextContent('10:00–11:30 (1 h 30 min)')
+    for (const t of ['10:00', '10:30', '11:00']) expect(slotButton(day, t)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says how to extend or restart a completed range, and the configured limits', async () => {
+    const day = await openBike()
+    expect(screen.getByText(/A booking lasts up to 4 h and can start up to 30 days ahead\./)).toBeInTheDocument()
+    await click(day, '10:00', '10:30')
+    expect(summary()).toHaveTextContent('click a slot before or after it to extend the range, or a selected slot to start over.')
+  })
+
   it('accepts the last slot before the first', async () => {
     const day = await openBike()
     await click(day, '12:00', '11:00')
@@ -136,6 +150,17 @@ describe('confirm dialog', () => {
     expect(dialog).toHaveTextContent('Estimated price')
     expect(dialog).toHaveTextContent('CHF 7.50')
     expect(dialog).toHaveTextContent('estimate')
+  })
+
+  it('says until when the booking can be cancelled', async () => {
+    const { dialog } = await selectAndOpenDialog(['10:00', '11:00'])
+    expect(dialog).toHaveTextContent('You can cancel or extend it until 10 minutes before the start.')
+  })
+
+  it('warns that a booking starting in less than 10 minutes cannot be cancelled', async () => {
+    setNow('2026-11-17T09:55:00+01:00') // the 10:00 slot starts in 5 minutes
+    const { dialog } = await selectAndOpenDialog(['10:00', '10:30'])
+    expect(dialog).toHaveTextContent('starts in less than 10 minutes. Once booked, it cannot be cancelled or changed.')
   })
 
   it('closes with Cancel and Escape without sending anything', async () => {

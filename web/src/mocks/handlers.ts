@@ -277,6 +277,8 @@ export const handlers = [
       resourceId: resource.id,
       timeZone: resource.timeZone,
       slotMinutes: SLOT_MINUTES,
+      maxDurationMinutes: MAX_DURATION_MINUTES,
+      horizonDays: BOOKING_HORIZON_DAYS,
       from,
       to,
       days: buildDays(resource.id, from, to),

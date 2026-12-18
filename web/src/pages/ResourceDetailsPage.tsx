@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { codeOf, messageForError } from '@/services/errorMessages';
 import { resourceService } from '@/services/resourceService';
 import type { Availability, Booking, ResourceDetails } from '@/services/types';
-import { BOOKING_HORIZON_DAYS } from '@/utils/booking';
 import { foldWindows } from '@/utils/hours';
 import { addDays, isoTime, longDateLabel, mondayOf, shortDateLabel, todayIn } from '@/utils/week';
 
@@ -34,7 +33,7 @@ function announceBooking(booking: Booking) {
     toast.success(
         <span>
             Booked {booking.resource.name}: {longDateLabel(booking.start.slice(0, 10))},{' '}
-            {isoTime(booking.start)}–{isoTime(booking.end)}, CHF {booking.price}.{' '}
+            {isoTime(booking.start)}–{isoTime(booking.end)}, booked price CHF {booking.price}.{' '}
             <Link to="/bookings" className="font-semibold underline underline-offset-2">View my bookings</Link>
         </span>,
         { duration: 15_000 },
@@ -71,8 +70,10 @@ export function ResourceDetailsPage() {
     const currentMonday = today ? mondayOf(today) : null;
     const monday = currentMonday ? addDays(currentMonday, 7 * weekOffset) : null;
     const sunday = monday ? addDays(monday, 6) : null;
-    // The next week is only useful if it starts within the booking horizon (D8); later weeks are empty.
-    const hasNextWeek = !!monday && !!today && addDays(monday, 7) <= addDays(today, BOOKING_HORIZON_DAYS);
+    // The next week is only useful if it starts within the booking horizon (D8, configured in the backend and sent with
+    // the availability); later weeks are empty. The horizon of the last loaded week stays valid while the next one loads.
+    const [horizonDays, setHorizonDays] = useState<number | null>(null);
+    const hasNextWeek = !!monday && !!today && horizonDays !== null && addDays(monday, 7) <= addDays(today, horizonDays);
 
     useEffect(() => {
         if (!monday || !sunday) return;
@@ -80,7 +81,10 @@ export function ResourceDetailsPage() {
         setAvailability({ status: 'loading' });
         resourceService
             .getAvailability(id, monday, sunday, controller.signal)
-            .then((data) => setAvailability({ status: 'ready', data }))
+            .then((data) => {
+                setAvailability({ status: 'ready', data });
+                setHorizonDays(data.horizonDays);
+            })
             .catch((err: unknown) => {
                 if (controller.signal.aborted) return;
                 setAvailability({ status: 'error', message: messageForError(err), code: codeOf(err) });

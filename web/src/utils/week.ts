@@ -66,6 +66,11 @@ export function formatInstant(iso: string, timeZone = 'Europe/Zurich'): string {
   return `${date}, ${time}`
 }
 
+/** "HH:mm" of an instant in the zone, DST aware (adding minutes to a wall-clock time is not, on the night of a switch). */
+export function timeIn(ms: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(ms))
+}
+
 /** UTC offset ("+01:00") of the zone at the given instant, DST aware. */
 export function offsetAt(ms: number, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(new Date(ms))

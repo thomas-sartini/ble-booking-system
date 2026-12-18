@@ -73,6 +73,23 @@ describe('BookingsPage', () => {
     expect(screen.getByText('Latest session')).toBeInTheDocument()
   })
 
+  it('shows the invoiced amount once a past booking is invoiced, the same in the row and the total', async () => {
+    const { done } = seedTypical()
+    // A no-show style invoice: less than the booked price.
+    server.use(http.get(`${API}/invoices`, () => HttpResponse.json([{ id: 99, bookingId: done, finalPrice: '3.00' }])))
+    renderApp('/bookings')
+    await screen.findByRole('table')
+    await userEvent.click(screen.getByRole('tab', { name: 'Past' }))
+    await waitFor(() => expect(rows()).toHaveLength(2))
+
+    const invoiced = rows().find((r) => r.textContent?.includes('#' + done))!
+    expect(invoiced).toHaveTextContent('CHF 3.00Invoiced')
+    expect(within(invoiced).getByRole('link', { name: 'Invoiced' })).toHaveAttribute('href', '/invoices/99')
+    expect(rows().find((r) => r !== invoiced)).toHaveTextContent('Not billed')
+    const total = within(screen.getByRole('tabpanel')).getByText('Total', { selector: '[data-slot="card-description"]' }).closest('[data-slot="card"]')!
+    expect(total).toHaveTextContent('CHF 3.00')
+  })
+
   it('requests scope=upcoming first and scope=past after switching the tab', async () => {
     const scopes: (string | null)[] = []
     server.use(http.get(`${API}/bookings`, ({ request }) => {

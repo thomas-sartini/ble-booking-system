@@ -8,7 +8,7 @@ import { bookingService } from '@/services/bookingService';
 import { messageForError } from '@/services/errorMessages';
 import type { Availability, Booking, ResourceDetails } from '@/services/types';
 import {
-    formatDuration, pickSlot, selectedSlots, type Selection,
+    CHANGE_CUTOFF_MINUTES, formatDuration, pickSlot, selectedSlots, type Selection,
 } from '@/utils/booking';
 import { priceFor } from '@/utils/price';
 import { isoTime, longDateLabel } from '@/utils/week';
@@ -49,7 +49,7 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
     }, [hasSelection, dialogOpen]);
 
     const onSelectSlot = (d: typeof availability.days[number], index: number) => {
-        const result = pickSlot(selection, d, index, availability.slotMinutes);
+        const result = pickSlot(selection, d, index, availability.slotMinutes, resource.windows, availability.maxDurationMinutes);
         setSelection(result.selection);
         setSelectionError('error' in result ? result.error : null);
     };
@@ -63,6 +63,8 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
     const end = slots.at(-1)?.end;
     const minutes = slots.length * availability.slotMinutes;
     const timeRange = start && end ? `${isoTime(start)}–${isoTime(end)}` : '';
+    // D12: a booking can be cancelled or changed until CHANGE_CUTOFF_MINUTES before its start, so not one that starts sooner.
+    const startsSoon = !!start && Date.parse(start) - Date.now() < CHANGE_CUTOFF_MINUTES * 60_000;
 
     const confirm = async () => {
         if (submitting.current || !start || !end) return;
@@ -102,7 +104,9 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
                         <p data-slot="selection-summary" className="text-sm text-muted-foreground">
                             <span className="font-semibold text-foreground">Selected:</span> {longDateLabel(selection!.date)}, {timeRange} ({formatDuration(minutes)})
                             {' · '}CHF {priceFor(resource.pricePerHour, minutes)} (estimate)
-                            {!selection!.complete && ' – click another slot to extend the range.'}
+                            {selection!.complete
+                                ? ' – click a slot before or after it to extend the range, or a selected slot to start over.'
+                                : ' – click another slot to extend the range.'}
                         </p>
                         <div className="flex w-full gap-2 md:w-auto">
                             <Button variant="outline" className="max-md:flex-1" onClick={clear}>Clear selection</Button>
@@ -117,6 +121,8 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
                 ) : (
                     <p className="text-sm text-muted-foreground">
                         Click a free slot to start a booking, then click the last slot of the range.
+                        {' '}A booking lasts up to {formatDuration(availability.maxDurationMinutes)} and can start up to
+                        {' '}{availability.horizonDays} days ahead.
                     </p>
                 )}
             </div>
@@ -141,8 +147,19 @@ export function BookableAvailability({ resource, availability, today, onBooked, 
                         <dt className="text-muted-foreground">Duration</dt>
                         <dd>{formatDuration(minutes)}</dd>
                         <dt className="text-muted-foreground">Estimated price</dt>
-                        <dd>CHF {priceFor(resource.pricePerHour, minutes)} (estimate, the final price is shown after booking)</dd>
+                        <dd>CHF {priceFor(resource.pricePerHour, minutes)} (estimate: the invoice bills your actual use)</dd>
                     </dl>
+                    {startsSoon ? (
+                        <Alert className="border-warning-foreground/25 bg-warning">
+                            <AlertDescription className="text-warning-foreground">
+                                This booking starts in less than {CHANGE_CUTOFF_MINUTES} minutes. Once booked, it cannot be cancelled or changed.
+                            </AlertDescription>
+                        </Alert>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            You can cancel or extend it until {CHANGE_CUTOFF_MINUTES} minutes before the start.
+                        </p>
+                    )}
                 </ConfirmDialog>
             )}
         </>
