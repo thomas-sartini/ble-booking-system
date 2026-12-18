@@ -49,7 +49,7 @@ The backend ticket key can be rotated: a second key is configured and distribute
 | Access token | JWT (HS256), valid 15 minutes, contains only user ID and role. The secret must be at least 32 bytes. |
 | Refresh token | Random 32-byte value, valid 7 days, stored only as SHA-256 hash. Rotated on every use; reusing an old token revokes all sessions of the user. |
 | Password reset | One-time link valid 1 hour. The request always answers the same, so it cannot be used to test which emails are registered. |
-| Deactivated accounts | Cannot log in, book or get tickets; an existing access token expires within 15 minutes. |
+| Deactivated or demoted accounts | Every request checks that the account still exists and is active and takes the role from the database, not from the access token. A deactivated account loses all role-based rights at once (`403`), a demoted admin loses the admin endpoints at once, although the access token is valid for up to 15 minutes. |
 
 ## Authorization
 

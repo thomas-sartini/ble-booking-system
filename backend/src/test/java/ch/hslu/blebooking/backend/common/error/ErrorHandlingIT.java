@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import ch.hslu.blebooking.backend.TestcontainersConfiguration;
 import ch.hslu.blebooking.backend.common.TestEndpoints;
+import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
@@ -38,6 +40,9 @@ class ErrorHandlingIT {
 	@Autowired
 	private WebApplicationContext context;
 
+	@Autowired
+	private JdbcTemplate jdbc;
+
 	@Value("${app.jwt.secret}")
 	private String secret;
 
@@ -48,7 +53,7 @@ class ErrorHandlingIT {
 	@BeforeEach
 	void setUp() {
 		mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-		token = "Bearer " + TestJwt.token(secret, "STUDENT");
+		token = "Bearer " + TestJwt.token(secret, "STUDENT", new TestData(jdbc).roleUserId("STUDENT"));
 	}
 
 	@Test

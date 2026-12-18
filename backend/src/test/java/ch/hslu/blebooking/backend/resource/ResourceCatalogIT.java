@@ -251,7 +251,7 @@ class ResourceCatalogIT {
 	}
 
 	private String bearer(String role) {
-		return "Bearer " + TestJwt.token(secret, role);
+		return "Bearer " + TestJwt.token(secret, role, new TestData(jdbc).roleUserId(role));
 	}
 
 }
