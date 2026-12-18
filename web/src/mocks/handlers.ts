@@ -11,7 +11,7 @@ import {
   getMine, listAll, listMine, toDto,
 } from './bookingStore'
 import {
-  acceptInvitation, createInvitation, findInvitation, listInvitations, listUsers, revokeInvitation, updateUser,
+  acceptInvitation, createInvitation, createInvitations, findInvitation, listInvitations, listUsers, revokeInvitation, updateUser,
   useResetToken,
 } from './accountStore'
 import { listAudit } from './auditStore'
@@ -513,6 +513,16 @@ export const handlers = [
     const created = createInvitation(body.email, body.role)
     if (created === 'EXISTS') return problem(409, 'USER_EXISTS', 'A user with this email address already exists.', instance)
     return HttpResponse.json(created, { status: 201 })
+  }),
+
+  http.post(`${BASE}/admin/invitations/bulk`, async ({ request }) => {
+    const instance = '/admin/invitations/bulk'
+    if (!request.headers.get('Authorization')) return unauthorized(instance)
+    const body = (await request.json().catch(() => null)) as { invitations?: { email?: string; role?: string }[] } | null
+    if (!body?.invitations || body.invitations.length < 1 || body.invitations.length > 200) {
+      return problem(400, 'VALIDATION_ERROR', 'invitations must contain 1 to 200 rows.', instance)
+    }
+    return HttpResponse.json(createInvitations(body.invitations))
   }),
 
   http.delete(`${BASE}/admin/invitations/:id`, ({ request, params }) => {

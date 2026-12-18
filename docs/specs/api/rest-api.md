@@ -96,9 +96,31 @@ A booking in a response:
 | `GET /admin/bookings`, `POST /admin/bookings/{id}/cancel` | All bookings with filters, cancel any booking |
 | `GET /admin/receipt-conflicts`, `POST /admin/receipt-conflicts/{id}/resolve` | Open receipt conflicts and their resolution |
 | `GET, POST /admin/invitations`, `DELETE /admin/invitations/{id}` | Invite users, revoke invitations |
+| `POST /admin/invitations/bulk` | Invite up to 200 addresses at once, see [Bulk invitations](#bulk-invitations) |
 | `GET /admin/users`, `PATCH /admin/users/{id}` | List users, change role or status |
 | `GET /admin/invoices`, `PATCH /admin/invoices/{id}` | All invoices, change the payment status |
 | `GET /admin/audit-log` | Audit log with filters |
+
+### Bulk invitations
+
+`POST /admin/invitations/bulk` invites many people in one request, for example a class from a CSV file. The web app reads the CSV file in the browser (columns `email` and optionally `role`, separator `,`, `;` or tab), shows a preview and sends the rows that are ready:
+
+```json
+{ "invitations": [ { "email": "anna@example.com", "role": "STUDENT" }, { "email": "ben@example.com", "role": "staff" } ] }
+```
+
+- 1 to 200 rows, otherwise `400 VALIDATION_ERROR` and nobody is invited. The role may be written in any case.
+- Every row is checked and invited on its own, with the rules of a single invitation: a mail with a link that works once and is valid for 72 hours, and an earlier open invitation for the same address is replaced. One bad row does not stop the others.
+- The answer is `200`, also if rows failed. It has `created`, `failed` and one entry per row, in the order of the request, with `position` (starting at 1), the normalised `email`, `role`, `status` and a `message` for a failed row.
+
+| `status` | Meaning |
+|---|---|
+| `CREATED` | The invitation exists and the mail is on its way |
+| `USER_EXISTS` | The address is already registered |
+| `DUPLICATE` | The address is in an earlier row of the request; the first one counts |
+| `INVALID` | The address is not valid or the role is not `STUDENT`, `STAFF` or `ADMIN` |
+
+The audit log has an `INVITATION_CREATED` entry per invitation and one `INVITATIONS_BULK_CREATED` entry with the counts, without addresses.
 
 ## Error contract
 

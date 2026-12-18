@@ -3,11 +3,14 @@ import type {
   AdminBooking, AdminBookingFilter, AdminResourceDetails, AdminResourceFilter, AdminResourceSummary, AuditLogEntry,
   AuditLogFilter, Page, ProvisioningBundle, ReceiptConflict, RegisterTerminalRequest, ResourceRequest,
   ResourceStatus, ResourceStatusResult, Terminal, TerminalStatus,
-  AdminUser, AdminUserFilter, Invitation, Role, UpdateUserRequest,
+  AdminUser, AdminUserFilter, BulkInvitationResult, Invitation, Role, UpdateUserRequest,
 } from './types'
 
 /** Page size of the admin lists; the backend allows at most 100. */
 export const ADMIN_PAGE_SIZE = 20
+
+/** Rows per bulk invitation; the backend rejects more. */
+export const MAX_BULK_INVITATIONS = 200
 
 // ble-protocol.md §12.4. ADMIN only; other roles get 403 FORBIDDEN.
 export const adminService = {
@@ -81,6 +84,13 @@ export const adminService = {
   /** Sends the mail asynchronously after the commit; 409 USER_EXISTS if the address is registered. An open invitation for it is replaced. */
   createInvitation(email: string, role: Role) {
     return apiRequest<Invitation>('/admin/invitations', { method: 'POST', body: { email, role } })
+  },
+  /**
+   * Invites up to `MAX_BULK_INVITATIONS` addresses at once. Answers 200 also when rows failed: every row
+   * has its own status in the answer, the other rows are invited anyway.
+   */
+  createInvitations(invitations: { email: string; role: Role }[]) {
+    return apiRequest<BulkInvitationResult>('/admin/invitations/bulk', { method: 'POST', body: { invitations } })
   },
   revokeInvitation(id: number) {
     return apiRequest<void>(`/admin/invitations/${id}`, { method: 'DELETE' })
