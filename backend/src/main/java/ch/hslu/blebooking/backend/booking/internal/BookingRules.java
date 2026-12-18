@@ -53,6 +53,10 @@ class BookingRules {
 		return properties.maxDuration();
 	}
 
+	Duration horizon() {
+		return properties.horizon();
+	}
+
 	/** D6: slot starts of a window, window start + n x slot, as long as the slot ends inside the window. */
 	List<LocalTime> slotStarts(WeeklyWindow window) {
 		Duration slot = slot();
