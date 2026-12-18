@@ -31,25 +31,25 @@ public final class InvoicePricing {
 		long overtimeMinutes = 0;
 		List<Position> positions = new ArrayList<>();
 		if (noShow) {
-			positions.add(position(PositionKind.NO_SHOW, "No-Show (50 %)", null, null,
+			positions.add(position(PositionKind.NO_SHOW, null, null,
 					lockedPrice.multiply(NO_SHOW_FACTOR)));
 		} else if (endReason == BookingEndReason.MISSING_CHECKOUT) {
-			positions.add(position(PositionKind.BOOKED_USAGE, "Gebuchte Nutzung", null, null, lockedPrice));
-			positions.add(position(PositionKind.MISSING_CHECKOUT_FEE, "Gebühr fehlender Check-out", null, null,
+			positions.add(position(PositionKind.BOOKED_USAGE, null, null, lockedPrice));
+			positions.add(position(PositionKind.MISSING_CHECKOUT_FEE, null, null,
 					MISSING_FEE));
 		} else {
 			usageMinutes = roundedMinutes(Duration.between(actualStart, min(actualEnd, bookedEnd)).toSeconds());
 			if (usageMinutes > 0) {
 				BigDecimal usageAmount = hourlyPrice.multiply(BigDecimal.valueOf(usageMinutes))
 						.divide(BigDecimal.valueOf(60), 8, RoundingMode.HALF_UP);
-				positions.add(position(PositionKind.USAGE, "Nutzung", usageMinutes, hourlyPrice, usageAmount));
+				positions.add(position(PositionKind.USAGE, usageMinutes, hourlyPrice, usageAmount));
 			}
 			if (actualEnd.isAfter(bookedEnd.plusSeconds(300))) {
 				overtimeMinutes = roundedMinutes(Duration.between(bookedEnd, actualEnd).toSeconds());
 				BigDecimal overtimeAmount = hourlyPrice.multiply(BigDecimal.valueOf(overtimeMinutes))
 						.multiply(OVERAGE_FACTOR).divide(BigDecimal.valueOf(60), 8, RoundingMode.HALF_UP);
 				if (overtimeMinutes > 0) {
-					positions.add(position(PositionKind.OVERTIME, "Überzeit (Faktor 1.5)", overtimeMinutes,
+					positions.add(position(PositionKind.OVERTIME, overtimeMinutes,
 							hourlyPrice.multiply(OVERAGE_FACTOR), overtimeAmount));
 				}
 			}
@@ -60,15 +60,14 @@ public final class InvoicePricing {
 				.setScale(2, RoundingMode.UNNECESSARY);
 		BigDecimal rounding = roundedTotal.subtract(beforeCashRounding);
 		if (rounding.compareTo(BigDecimal.ZERO) != 0) {
-			positions.add(position(PositionKind.ROUNDING, "Rundung", null, null, rounding));
+			positions.add(position(PositionKind.ROUNDING, null, null, rounding));
 		}
 		return new Breakdown(hourlyPrice, usageMinutes, overtimeMinutes, OVERAGE_FACTOR, NO_SHOW_FACTOR, MISSING_FEE, 5,
 				positions, sum(positions));
 	}
 
-	private static Position position(PositionKind kind, String label, Long quantityMinutes, BigDecimal rate,
-			BigDecimal amount) {
-		return new Position(kind, label, quantityMinutes, rate,
+	private static Position position(PositionKind kind, Long quantityMinutes, BigDecimal rate, BigDecimal amount) {
+		return new Position(kind, kind.label(), quantityMinutes, rate,
 				amount.setScale(2, RoundingMode.HALF_UP));
 	}
 
@@ -85,13 +84,24 @@ public final class InvoicePricing {
 		return first.isBefore(second) ? first : second;
 	}
 
+	/** Kind of an invoice line with its English label; the label is not read from stored invoices. */
 	public enum PositionKind {
-		USAGE,
-		OVERTIME,
-		NO_SHOW,
-		BOOKED_USAGE,
-		MISSING_CHECKOUT_FEE,
-		ROUNDING
+		USAGE("Usage"),
+		OVERTIME("Overtime (factor 1.5)"),
+		NO_SHOW("No-show (50 %)"),
+		BOOKED_USAGE("Booked usage"),
+		MISSING_CHECKOUT_FEE("Missing check-out fee"),
+		ROUNDING("Rounding");
+
+		private final String label;
+
+		PositionKind(String label) {
+			this.label = label;
+		}
+
+		public String label() {
+			return label;
+		}
 	}
 
 	public record Position(PositionKind kind, String label, Long quantityMinutes, BigDecimal rate, BigDecimal amount) {

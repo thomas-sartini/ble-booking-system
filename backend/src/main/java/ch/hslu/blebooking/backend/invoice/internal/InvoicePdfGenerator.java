@@ -124,7 +124,7 @@ class InvoicePdfGenerator {
 		float height = width * logo.getHeight() / logo.getWidth();
 		stream.drawImage(logo, mm(25), topY(21) - height, width, height);
 		rightText(stream, bold, 11, 185, 23.5f, "BLE Booking System", BLACK);
-		rightText(stream, regular, 8, 185, 28, "Prototyp", GRAY);
+		rightText(stream, regular, 8, 185, 28, "Prototype", GRAY);
 
 		text(stream, regular, 8, 25, 44, creditorName, GRAY);
 		if (creditorSite != null && !creditorSite.isBlank()) {
@@ -141,7 +141,7 @@ class InvoicePdfGenerator {
 	}
 
 	private void drawTitle(PDPageContentStream stream, PDFont bold) throws IOException {
-		text(stream, bold, 20, 25, 85, "Rechnung", BLACK);
+		text(stream, bold, 20, 25, 85, "Invoice", BLACK);
 		stream.setStrokingColor(BLACK);
 		stream.setLineWidth(1.2f);
 		stream.moveTo(mm(25), topY(88));
@@ -153,10 +153,10 @@ class InvoicePdfGenerator {
 			String resource) throws IOException {
 		LocalDate invoiceDate = invoice.getDueDate().minusDays(30);
 		String[][] rows = {
-				{"Rechnungsnummer", invoice.getInvoiceNumber()},
-				{"Rechnungsdatum", SWISS_DATE.format(invoiceDate.atStartOfDay(SWISS_ZONE))},
-				{"Fällig am", SWISS_DATE.format(invoice.getDueDate().atStartOfDay(SWISS_ZONE))},
-				{"Buchung", "#" + invoice.getBookingId() + " · " + resource}
+				{"Invoice number", invoice.getInvoiceNumber()},
+				{"Invoice date", SWISS_DATE.format(invoiceDate.atStartOfDay(SWISS_ZONE))},
+				{"Due date", SWISS_DATE.format(invoice.getDueDate().atStartOfDay(SWISS_ZONE))},
+				{"Booking", "#" + invoice.getBookingId() + " · " + resource}
 		};
 		float y = 97;
 		for (String[] row : rows) {
@@ -168,8 +168,8 @@ class InvoicePdfGenerator {
 
 	private void drawBookingTimes(PDPageContentStream stream, PDFont regular, Instant bookedStart, Instant bookedEnd,
 			Instant actualStart, Instant actualEnd, boolean noShow) throws IOException {
-		String booked = "Gebucht " + SWISS_TIME.format(bookedStart) + "-" + timeOnly(bookedEnd);
-		String effective = noShow ? "Kein Check-in" : "Effektiv " + SWISS_TIME.format(actualStart) + "-" + timeOnly(actualEnd);
+		String booked = "Booked " + SWISS_TIME.format(bookedStart) + "-" + timeOnly(bookedEnd);
+		String effective = noShow ? "No check-in" : "Actual " + SWISS_TIME.format(actualStart) + "-" + timeOnly(actualEnd);
 		text(stream, regular, 8.5f, 25, 122, booked + "  ·  " + effective, GRAY);
 	}
 
@@ -182,14 +182,14 @@ class InvoicePdfGenerator {
 		stream.setNonStrokingColor(TABLE_HEADER);
 		stream.addRect(left, headerTop - headerHeight, right - left, headerHeight);
 		stream.fill();
-		text(stream, bold, 8.5f, 27, 136.7f, "Beschreibung", BLACK);
-		text(stream, bold, 8.5f, 110, 136.7f, "Menge", BLACK);
-		text(stream, bold, 8.5f, 137, 136.7f, "Ansatz", BLACK);
-		rightText(stream, bold, 8.5f, 183, 136.7f, "Betrag CHF", BLACK);
+		text(stream, bold, 8.5f, 27, 136.7f, "Description", BLACK);
+		text(stream, bold, 8.5f, 110, 136.7f, "Quantity", BLACK);
+		text(stream, bold, 8.5f, 137, 136.7f, "Rate", BLACK);
+		rightText(stream, bold, 8.5f, 183, 136.7f, "Amount CHF", BLACK);
 
 		float y = 144;
 		for (InvoicePricing.Position position : breakdown.positions()) {
-			String quantity = position.quantityMinutes() == null ? "" : position.quantityMinutes() + " Min.";
+			String quantity = position.quantityMinutes() == null ? "" : position.quantityMinutes() + " min";
 			String rate = position.rate() == null ? "" : money(position.rate()) + " / h";
 			text(stream, regular, 9.5f, 27, y, position.label(), BLACK);
 			text(stream, regular, 9.5f, 110, y, quantity, BLACK);
@@ -205,7 +205,7 @@ class InvoicePdfGenerator {
 	}
 
 	private void drawFooter(PDPageContentStream stream, PDFont regular) throws IOException {
-		text(stream, regular, 8.5f, 25, 178, "Zahlbar innert 30 Tagen mit dem QR-Zahlteil unten.", GRAY);
+		text(stream, regular, 8.5f, 25, 178, "Payable within 30 days using the QR payment part below.", GRAY);
 	}
 
 	private Bill createBill(Invoice invoice) {
@@ -226,7 +226,7 @@ class InvoicePdfGenerator {
 		BillFormat format = new BillFormat();
 		format.setGraphicsFormat(GraphicsFormat.PDF);
 		format.setOutputSize(OutputSize.QR_BILL_ONLY);
-		format.setLanguage(Language.DE);
+		format.setLanguage(Language.EN);
 		bill.setFormat(format);
 		return bill;
 	}

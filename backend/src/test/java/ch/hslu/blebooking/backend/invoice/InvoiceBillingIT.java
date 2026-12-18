@@ -108,17 +108,17 @@ class InvoiceBillingIT {
 		String calculationJson = jdbc.queryForObject("SELECT calculation_json::text FROM invoice WHERE booking_id = ?",
 				String.class, booking);
 		assertThat(calculationJson.replace(": ", ":").replace(", ", ","))
-				.contains("\"kind\":\"USAGE\"", "\"label\":\"Nutzung\"",
+				.contains("\"kind\":\"USAGE\"", "\"label\":\"Usage\"",
 				"\"quantityMinutes\":60", "\"rate\":60.00000000", "\"kind\":\"OVERTIME\"",
-				"\"label\":\"Überzeit (Faktor 1.5)\"", "\"quantityMinutes\":15", "\"rate\":90.000000000");
+				"\"label\":\"Overtime (factor 1.5)\"", "\"quantityMinutes\":15", "\"rate\":90.000000000");
 		Path samplePdf = Path.of("target", "invoice-sample.pdf");
 		Files.createDirectories(samplePdf.getParent());
 		Files.write(samplePdf, pdf);
 		try (var document = Loader.loadPDF(pdf)) {
 			assertThat(document.getNumberOfPages()).isEqualTo(1);
 			assertThat(new PDFTextStripper().getText(document))
-				.contains("Rechnung", "Fällig", "Max Mustermann", "Risch-Rotkreuz", "Total CHF", "CH93",
-							"Nutzung", "60 Min.", "Überzeit (Faktor 1.5)", "15 Min.", "60.00", "82.50");
+				.contains("Invoice", "Due date", "Max Mustermann", "Risch-Rotkreuz", "Total CHF", "CH93",
+							"Usage", "60 min", "Overtime (factor 1.5)", "15 min", "60.00", "82.50");
 		}
 	}
 
@@ -158,12 +158,14 @@ class InvoiceBillingIT {
 		long id = jdbc.queryForObject("SELECT id FROM invoice WHERE booking_id = ?", Long.class, booking);
 		mvc.perform(get("/invoices/{id}", id).header("Authorization", bearer(other)))
 				.andExpect(status().isNotFound());
+		// invoices stored before the English labels keep "Nutzung" in their calculation; the API still answers English
+		jdbc.update("UPDATE invoice SET calculation_json = replace(calculation_json::text, '\"Usage\"', '\"Nutzung\"')::jsonb WHERE id = ?", id);
 		mvc.perform(get("/invoices/{id}", id).header("Authorization", bearer(user)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.finalPrice").value("60.00"))
 				.andExpect(jsonPath("$.resourceName").value("Invoice Room"))
 				.andExpect(jsonPath("$.positions[0].kind").value("USAGE"))
-				.andExpect(jsonPath("$.positions[0].label").value("Nutzung"))
+				.andExpect(jsonPath("$.positions[0].label").value("Usage"))
 				.andExpect(jsonPath("$.positions[0].quantityMinutes").value(60))
 				.andExpect(jsonPath("$.positions[0].rate").value("60.00"))
 				.andExpect(jsonPath("$.positions[0].amount").value("60.00"))

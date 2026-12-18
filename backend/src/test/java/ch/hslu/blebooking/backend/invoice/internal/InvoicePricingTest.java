@@ -18,8 +18,8 @@ class InvoicePricingTest {
 		InvoicePricing.Breakdown breakdown = calculate(new BigDecimal("100.01"), null, null, null, true);
 
 		assertThat(breakdown.positions()).containsExactly(
-				position(InvoicePricing.PositionKind.NO_SHOW, "No-Show (50 %)", null, null, "50.01"),
-				position(InvoicePricing.PositionKind.ROUNDING, "Rundung", null, null, "-0.01"));
+				position(InvoicePricing.PositionKind.NO_SHOW, "No-show (50 %)", null, null, "50.01"),
+				position(InvoicePricing.PositionKind.ROUNDING, "Rounding", null, null, "-0.01"));
 		assertKinds(breakdown, InvoicePricing.PositionKind.NO_SHOW, InvoicePricing.PositionKind.ROUNDING);
 		assertThat(breakdown.total()).isEqualByComparingTo("50.00");
 		assertPositionSum(breakdown);
@@ -31,10 +31,10 @@ class InvoicePricingTest {
 				BookingEndReason.MISSING_CHECKOUT, false);
 
 		assertThat(breakdown.positions()).containsExactly(
-				position(InvoicePricing.PositionKind.BOOKED_USAGE, "Gebuchte Nutzung", null, null, "100.03"),
-				position(InvoicePricing.PositionKind.MISSING_CHECKOUT_FEE, "Gebühr fehlender Check-out", null, null,
+				position(InvoicePricing.PositionKind.BOOKED_USAGE, "Booked usage", null, null, "100.03"),
+				position(InvoicePricing.PositionKind.MISSING_CHECKOUT_FEE, "Missing check-out fee", null, null,
 						"50.00"),
-				position(InvoicePricing.PositionKind.ROUNDING, "Rundung", null, null, "0.02"));
+				position(InvoicePricing.PositionKind.ROUNDING, "Rounding", null, null, "0.02"));
 		assertKinds(breakdown, InvoicePricing.PositionKind.BOOKED_USAGE,
 				InvoicePricing.PositionKind.MISSING_CHECKOUT_FEE, InvoicePricing.PositionKind.ROUNDING);
 		assertThat(breakdown.total()).isEqualByComparingTo("150.05");
@@ -47,7 +47,7 @@ class InvoicePricingTest {
 				START.plusSeconds(6 * 60), BookingEndReason.CHECK_OUT, false);
 
 		assertThat(breakdown.positions()).containsExactly(
-				position(InvoicePricing.PositionKind.USAGE, "Nutzung", 15L, "60.00000000", "15.00"));
+				position(InvoicePricing.PositionKind.USAGE, "Usage", 15L, "60.00000000", "15.00"));
 		assertKinds(breakdown, InvoicePricing.PositionKind.USAGE);
 		assertThat(breakdown.total()).isEqualByComparingTo("15.00");
 		assertPositionSum(breakdown);
@@ -67,7 +67,7 @@ class InvoicePricingTest {
 		InvoicePricing.Breakdown sixMinutes = calculate(new BigDecimal("60.00"), START,
 				END.plusSeconds(6 * 60L), BookingEndReason.AUTO_END, false);
 		assertThat(sixMinutes.positions()).contains(
-				position(InvoicePricing.PositionKind.OVERTIME, "Überzeit (Faktor 1.5)", 15L, "90.000000000", "22.50"));
+				position(InvoicePricing.PositionKind.OVERTIME, "Overtime (factor 1.5)", 15L, "90.000000000", "22.50"));
 		assertKinds(sixMinutes, InvoicePricing.PositionKind.USAGE, InvoicePricing.PositionKind.OVERTIME);
 		assertThat(sixMinutes.total()).isEqualByComparingTo("82.50");
 		assertPositionSum(sixMinutes);
