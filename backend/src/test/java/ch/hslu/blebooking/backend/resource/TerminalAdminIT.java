@@ -13,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -297,6 +299,32 @@ class TerminalAdminIT {
 			.andExpect(jsonPath("$[2].status").value("REMOVED"));
 	}
 
+	@Test
+	void listAndStatusChangeShowTheLastStoredReceipt() throws Exception {
+		long terminal = registeredId(locker, BleTestKeys.randomPublicKeyB64u());
+		long other = registeredId(room, BleTestKeys.randomPublicKeyB64u());
+		TestData data = new TestData(jdbc);
+		long booking = data.booking(data.user("alice", "STUDENT"), locker, Instant.parse("2026-11-26T12:00:00Z"),
+				Instant.parse("2026-11-26T13:00:00Z"), "COMPLETED");
+		receipt(booking, terminal, 1, "CHECK_IN", Instant.parse("2026-11-26T12:01:00Z"));
+		receipt(booking, terminal, 3, "CHECK_OUT", Instant.parse("2026-11-26T12:30:00Z"));
+		// the latest upload need not carry the highest number (out of order, §13.2)
+		receipt(booking, terminal, 2, "CHECK_OUT", Instant.parse("2026-11-26T12:45:00Z"));
+
+		mvc.perform(get("/admin/terminals").header(HttpHeaders.AUTHORIZATION, admin()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[1].id").value(terminal))
+			.andExpect(jsonPath("$[1].lastEventNumber").value(3))
+			.andExpect(jsonPath("$[1].lastReceiptAt").value("2026-11-26T12:45:00Z"))
+			.andExpect(jsonPath("$[0].id").value(other))
+			.andExpect(jsonPath("$[0].lastEventNumber").value(nullValue()))
+			.andExpect(jsonPath("$[0].lastReceiptAt").value(nullValue()));
+		setStatus(terminal, "INACTIVE")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.lastEventNumber").value(3))
+			.andExpect(jsonPath("$.lastReceiptAt").value("2026-11-26T12:45:00Z"));
+	}
+
 	// --- TerminalDirectory ---
 
 	@Test
@@ -326,6 +354,16 @@ class TerminalAdminIT {
 		return mvc.perform(post("/admin/terminals").header(HttpHeaders.AUTHORIZATION, admin())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(json));
+	}
+
+	private void receipt(long booking, long terminal, long eventNumber, String type, Instant receivedAt) {
+		jdbc.update("""
+				INSERT INTO receipt (booking_id, terminal_id, event_number, type, operation_id, ticket_jti,
+				                     device_key_id, receipt_time, time_quality, signature, raw, received_at)
+				VALUES (?, ?, ?, ?, ?, ?, 'dkid-0123456789abcdefg', ?, 'T', 'sig', '{}'::jsonb, ?)
+				""", booking, terminal, eventNumber, type, UUID.randomUUID(),
+				"CHECK_IN".equals(type) ? UUID.randomUUID() : null, receivedAt.atOffset(ZoneOffset.UTC),
+				receivedAt.atOffset(ZoneOffset.UTC));
 	}
 
 	private long registeredId(long resourceId, String publicKey) throws Exception {

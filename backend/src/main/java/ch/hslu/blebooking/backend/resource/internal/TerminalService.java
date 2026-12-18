@@ -25,6 +25,7 @@ import ch.hslu.blebooking.backend.resource.ActiveTerminal;
 import ch.hslu.blebooking.backend.resource.ProvisioningBundle;
 import ch.hslu.blebooking.backend.resource.RegisterTerminalRequest;
 import ch.hslu.blebooking.backend.resource.RegisteredTerminal;
+import ch.hslu.blebooking.backend.resource.TerminalActivity;
 import ch.hslu.blebooking.backend.resource.TerminalAdministration;
 import ch.hslu.blebooking.backend.resource.TerminalDirectory;
 import ch.hslu.blebooking.backend.resource.TerminalDto;
@@ -48,13 +49,15 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 	private final ResourceRepository resources;
 	private final BleTicketKeys backendKeys;
 	private final AuditTrail audit;
+	private final TerminalActivity activity;
 
 	TerminalService(TerminalRepository terminals, ResourceRepository resources, BleTicketKeys backendKeys,
-			AuditTrail audit) {
+			AuditTrail audit, TerminalActivity activity) {
 		this.terminals = terminals;
 		this.resources = resources;
 		this.backendKeys = backendKeys;
 		this.audit = audit;
+		this.activity = activity;
 	}
 
 	@Override
@@ -88,7 +91,10 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 		Map<Long, String> names = resources.findAllById(all.stream().map(Terminal::getResourceId).distinct().toList())
 			.stream()
 			.collect(Collectors.toMap(Resource::getId, Resource::getName));
-		return all.stream().map(t -> toDto(t, names.get(t.getResourceId()))).toList();
+		Map<Long, TerminalActivity.Activity> activities = activity.forTerminals(all.stream().map(Terminal::getId).toList())
+			.stream()
+			.collect(Collectors.toMap(TerminalActivity.Activity::terminalId, a -> a));
+		return all.stream().map(t -> toDto(t, names.get(t.getResourceId()), activities.get(t.getId()))).toList();
 	}
 
 	@Override
@@ -108,7 +114,8 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 			audited(adminUserId, "TERMINAL_STATUS_CHANGED", terminal);
 		}
 		String resourceName = resources.findById(terminal.getResourceId()).map(Resource::getName).orElse(null);
-		return toDto(terminal, resourceName);
+		TerminalActivity.Activity last = activity.forTerminals(List.of(terminalId)).stream().findFirst().orElse(null);
+		return toDto(terminal, resourceName, last);
 	}
 
 	@Override
@@ -162,10 +169,12 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 		}
 	}
 
-	private static TerminalDto toDto(Terminal terminal, String resourceName) {
+	/** {@code last} null = no stored receipts yet. */
+	private static TerminalDto toDto(Terminal terminal, String resourceName, TerminalActivity.Activity last) {
 		String fingerprint = fingerprint(terminal.getPublicKey());
 		return new TerminalDto(terminal.getId(), terminal.getResourceId(), resourceName, terminal.getStatus(),
-				fingerprint, null, null, terminal.getCreatedAt());
+				fingerprint, last == null ? null : last.lastEventNumber(), last == null ? null : last.lastReceiptAt(),
+				terminal.getCreatedAt());
 	}
 
 	/** Same computation as a dkid; {@code null} for a key that is not valid (only legacy rows before V7). */
