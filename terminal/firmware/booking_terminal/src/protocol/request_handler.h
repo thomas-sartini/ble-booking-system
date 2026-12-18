@@ -1,7 +1,7 @@
 // request_handler.h
 //
-// The order of the messages after HELLO_ACK (docs/specs/ble/protocol.md, sections 9.1 and
-// 10.1). The session (ble_session.h) is in its state kReady; this handler keeps the protocol
+// The order of the messages after HELLO_ACK (docs/specs/ble/protocol.md). The session (ble_session.h) is in its state
+// kReady; this handler keeps the protocol
 // states inside it:
 //
 //   READY            UPDATE (once) -> UPDATE_RESULT, stay
@@ -81,7 +81,7 @@ class Handler {
   Hooks hooks_ = {};
   uint32_t connection_ = 0;
   Stage stage_ = Stage::kReady;
-  // READY accepts one UPDATE before the proof (section 10.1).
+  // READY accepts one UPDATE before the proof.
   bool updateUsed_ = false;
 };
 

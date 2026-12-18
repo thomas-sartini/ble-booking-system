@@ -111,7 +111,7 @@ class WalkInIT {
 			.andExpect(jsonPath("$.status").value("BOOKED"))
 			.andExpect(jsonPath("$.price").value("12.50"))
 			.andExpect(jsonPath("$.currency").value("CHF"))
-			.andExpect(jsonPath("$.cancellable").value(false)) // D12: the start has been reached
+			.andExpect(jsonPath("$.cancellable").value(false)) // The start has been reached
 			.andReturn();
 
 		long id = ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.id")).longValue();

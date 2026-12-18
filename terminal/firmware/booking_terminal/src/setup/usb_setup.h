@@ -1,7 +1,6 @@
 // usb_setup.h
 //
-// Setup mode and the USB provisioning commands (docs/specs/ble/protocol.md, sections 10.9
-// and 15.1).
+// Setup mode and the USB provisioning commands (docs/specs/ble/protocol.md).
 //
 // A jumper from D4 to GND during boot selects setup mode. In setup mode the LED is steady
 // blue, the terminal does not advertise and accepts all commands. In normal mode only

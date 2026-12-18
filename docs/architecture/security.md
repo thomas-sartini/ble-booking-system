@@ -69,9 +69,7 @@ The backend ticket key can be rotated: a second key is configured and distribute
 
 ## Audit log
 
-Security-relevant events are written to the audit log with actor, target, outcome and details, and can be read by admins in the web app. Logged events include: invitations, account changes and deactivation, device registration and revocation, ticket issued or denied, receipts accepted, rejected or in conflict, conflict resolution, terminal and resource changes, booking extension and admin cancellation, invoice creation and status changes, and failed emails. Tokens, passwords and keys are never written to the audit log or the application logs.
-
-**Open point:** logins, logouts and failed login attempts are not yet recorded in the audit log (requirement FR-07.03); the lockout counter is stored on the user.
+Security-relevant events are written to the audit log with actor, target, outcome and details, and can be read by admins in the web app. Logged events include: sign-in, failed sign-in, sign-out, reused refresh tokens, password resets, invitations, account changes and deactivation, device registration and revocation, ticket issued or denied, receipts accepted, rejected or in conflict, conflict resolution, terminal and resource changes, booking creation, extension, cancellation and expiry, invoice creation and status changes, and failed emails. Tokens, passwords and keys are never written to the audit log or the application logs.
 
 ## Data protection
 
@@ -86,7 +84,6 @@ Security-relevant events are written to the audit log with actor, target, outcom
 |---|---|---|
 | Terminal flash is not encrypted | Physical access reveals the terminal key | ESP32 flash encryption and secure boot |
 | No relay protection | An attacker close to both phone and terminal could forward a session | Distance bounding or UWB |
-| Login events not audited | Brute-force attempts are only visible through the lockout | Add the audit events |
 | One backend instance | In-memory rate limit for receipt uploads | Shared rate limiting |
 
 Related: [Backend architecture](backend.md) · [BLE security](../specs/ble/security.md) · [Deployment](deployment.md)

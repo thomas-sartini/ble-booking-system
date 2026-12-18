@@ -12,12 +12,12 @@ import java.util.Arrays;
 /**
  * Conversion between the two encodings of an ECDSA P-256 signature:
  * <ul>
- * <li>raw {@code r‖s}, 64 bytes, used everywhere in the BLE protocol outside JWS (docs/api/ble-protocol.md §3.2) and
+ * <li>raw {@code r‖s}, 64 bytes, used everywhere in the BLE protocol outside JWS (docs/specs/ble/protocol.md) and
  * inside JWS ES256 (RFC 7518 §3.4);</li>
  * <li>ASN.1 DER {@code SEQUENCE { INTEGER r, INTEGER s }}, produced and expected by {@code SHA256withECDSA} in
  * {@code java.security}.</li>
  * </ul>
- * Both directions require {@code r} and {@code s} in {@code [1, n−1]} (§3.3). High-S and low-S are both accepted. The
+ * Both directions require {@code r} and {@code s} in {@code [1, n−1]}. High-S and low-S are both accepted. The
  * DER parser is strict: minimal lengths and integers, no trailing bytes.
  */
 public final class EcdsaSignatures {
@@ -48,8 +48,8 @@ public final class EcdsaSignatures {
 	}
 
 	/**
-	 * Verifies an ECDSA P-256 / SHA-256 signature over a signing string (docs/api/ble-protocol.md §4). High-S and
-	 * low-S are both accepted (§3.3).
+	 * Verifies an ECDSA P-256 / SHA-256 signature over a signing string (docs/specs/ble/protocol.md). High-S and
+	 * low-S are both accepted.
 	 * @param publicKey     the signer's key, already checked to be on P-256
 	 * @param signingString the exact UTF-8 signing string
 	 * @param rawB64u       raw {@code r‖s} as {@code b64u} (86 chars)

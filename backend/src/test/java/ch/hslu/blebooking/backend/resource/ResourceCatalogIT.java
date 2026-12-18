@@ -28,7 +28,7 @@ import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
- * GET /resources and GET /resources/{id} (T-049, T-050): visibility per role (D3, D4), filters, details.
+ * GET /resources and GET /resources/{id} (T-049, T-050): visibility per role, filters, details.
  * No @Transactional, so real commits are tested.
  */
 @SpringBootTest

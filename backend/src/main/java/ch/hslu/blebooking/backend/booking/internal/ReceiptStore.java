@@ -32,7 +32,7 @@ class ReceiptStore {
 	}
 
 	/**
-	 * Stores and applies a new receipt (§13.1 steps 3–4). The booking row is locked before the receipt is stored, so
+	 * Stores and applies a new receipt. The booking row is locked before the receipt is stored, so
 	 * receipts of one booking are applied one after the other; a DUPLICATE or CONFLICT touches nothing.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)

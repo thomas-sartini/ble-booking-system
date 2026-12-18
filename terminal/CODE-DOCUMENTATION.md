@@ -6,7 +6,6 @@ is in [README.md](README.md) and in the
 [firmware README](firmware/booking_terminal/README.md).
 
 The binding specification is the [BLE Access Protocol, contract v4](../docs/specs/ble/protocol.md).
-Section numbers in this document (for example "§10.3") and in the code comments refer to it.
 
 ## Contents
 
@@ -180,7 +179,7 @@ is the write on the L2CAP channel (see [Known limits](#19-known-limits)).
 4. **USB commands.** `usb_setup::begin(setupMode)` prepares the command parser and, in setup
    mode, the steady blue LED.
 5. **Setup mode** starts only the radio (`ble_link::beginRadio`), because the hardware RNG gives
-   true random numbers only while the radio is on (§4). Nothing is advertised. `setup()` ends
+   true random numbers only while the radio is on. Nothing is advertised. `setup()` ends
    here.
 6. **Normal mode.** `beginTerminal()`:
    - `loadIdentity()` loads the configuration, the identity key and the TLS certificate from NVS
@@ -250,7 +249,7 @@ half-closed session.
 
 ## 7. Session: TLS and message framing
 
-`ble_session::Session` is the state machine of one connection (§10.1). It owns the TLS server
+`ble_session::Session` is the state machine of one connection. It owns the TLS server
 and the message framing and hands each complete message after `HELLO_ACK` to the request
 handler.
 
@@ -276,11 +275,11 @@ handler.
 no renegotiation, no compression, no session tickets or resumption, no client certificate. The
 server presents the self-signed certificate of the identity key; the app pins the terminal
 public key it got from the backend. mbedTLS 2.28 has no TLS 1.3 server and no RFC 9266
-exporter, so the proof uses the mode `NO_EXPORTER` (§8.3). The server works on byte buffers:
+exporter, so the proof uses the mode `NO_EXPORTER`. The server works on byte buffers:
 the session feeds it ciphertext from the channel and gets ciphertext to send back through the
 `send` hook.
 
-**Framing** (`json_records`, §7.3). Every message is `0x1E` + compact UTF-8 JSON + `0x0A`, body
+**Framing** (`json_records`). Every message is `0x1E` + compact UTF-8 JSON + `0x0A`, body
 at most 2048 bytes. A malformed record (no `0x1E` at the start, CR, a second `0x1E`, an empty or
 too long body, invalid UTF-8), a body that is not a JSON object with a string `t`, or a message
 still incomplete 2 s after its `0x1E` ends the connection at once, without an answer.
@@ -294,8 +293,7 @@ disconnect and after an `ERROR`.
 
 ## 8. Requests after HELLO
 
-`request_handler::Handler` keeps the protocol stages inside the session state `kReady` (§9.1,
-§10.1):
+`request_handler::Handler` keeps the protocol stages inside the session state `kReady`:
 
 | Stage | Message | Answer | Next stage |
 |---|---|---|---|
@@ -314,11 +312,11 @@ disconnect and after an `ERROR`.
 
 - There is **one `AUTH_REQ` per connection**. A new action needs a new connection.
 - Every `ERROR` ends the session (disconnect after 2 s), except `STORAGE_FULL` after a valid
-  proof, which keeps it open so that the phone can carry receipts away (§9.7).
+  proof, which keeps it open so that the phone can carry receipts away.
 - A request rejected after `AUTH_REQ` is signalled on the box through the `rejected` hook
   (red, or yellow for `DOOR_OPEN`).
 - `RESULT` carries only the receipt of this operation. An `AUTO_END` receipt written in the same
-  commit stays in the queue for `SYNC` (§9.5).
+  commit stays in the queue for `SYNC`.
 - `execute()` dispatches the authenticated request to the `checkIn`, `checkOut` or `query` hook.
 
 ## 9. Authorization: ticket, challenge and proof
@@ -329,7 +327,7 @@ disconnect and after an `ERROR`.
 
 `op` must be a lowercase UUID and `act` one of the three actions, otherwise `BAD_MESSAGE`.
 
-**CHECK_IN** (`requestCheckIn`) verifies the ticket (§10.2). The first failure wins:
+**CHECK_IN** (`requestCheckIn`) verifies the ticket. The first failure wins:
 
 | Step | Check | Error |
 |---|---|---|
@@ -340,7 +338,7 @@ disconnect and after an `ERROR`.
 | 5 | `nbf − 30 ≤ now ≤ exp + 30` | `TICKET_NOT_YET_VALID`, `TICKET_EXPIRED` |
 | 6 | `dpk` is a valid P-256 point | `TICKET_INVALID` |
 
-A **known `op`** is a retry (§9.3): steps 4 and 5 are skipped, so a phone whose first attempt
+A **known `op`** is a retry: steps 4 and 5 are skipped, so a phone whose first attempt
 was committed can still get its receipt after the ticket expired. Then the `preflightCheckIn`
 hook asks the records whether the `op` conflicts with a saved operation (`OP_CONFLICT`).
 
@@ -357,7 +355,7 @@ On success the terminal sends `CHALLENGE` with 32 random bytes from the hardware
 ### PROOF
 
 The `PROOF` must carry the same `op` and a 64-byte signature (`BAD_MESSAGE` otherwise). The
-signature is verified over the proof string (§4):
+signature is verified over the proof string:
 
 ```
 BLEBK4|PROOF|-|<challenge>|<op>|<act>|<bid>|<tid>|<rid>|<jti or ->
@@ -370,8 +368,7 @@ or not.
 
 ## 10. Records (ledger)
 
-`ledger::Ledger` holds everything the terminal must remember about loans (§3.4, §9.6,
-§10.3–§10.5). It knows nothing about the hardware: it reads and writes through the
+`ledger::Ledger` holds everything the terminal must remember about loans. It knows nothing about the hardware: it reads and writes through the
 `ledger::Store` interface, which `FlashStore` implements on LittleFS and the tests implement in
 memory.
 
@@ -408,7 +405,7 @@ the time quality: `T` with a trusted clock, `U` otherwise.
 
 | When | Check | Error |
 |---|---|---|
-| before the challenge | the ticket checks of the authorization (section 9), including clock and time window for a new `op` | `TICKET_*`, `TIME_UNTRUSTED`, … |
+| before the challenge | the ticket checks of the authorization, including clock and time window for a new `op` | `TICKET_*`, `TIME_UNTRUSTED`, … |
 | before the challenge | known `op` with another action, `bid` or device key | `OP_CONFLICT` |
 | after the proof | known `op`: send the saved receipt again, no new event, latch not moved | – |
 | after the proof | clock not trusted, or `now` outside `nbf − 30 … exp + 30` (checked again) | `TIME_UNTRUSTED`, `TICKET_NOT_YET_VALID`, `TICKET_EXPIRED` |
@@ -418,19 +415,18 @@ the time quality: `T` with a trusted clock, `U` otherwise.
 | after the proof | an active loan that is not overdue | `RESOURCE_IN_USE` |
 | after the proof | an overdue loan and the door is not closed | `DOOR_OPEN` |
 
-The checks after the proof run in this order, as §10.3 step 2 requires: idempotency lookup,
+The checks after the proof run in this order: idempotency lookup,
 ticket time and clock, capacity, then the other local conditions. Capacity comes before
 `TICKET_USED` and the loan checks, so a full queue always answers `STORAGE_FULL` and the phone
 can drain it with `SYNC`.
 
-A loan is **overdue** when the clock is trusted and `now > bend + 900` (§10.4). A check-in over
+A loan is **overdue** when the clock is trusted and `now > bend + 900`. A check-in over
 an overdue loan first writes an `AUTO_END` event for the old loan, then the `CHECK_IN`, both in
 the same commit. Usually the terminal has ended the loan on its own before (below).
 
 ### AUTO_END without a check-in
 
-`commitAutoEnd()` ends an overdue loan without any request. The terminal calls it once a second
-(section 11). It does nothing without an overdue loan, so an untrusted clock never ends a loan.
+`commitAutoEnd()` ends an overdue loan without any request. The terminal calls it once a second. It does nothing without an overdue loan, so an untrusted clock never ends a loan.
 Otherwise the queue must have room (fewer than 200 unacknowledged events, `STORAGE_FULL`) and the
 door must be closed (`DOOR_OPEN`). Then it signs one `AUTO_END` receipt (`op = -`, `jti = -`,
 `bid` and `dkid` of the loan, `ts = now`) and writes the event file and the state without the
@@ -498,7 +494,7 @@ the latch moves.
   latch stays released and the next try follows after 60 s.
 - **Start-up:** an active loan releases the latch. Without a loan an open door is released first,
   so that it can be closed, and then locked.
-- After every committed event `lastSeenTime` is stored (§10.5).
+- After every committed event `lastSeenTime` is stored.
 
 ### Box hardware
 
@@ -508,7 +504,7 @@ the latch moves.
 |---|---|
 | `latch` | `lock()` / `release()` attach the servo (pulses 500–2400 µs), set 100° or 10°, and switch the signal off after 600 ms. A new command during a move takes over at once. There is no position feedback. |
 | `door` | D2 with internal pull-up, LOW = closed. `closed()` is true after 500 ms of closed readings without a break; `openNow()` is the raw reading, used to abort a lock at once. A broken wire reads as open. |
-| `feedback` | The signals of §10.7, below. A new signal replaces the running one. |
+| `feedback` | The signals listed below. A new signal replaces the running one. |
 
 | Situation | LED | Buzzer |
 |---|---|---|
@@ -524,7 +520,7 @@ the latch moves.
 
 `applyVerifiedUpdate()` is called with an `UPDATE` whose signature, type and terminal ID were
 already checked by `terminal_update`. It ignores the whole update if it is older than the last
-accepted one or if its `ack` is negative or beyond the newest event (§10.6). Otherwise it applies
+accepted one or if its `ack` is negative or beyond the newest event. Otherwise it applies
 the time (`terminal_clock::applyVerifiedTime`), stores `iat` and `ack` in NVS **before** pruning,
 and then prunes the records.
 
@@ -538,7 +534,7 @@ and then prunes the records.
 ## 12. Clock
 
 `terminal_clock` reads the DS3231; `clock_policy` holds the rules so the tests can check them
-without hardware (§10.6).
+without hardware.
 
 - **Trust at boot.** `TRUSTED` only if the DS3231 answers, its oscillator never stopped, and it
   is not behind `lastSeenTime`. Without a stored `lastSeenTime` (never provisioned) the clock is
@@ -565,7 +561,7 @@ without hardware (§10.6).
 | TLS session, challenge, authorization for SYNC | RAM only, wiped at disconnect | `ble_session`, `authorization`, `request_handler` |
 
 Every NVS value is one entry, which NVS writes atomically. Every save is read back and compared.
-NVS and flash are **not encrypted** in the prototype (§10.8).
+NVS and flash are **not encrypted** in the prototype.
 
 The upload over DFU writes only the app, never the partition table. The firmware therefore uses
 the `ffat` data partition of the default partition scheme (9.4 MB) for LittleFS. With another
@@ -573,8 +569,7 @@ scheme the mount fails and every check-in is refused.
 
 ## 14. Setup mode and provisioning
 
-Setup mode (jumper D4 to GND at boot) is the only way to give the terminal its identity (§10.9,
-§15.1). The LED is steady blue and nothing is advertised.
+Setup mode (jumper D4 to GND at boot) is the only way to give the terminal its identity. The LED is steady blue and nothing is advertised.
 
 Commands are one JSON object per line at 115200 baud; each gets one JSON line as answer. Log
 lines start with `[`.
@@ -598,8 +593,8 @@ ECDSA-SHA256 by the identity key.
 |---|---|
 | `p256` | `sha256`, `generateKeyPair`, `keyPairMatches`, `isValidPublicKey`, `sign` (RFC 6979), `verify`, `wipe`. Keys are raw: private 32 bytes, public 65 bytes uncompressed, signatures 64 bytes `r‖s`. |
 | `hardware_random` | `ready()` is true while the BLE controller runs; `fill()` calls `esp_fill_random`. |
-| `b64u` | strict base64url without padding: rejects padding, whitespace and non-canonical trailing bits (§3.2). |
-| `jws` | compact JWS with ES256: exact header, known `kid`, signature, JSON claims (§6). |
+| `b64u` | strict base64url without padding: rejects padding, whitespace and non-canonical trailing bits. |
+| `jws` | compact JWS with ES256: exact header, known `kid`, signature, JSON claims. |
 | `terminal_update` | `verifyAndParseSignedUpdate`: `typ bk-update+jwt`, own `tid`, integer `iat` and `ack`, `iat` not older than the last accepted one. Changes nothing. |
 
 Buffers with secrets (private keys, challenges, signatures) are wiped with `p256::wipe` as soon
@@ -658,7 +653,7 @@ README.
   hangs until it is reset.
 - **BLE start-up failures** (stack, TX power, L2CAP server, GATT) are not retried; the terminal
   needs a reset.
-- **No flash or NVS encryption** in the prototype (§10.8): whoever opens the box can read the
+- **No flash or NVS encryption** in the prototype: whoever opens the box can read the
   identity key over USB.
 - **No latch position feedback.** The servo has no sensor; the box cannot tell whether the latch
   sits in the hook.

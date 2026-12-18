@@ -1,12 +1,12 @@
-"""Reference terminal (§8, §9, §10) as a transport-independent state machine.
+"""Reference terminal as a transport-independent state machine.
 
 Used by the in-memory simulation and by ``fake-terminal``. It models the
 protocol logic (state machine, ticket checks, op log, loans, AUTO_END, clock,
 receipts, rate limit), not hardware. Storage is in memory; a failed atomic
 write can be injected with ``fail_next_write``.
 
-Implements contract v0.4 (idempotent retry of a known ``op`` in §9.3, clock
-never moved backwards in §10.6, rate limit timing in §10.1).
+Implements contract v0.4 (idempotent retry of a known ``op``, clock
+never moved backwards, rate limit timing).
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ class Rng:
 
 
 class Clock:
-    """Terminal clock: RTC (``rtc()``, epoch seconds) plus an offset set by updates (§10.6)."""
+    """Terminal clock: RTC (``rtc()``, epoch seconds) plus an offset set by updates."""
 
     def __init__(self, rtc: Callable[[], int] = lambda: int(time.time()), trusted: bool = True):
         self.rtc = rtc
@@ -105,7 +105,7 @@ class Terminal:
     mono: Callable[[], float] = time.monotonic
     rng: Rng = field(default_factory=Rng)
 
-    # persistent state (§10.5)
+    # persistent state
     loan: dict | None = None
     events: list = field(default_factory=list)  # all receipts, en ascending
     oplog: dict = field(default_factory=dict)  # op -> {bid, act, dkid, dpk, receipt, related}
@@ -137,7 +137,7 @@ class Terminal:
     def connect(self, plaintext: bool = False) -> "TerminalSession":
         return TerminalSession(self, plaintext=plaintext)
 
-    # ------------------------------------------------------------ rate limit (§10.1)
+    # ------------------------------------------------------------ rate limit
 
     def note_error(self, code: str) -> None:
         if code not in RATE_COUNTED:
@@ -153,7 +153,7 @@ class Terminal:
     def rate_limited(self) -> bool:
         return self.mono() < self._refuse_until
 
-    # ------------------------------------------------------------ clock and updates (§10.6)
+    # ------------------------------------------------------------ clock and updates
 
     def apply_update(self, token) -> bool:
         """Apply a terminal update; invalid or old updates are ignored silently."""
@@ -171,17 +171,17 @@ class Terminal:
             self.clock.set(iat)
             self.clock.trusted = True
         elif iat > self.clock.now():
-            self.clock.set(iat)  # forward only; a TRUSTED clock never goes back (§10.6)
+            self.clock.set(iat)  # forward only; a TRUSTED clock never goes back
         self.last_update_iat = iat
         return True
 
     def is_overdue(self, loan: dict) -> bool:
         return self.clock.trusted and self.clock.now() > loan["bend"] + OVERDUE_GRACE
 
-    # ------------------------------------------------------------ ticket (§10.2)
+    # ------------------------------------------------------------ ticket
 
     def verify_ticket(self, token, retry: bool = False) -> tuple[str | None, dict | None]:
-        """§10.2 in order. ``retry=True`` (known ``op``, §9.3) runs only steps 1-3 and 6."""
+        """Checks in order. ``retry=True`` (known ``op``) runs only steps 1-3 and 6."""
         try:
             _, c = jws_verify(token, TYP_TICKET, self.backend_keys)
         except JwsError:
@@ -278,7 +278,7 @@ class TerminalSession:
 
     def handle(self, message: bytes) -> list[bytes]:
         if self.closed or self.state == "PROCESSING":
-            return []  # ignored (§10.1)
+            return []  # ignored
         if self.state == "AWAIT_HELLO":
             return self._on_hello(message)
         try:
@@ -286,7 +286,7 @@ class TerminalSession:
         except CryptoError:
             return self._disconnect("decryption failure")
         if self._rate_limited:
-            # §10.1: the first message after HELLO_ACK is answered with RATE_LIMITED.
+            # The first message after HELLO_ACK is answered with RATE_LIMITED.
             return self._error("RATE_LIMITED")
         try:
             msg = parse_json_object(plaintext)
@@ -305,12 +305,12 @@ class TerminalSession:
         return self._error("BAD_MESSAGE")
 
     def check_timeouts(self) -> list[bytes]:
-        """Call periodically. Only the challenge timeout produces an answer (§10.1)."""
+        """Call periodically. Only the challenge timeout produces an answer."""
         if self.state == "AWAIT_PROOF" and self.t.mono() - self.challenge_at > CHALLENGE_TTL:
             return self._error("CHALLENGE_EXPIRED")
         return []
 
-    # ------------------------------------------------------------ handshake (§8.1)
+    # ------------------------------------------------------------ handshake
 
     def _on_hello(self, message: bytes) -> list[bytes]:
         try:
@@ -356,7 +356,7 @@ class TerminalSession:
         self.state = "CLOSING"
         return [json_bytes({"t": "ERROR", "code": code})]
 
-    # ------------------------------------------------------------ SYNC (§9.2)
+    # ------------------------------------------------------------ SYNC
 
     def _on_sync(self, msg: dict) -> list[bytes]:
         self.synced = True
@@ -371,7 +371,7 @@ class TerminalSession:
         }
         return [self._send(out)]
 
-    # ------------------------------------------------------------ AUTH_REQ (§9.3)
+    # ------------------------------------------------------------ AUTH_REQ
 
     def _on_auth_req(self, msg: dict) -> list[bytes]:
         op, act = msg.get("op"), msg.get("act")
@@ -388,9 +388,9 @@ class TerminalSession:
             return self._error("BAD_MESSAGE")
 
         if saved is not None:
-            # §9.3 retry of a known operation: no new-op checks; compare, then CHALLENGE.
+            # Retry of a known operation: no new-op checks; compare, then CHALLENGE.
             if act == "CHECK_IN":
-                code, c = t.verify_ticket(msg["ticket"], retry=True)  # §10.2 steps 1-3, 6
+                code, c = t.verify_ticket(msg["ticket"], retry=True)  # checks 1-3, 6
                 if code:
                     return self._error(code)
                 request = (act, c["bid"], make_dkid(b64u_decode(c["dpk"], 65)))
@@ -402,7 +402,7 @@ class TerminalSession:
                 return self._error("OP_CONFLICT")
             self.pending = {"op": op, "act": act, "bid": saved["bid"], "dpk": saved["dpk"], "dkid": saved["dkid"], "jti": jti}
         elif act == "CHECK_IN":
-            code, c = t.verify_ticket(msg["ticket"])  # §10.2 steps 1-6, includes the clock
+            code, c = t.verify_ticket(msg["ticket"])  # all checks, includes the clock
             if code:
                 return self._error(code)
             dpk = c["dpk"]
@@ -442,7 +442,7 @@ class TerminalSession:
                 return "DOOR_OPEN"
         return None
 
-    # ------------------------------------------------------------ PROOF (§9.4) and processing (§10.3)
+    # ------------------------------------------------------------ PROOF and processing
 
     def _on_proof(self, msg: dict) -> list[bytes]:
         t, p = self.t, self.pending
@@ -487,7 +487,7 @@ class TerminalSession:
                 return self._error(code)
             en = t.last_event + 1
             new_events = []
-            if t.loan is not None:  # overdue + door closed, checked above (§10.4)
+            if t.loan is not None:  # overdue + door closed, checked above
                 old = t.loan
                 related = t._receipt(en, None, "AUTO_END", old["bid"], old["dkid"], None, now)
                 new_events.append(related)
@@ -504,7 +504,7 @@ class TerminalSession:
             new_events = [receipt]
             new_loan = None
 
-        # One atomic write (§10.3 step 4).
+        # One atomic write.
         if t.fail_next_write:
             t.fail_next_write = False
             return self._error("STORAGE_ERROR")
@@ -521,7 +521,7 @@ class TerminalSession:
         if p["act"] == "CHECK_IN":
             t.used_jti[p["jti"]] = p["exp"]
             t.checked_in_bids.add(p["bid"])
-        # Only after the write: latch, feedback, RESULT (§10.3 step 5).
+        # Only after the write: latch, feedback, RESULT.
         t.latch = "released" if p["act"] == "CHECK_IN" else "locked"
         t.feedback.append(("success", p["act"]))
         return self._result(receipt, [related] if related else None)

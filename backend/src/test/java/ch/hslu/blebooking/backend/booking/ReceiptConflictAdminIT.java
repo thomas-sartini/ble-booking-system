@@ -42,8 +42,8 @@ import ch.hslu.blebooking.backend.common.TestJwt;
 import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 
 /**
- * GET /admin/receipt-conflicts?status=OPEN and POST /admin/receipt-conflicts/{id}/resolve (docs/api/ble-protocol.md
- * §12.4, §13.2, §13.5). Receipts are inserted with SQL; how they get their conflict reason is covered by
+ * GET /admin/receipt-conflicts?status=OPEN and POST /admin/receipt-conflicts/{id}/resolve
+ * (docs/specs/api/rest-api.md). Receipts are inserted with SQL; how they get their conflict reason is covered by
  * {@link ReceiptApplicationIT}. No @Transactional, so real commits are tested.
  */
 @SpringBootTest

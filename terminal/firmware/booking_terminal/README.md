@@ -21,7 +21,7 @@ This README covers building, flashing, provisioning and testing. **How the code 
 - [Advertising content](#advertising-content)
 - [Tests](#tests)
 - [Check with a BLE scanner](#check-with-a-ble-scanner)
-- [Open points](#open-points)
+- [Known limits](#known-limits)
 
 ## Toolchain
 
@@ -37,7 +37,7 @@ This README covers building, flashing, provisioning and testing. **How the code 
 The Bluedroid `BLE` library of the board package has no API for L2CAP credit-based channels,
 which protocol v4 needs, so the terminal uses NimBLE-Arduino. mbedTLS 2.28 has no TLS 1.3 server
 and no RFC 9266 exporter, so the terminal uses the TLS 1.2 compatibility profile and the proof
-mode `NO_EXPORTER` (protocol sections 8.1 and 8.3). The apps must be configured the same way.
+mode `NO_EXPORTER`. The apps must be configured the same way.
 
 ## Build and flash
 
@@ -119,15 +119,15 @@ provisioning.
 
 ## Setup mode and provisioning
 
-Setup mode is selected at boot with a **jumper wire from D4 to GND** (protocol section 10.9). D4 is
+Setup mode is selected at boot with a **jumper wire from D4 to GND**. D4 is
 the pin label printed on the Nano (GPIO 7); the firmware uses the internal pull-up, so without the
 jumper the terminal boots normally. The pin is only read at boot.
 
 In setup mode the LED is steady blue and the terminal does not advertise. The BLE stack still runs,
 because the hardware random number generator delivers true random numbers only while the radio
-is on (protocol section 4).
+is on.
 
-Provisioning (protocol section 15.1):
+Provisioning:
 
 1. Set the jumper, connect USB and restart the terminal. The log shows `[setup] SETUP MODE`.
 2. Send `{"cmd":"keygen"}` and copy `publicKey`.
@@ -170,7 +170,7 @@ Every refused command answers `{"ok":false,"error":"<code>"}`:
 
 Every `provision` creates a new TLS certificate for the existing identity key (same key, new
 serial and validity). A terminal provisioned with an older firmware has no certificate and must be
-provisioned again. **NVS is not encrypted in the prototype** (protocol section 10.8): someone who
+provisioned again. **NVS is not encrypted in the prototype**: someone who
 opens the box can read the identity key over USB. No answer and no log line contains the private
 key.
 
@@ -229,8 +229,7 @@ development build: a terminal that is not provisioned does not advertise.
 | Address | Fixed public address of the board; it is not an identifier |
 
 The team chose −24 dBm on 2026-11-20 so that mainly phones close to the terminal see it.
-It reduces the range but sets no sharp limit; the app decides the distance by RSSI
-(contract section 6).
+It reduces the range but sets no sharp limit; the app decides the distance by RSSI.
 
 ## Tests
 
@@ -260,7 +259,7 @@ The compiler is taken from `CXX` (and `CC` for mbedTLS, derived from `CXX` if no
 an installed compiler, `pip install ziglang` and `CXX="python -m ziglang c++"` work too. The tests
 build with `-Wall -Wextra -Werror` and end with `<n> checks, 0 failures`.
 
-The vector file still describes BLE v1 as well (protocol section 17). Its handshake and encrypted
+The vector file still describes BLE v1 as well. Its handshake and encrypted
 frames are not used for v4; the `PROOF` signatures of the tests are made over the `BLEBK4` string
 with the TEST-ONLY device key of the vector file.
 
@@ -311,8 +310,7 @@ anyone with a USB cable could open the box with it.
 ### With the app
 
 The radio path (PSM, L2CAP channel, TLS, `HELLO`) needs a phone that opens L2CAP channels.
-Windows cannot, so the `bleak`-based reference tool in `tools/ble-ref` has not been ported to v4
-(protocol section 17). Test with the mobile app.
+Windows cannot, so the `bleak`-based reference tool in `tools/ble-ref` has not been ported to v4. Test with the mobile app.
 
 ## Check with a BLE scanner
 
@@ -331,7 +329,7 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
 7. Disconnect: the terminal ends the connection after 10 s without an L2CAP channel; the log
    shows `Phone disconnected` and the device is visible again.
 
-## Open points
+## Known limits
 
 - **Blocking write:** NimBLE-Arduino 2.6.0 waits without a time limit for new credits when the
   phone has used up its credits, and a disconnect does not end that wait. If a phone disconnects
@@ -339,6 +337,6 @@ Use a standard BLE scanner app on a phone, e.g. nRF Connect:
   1 KB for the TLS handshake, under 1 KB per answer), so a phone rarely runs out of credits.
 - **BLE stack or TX power failure:** if the BLE stack cannot start or the TX power cannot be set,
   the terminal needs a reset; it does not retry by itself.
-- **Link diagnostics** are on by default (`kLinkDiagnostics`); switch them off once the link is
-  considered stable.
-- **No flash or NVS encryption** in the prototype (protocol section 10.8, D-S14).
+- **Link diagnostics** are on by default (`kLinkDiagnostics`); set the switch to `false` for a
+  quiet log.
+- **No flash or NVS encryption** in the prototype.

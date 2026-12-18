@@ -41,7 +41,7 @@ import ch.hslu.blebooking.backend.ticket.TicketIssuing;
 import ch.hslu.blebooking.backend.ticket.TicketResponse;
 
 /**
- * The BLE audit actions of docs/api/ble-protocol.md §13.5 that are written outside the receipt upload: one entry per
+ * The BLE audit actions of docs/architecture/security.md that are written outside the receipt upload: one entry per
  * action, with the documented details and never a ticket, key or signature. RECEIPT_ACCEPTED and RECEIPT_REJECTED
  * are covered by ReceiptUploadIT.
  */

@@ -19,14 +19,14 @@ import ch.hslu.blebooking.backend.booking.BookingFinished;
 import ch.hslu.blebooking.backend.booking.BookingStatus;
 
 /**
- * Ends one overdue booking (docs/api/ble-protocol.md §13.3, D-S7), in its own transaction:
+ * Ends one overdue booking (docs/specs/ble/recovery-and-sync.md), in its own transaction:
  * <ul>
  * <li>BOOKED and {@code now > end} → NO_SHOW;</li>
  * <li>CHECKED_IN and {@code now > end + 24 h} → COMPLETED, {@code actual_end = end}, MISSING_CHECKOUT.</li>
  * </ul>
  * The booking row is locked and its status read again under the lock, so a receipt applied at the same time (it
  * locks the same row, {@link ReceiptStore}) either comes first and the job leaves the booking alone, or comes second
- * and sees the new status (LATE_SYNC / LATE_CHECKOUT, §13.2). BookingFinished is published in the same transaction,
+ * and sees the new status (LATE_SYNC / LATE_CHECKOUT). BookingFinished is published in the same transaction,
  * so it exists exactly when the transition was committed.
  * <p>
  * Audited by the system (no actor, FR-07.03) as BOOKING_NO_SHOW or BOOKING_MISSING_CHECKOUT (bookingId, ownerId).
@@ -34,7 +34,7 @@ import ch.hslu.blebooking.backend.booking.BookingStatus;
 @Service
 class BookingExpiry {
 
-	/** A checked-in booking is completed this long after its end without an end receipt (D-S7). */
+	/** A checked-in booking is completed this long after its end without an end receipt. */
 	static final Duration MISSING_CHECKOUT_AFTER = Duration.ofHours(24);
 
 	private static final Logger log = LoggerFactory.getLogger(BookingExpiry.class);

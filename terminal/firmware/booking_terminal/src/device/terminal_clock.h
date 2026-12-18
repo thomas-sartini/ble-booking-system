@@ -1,7 +1,7 @@
 // terminal_clock.h
 //
 // The terminal clock: a DS3231 on I2C (SDA = A4, SCL = A5), UTC in Unix seconds
-// (docs/specs/ble/protocol.md, section 10.6).
+// (docs/specs/ble/protocol.md).
 //
 // The clock is TRUSTED only if the DS3231 answers, has not lost power and does not run
 // behind the last time the terminal has seen (lastSeenTime in NVS). The rules themselves are
@@ -28,10 +28,10 @@ bool now(int64_t* time);
 // Returns false if the clock could not be set or read back.
 bool set(int64_t time);
 
-// Applies the time of a verified terminal update (terminal_update.h, section 10.6): a
+// Applies the time of a verified terminal update (terminal_update.h): a
 // TRUSTED clock is moved forward to `iat` if it is behind, never backwards. An UNTRUSTED
 // clock is left alone and stays UNTRUSTED: updates can be replayed, so an iat is no proof of
-// the current time (section 10.6, clock recovery limitation); only provisioning over USB
+// the current time (clock recovery limitation); only provisioning over USB
 // makes it TRUSTED again. Returns false if the clock had to be set and could not be set.
 bool applyVerifiedTime(int64_t iat);
 

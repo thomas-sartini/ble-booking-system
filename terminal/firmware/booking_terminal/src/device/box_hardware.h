@@ -1,7 +1,7 @@
 // box_hardware.h
 //
 // The latch servo, the door contact and the feedback (RGB LED, buzzer) of the box
-// (docs/hardware/assembly.md, docs/specs/ble/protocol.md section 10.7).
+// (docs/hardware/assembly.md, docs/specs/ble/protocol.md).
 // Nothing here blocks: every module is driven by update() from loop(). The decisions when
 // to move the latch are in access_control.cpp.
 
@@ -41,7 +41,7 @@ namespace feedback {
 
 // Normal mode only; setup mode keeps its steady blue LED.
 void begin();
-// Signals of section 10.7. A new signal replaces the one that is running.
+// Feedback signals. A new signal replaces the one that is running.
 void success(uint32_t nowMs);   // green 3 s, 1 short beep
 void rejected(uint32_t nowMs);  // red 2 s, 3 short beeps
 void doorOpen(uint32_t nowMs);  // yellow 3 s, 2 long beeps

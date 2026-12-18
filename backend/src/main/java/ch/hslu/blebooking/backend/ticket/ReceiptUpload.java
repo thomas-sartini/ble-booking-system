@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.backend.ticket;
 
 /**
- * Receipt upload by any authenticated user as a courier (docs/api/ble-protocol.md §12.3, §13.1).
+ * Receipt upload by any authenticated user as a courier (docs/specs/api/rest-api.md).
  */
 public interface ReceiptUpload {
 

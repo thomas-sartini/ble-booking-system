@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.backend.resource;
 
 /**
- * The current terminal of a resource in the admin view: the one that is not REMOVED (at most one, D-S8).
+ * The current terminal of a resource in the admin view: the one that is not REMOVED (at most one).
  *
  * @param id     {@code tid}
  * @param status ACTIVE or INACTIVE

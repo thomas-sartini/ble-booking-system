@@ -1,36 +1,36 @@
 // authorization.h
 //
-// Authorization of CHECK_IN, CHECK_OUT and QUERY on the terminal (docs/specs/ble/protocol.md,
-// sections 4, 9.3, 9.4 and 10.2): checks AUTH_REQ (and the ticket of a CHECK_IN), asks the
+// Authorization of CHECK_IN, CHECK_OUT and QUERY on the terminal (docs/specs/ble/protocol.md):
+// checks AUTH_REQ (and the ticket of a CHECK_IN), asks the
 // records whether the action may happen, creates the CHALLENGE and checks the PROOF. The
 // result is an authenticated request for the records (ledger::CheckIn, ledger::CheckOut or
 // ledger::Query); executing it (atomic write, latch, feedback) happens in access_control.h.
 //
-// CHECK_IN, ticket checks, first failure wins (section 10.2):
+// CHECK_IN, ticket checks, first failure wins:
 //   1. JWS format, alg, typ, known kid, signature, claim types  -> TICKET_INVALID
 //   2. act == CHECK_IN                                         -> TICKET_INVALID
 //   3. own tid and rid                                         -> WRONG_TERMINAL
 //   4. clock TRUSTED                                           -> TIME_UNTRUSTED
 //   5. nbf - 30 <= now <= exp + 30          -> TICKET_NOT_YET_VALID / TICKET_EXPIRED
 //   6. dpk is a point on P-256                                 -> TICKET_INVALID
-// A retry of a known op skips steps 4 and 5 (section 9.3): it may carry an expired or used
+// A retry of a known op skips steps 4 and 5: it may carry an expired or used
 // ticket and only gets its saved receipt. Then the preflight of the records runs (used jti,
 // booking, loan, door, queue; for a known op only the comparison with the saved operation).
 // The PROOF is verified with the dpk of the ticket.
 //
-// CHECK_OUT: AUTH_REQ carries `bid` instead of a ticket (section 11.2). There is no ticket
+// CHECK_OUT: AUTH_REQ carries `bid` instead of a ticket. There is no ticket
 // and no clock check, so a CHECK_OUT also works with an UNTRUSTED clock and for a device
-// the backend has revoked since the check-in (section 10.6). The preflight of the records
+// the backend has revoked since the check-in. The preflight of the records
 // decides (NO_ACTIVE_LOAN, OP_CONFLICT) and gives the key that must sign the PROOF: the
-// device key of the loan, or for a known op the key saved with the operation (section 9.4).
+// device key of the loan, or for a known op the key saved with the operation.
 // The PROOF string carries act CHECK_OUT, the bid of the request and jti "-".
 //
-// QUERY: AUTH_REQ carries only the op of an earlier CHECK_IN or CHECK_OUT (section 9.3). The
+// QUERY: AUTH_REQ carries only the op of an earlier CHECK_IN or CHECK_OUT. The
 // records must know the op (NOT_FOUND) and give its booking and the device key saved with
 // it; that key must sign the PROOF. The PROOF string carries act QUERY, the saved bid and
 // jti "-". A QUERY never changes anything.
 //
-// The proof is verified in the NO_EXPORTER mode (cb "-", section 8.3): mbedTLS 2.28 has no
+// The proof is verified in the NO_EXPORTER mode (cb "-"): mbedTLS 2.28 has no
 // TLS exporter, so the challenge alone binds the proof to this TLS connection; it is used
 // once and dies with the connection.
 //
@@ -52,7 +52,7 @@ namespace authorization {
 
 constexpr size_t kChallengeLength = 32;
 constexpr size_t kChallengeText = b64u::encodedLength(kChallengeLength);
-constexpr uint32_t kChallengeLifetimeMs = 10000;  // section 9.4
+constexpr uint32_t kChallengeLifetimeMs = 10000;
 
 struct Hooks {
   // Current time (Unix seconds) and whether the clock is TRUSTED. Returns false if the clock
@@ -80,7 +80,7 @@ struct Terminal {
 
 enum class Action : uint8_t { kNone, kCheckIn, kCheckOut, kQuery };
 
-// True for a lowercase UUID in the 8-4-4-4-12 form (section 3.1).
+// True for a lowercase UUID in the 8-4-4-4-12 form.
 bool isUuid(const char* text);
 
 class Authorization {

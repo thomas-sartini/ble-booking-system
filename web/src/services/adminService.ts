@@ -13,6 +13,7 @@ export const ADMIN_PAGE_SIZE = 20
 export const MAX_BULK_INVITATIONS = 200
 
 // ble-protocol.md §12.4. ADMIN only; other roles get 403 FORBIDDEN.
+// docs/specs/api/rest-api.md. ADMIN only; other roles get 403 FORBIDDEN.
 export const adminService = {
   listTerminals(signal?: AbortSignal) {
     return apiRequest<Terminal[]>('/admin/terminals', { signal })

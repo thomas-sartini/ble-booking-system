@@ -61,7 +61,7 @@ std::string freshState() {
   return text;
 }
 
-// Keeps used ticket IDs until exp + 10 min, but always the newest 64 (section 3.4).
+// Keeps used ticket IDs until exp + 10 min, but always the newest 64.
 void pruneJtis(JsonArray jtis, int64_t now) {
   size_t count = jtis.size();
   for (size_t i = 0; i < jtis.size() && count > kMinUsedJtis;) {
@@ -196,7 +196,7 @@ const char* Ledger::preflightCheckIn(const CheckIn& checkIn) const {
 }
 
 // The conditions of a new CHECK_IN, checked after a valid PROOF and after the idempotency
-// lookup, in the order of section 10.3: ticket time and trusted clock, queue capacity, then
+// lookup, in this order: ticket time and trusted clock, queue capacity, then
 // the other local conditions.
 const char* Ledger::checkConditionsCheckIn(const CheckIn& checkIn,
                                             const Conditions& conditions) const {
@@ -224,7 +224,7 @@ const char* Ledger::checkConditionsCheckIn(const CheckIn& checkIn,
   return nullptr;
 }
 
-// A known op must describe the same CHECK_IN: act, bid and device key (section 10.3).
+// A known op must describe the same CHECK_IN: act, bid and device key.
 const char* Ledger::checkOperation(const CheckIn& checkIn, Operation* operation,
                                    bool* known) const {
   *known = findOperation(checkIn.op, operation);
@@ -242,7 +242,7 @@ const char* Ledger::preflightCheckOut(CheckOut* checkOut) {
   if (!ready_ || checkOut == nullptr) return "STORAGE_ERROR";
   Operation operation;
   if (findOperation(checkOut->op, &operation)) {
-    // A retry: compare act and bid (section 9.3), then the key saved with the operation.
+    // A retry: compare act and bid, then the key saved with the operation.
     if (operation.act != 'O' || operation.bookingId != checkOut->bookingId) return "OP_CONFLICT";
     return readSavedKey(operation, checkOut->devicePublicKey) ? nullptr : "STORAGE_ERROR";
   }
@@ -453,7 +453,7 @@ bool Ledger::queryResult(const char* op, JsonDocument* result) {
          savedResult(operation, result);
 }
 
-// Signs a receipt (sections 4 and 9.6) and fills its JSON fields.
+// Signs a receipt and fills its JSON fields.
 bool Ledger::buildReceipt(int64_t eventNumber, const char* op, const char* act, int64_t bookingId,
                           const char* dkid, const char* jti, int64_t time, bool trusted,
                           JsonObject receipt) {

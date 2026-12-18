@@ -22,7 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import ch.hslu.blebooking.backend.TestcontainersConfiguration;
 
 /**
- * V6 on a database that already has devices (docs/api/ble-protocol.md §13.6): migrates a separate database to V5,
+ * V6 on a database that already has devices (docs/architecture/data-model.md): migrates a separate database to V5,
  * inserts devices like before, then migrates to V6.
  */
 @SpringBootTest

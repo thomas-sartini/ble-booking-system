@@ -3,7 +3,7 @@ import type {
 } from '../services/types'
 import { resourceDetails } from './fixtures'
 
-// In-memory devices, terminals and receipt conflicts of the mock backend (ble-protocol.md §12.1, §12.4).
+// In-memory devices, terminals and receipt conflicts of the mock backend (docs/specs/api/rest-api.md).
 // Tests reset it after every test (src/test/setup.ts).
 
 interface StoredTerminal extends Terminal {

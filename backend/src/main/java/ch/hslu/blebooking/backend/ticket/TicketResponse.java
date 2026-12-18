@@ -3,7 +3,7 @@ package ch.hslu.blebooking.backend.ticket;
 import java.time.Instant;
 
 /**
- * Response of POST /bookings/{id}/tickets (docs/api/ble-protocol.md §12.2).
+ * Response of POST /bookings/{id}/tickets (docs/specs/api/rest-api.md).
  *
  * @param ticket         check-in ticket, JWS {@code bk-ticket+jwt}
  * @param expiresAt      the ticket's {@code exp}

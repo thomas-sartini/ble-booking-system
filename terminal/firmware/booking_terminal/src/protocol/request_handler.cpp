@@ -132,7 +132,7 @@ void Handler::handleProof(Session& session, JsonObjectConst request, uint32_t no
   const char* error = execute(&result);
   authorization_->clear();
   if (error != nullptr && strcmp(error, "STORAGE_FULL") == 0) {
-    // Section 9.7: after a valid proof, STORAGE_FULL keeps the session open for SYNC.
+    // After a valid proof, STORAGE_FULL keeps the session open for SYNC.
     JsonDocument answer;
     answer["t"] = "ERROR";
     answer["code"] = error;
@@ -144,7 +144,7 @@ void Handler::handleProof(Session& session, JsonObjectConst request, uint32_t no
     session.fail(error, nowMs);
     return;
   }
-  // Section 9.5: only the receipt of this operation; an AUTO_END goes out by SYNC.
+  // Only the receipt of this operation; an AUTO_END goes out by SYNC.
   JsonDocument answer;
   answer["t"] = "RESULT";
   answer["receipt"] = result["receipt"];

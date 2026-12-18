@@ -33,10 +33,10 @@ import ch.hslu.blebooking.backend.resource.TerminalStatus;
 import ch.hslu.blebooking.backend.resource.UpdateTerminalStatusRequest;
 
 /**
- * Terminal registration, provisioning bundle and status changes (docs/api/ble-protocol.md §12.4, §15) and the
+ * Terminal registration, provisioning bundle and status changes (docs/specs/api/rest-api.md) and the
  * terminal lookup for other modules.
  * <p>
- * One not-REMOVED terminal per resource (D-S8) is guaranteed by the partial unique index of V7. A registration locks
+ * One not-REMOVED terminal per resource is guaranteed by the partial unique index of V7. A registration locks
  * the resource row first, so concurrent registrations for the same resource run one after the other and the second
  * one gets {@code TERMINAL_EXISTS} instead of a constraint violation.
  */
@@ -132,7 +132,7 @@ class TerminalService implements TerminalAdministration, TerminalDirectory {
 			.map(t -> new RegisteredTerminal(t.getId(), t.getResourceId(), t.getPublicKey(), t.getStatus()));
 	}
 
-	/** Audit log entry (§13.5): tid, resourceId, status; never the public key. */
+	/** Audit log entry: tid, resourceId, status; never the public key. */
 	private void audited(long adminUserId, String action, Terminal terminal) {
 		audit.record(new AuditEntry(adminUserId, action, "TERMINAL", terminal.getId(), AuditOutcome.SUCCESS,
 				Map.of("tid", terminal.getId(), "resourceId", terminal.getResourceId(), "status",

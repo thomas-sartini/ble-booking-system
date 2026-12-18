@@ -66,6 +66,6 @@ Every page handles the same four states in the same way: loading indicator, erro
 | Component and page tests | Pages, dialogs, role-dependent visibility, error handling, time helpers | Vitest, Testing Library, MSW |
 | End-to-end tests | Login, booking as student and staff, conflicts, session handling against a running backend | Playwright |
 
-The GitHub pipeline runs linting (oxlint), the type check and build, and all component tests for every pull request. The end-to-end tests are run locally before a release, because they need a backend with a database.
+The GitHub pipeline runs linting (oxlint), the type check and build, and all component tests for every pull request. The end-to-end tests are run locally before a release, because they need a backend with a database. They are described in [end-to-end tests](end-to-end-tests.md#web-booking-flows).
 
 Code: [`web`](../../web) · API: [REST API](../specs/api/rest-api.md)

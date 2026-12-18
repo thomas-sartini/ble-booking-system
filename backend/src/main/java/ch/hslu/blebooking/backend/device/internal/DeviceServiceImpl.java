@@ -28,7 +28,7 @@ import ch.hslu.blebooking.backend.device.RegisterDeviceRequest;
 import ch.hslu.blebooking.backend.device.RegisteredDevice;
 
 /**
- * Device registration, listing and revocation (docs/api/ble-protocol.md §12.1) and the device lookup for other
+ * Device registration, listing and revocation (docs/specs/api/rest-api.md) and the device lookup for other
  * modules.
  * <p>
  * The key ID is unique over all users (V6). A registration inserts with {@code ON CONFLICT (key_id) DO NOTHING}, so
@@ -108,7 +108,7 @@ class DeviceServiceImpl implements DeviceService, DeviceDirectory {
 		}
 	}
 
-	/** Audit log entry (docs/api/ble-protocol.md §13.5): deviceId and keyId, never the public key. */
+	/** Audit log entry (docs/architecture/security.md): deviceId and keyId, never the public key. */
 	private void audited(long userId, String action, Device device) {
 		audit.record(new AuditEntry(userId, action, "DEVICE", device.getId(), AuditOutcome.SUCCESS,
 				Map.of("deviceId", device.getId(), "keyId", device.getKeyId())));

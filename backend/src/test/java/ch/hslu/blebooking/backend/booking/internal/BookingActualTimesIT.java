@@ -38,8 +38,8 @@ import ch.hslu.blebooking.backend.common.TestJwt;
 import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 
 /**
- * actualStart, actualEnd and endReason in GET /bookings and GET /bookings/{id} (docs/api/ble-protocol.md §14): null
- * for a new booking, set by the receipts (§13.2) and by the MISSING_CHECKOUT job (§13.3), in the booking zone like
+ * actualStart, actualEnd and endReason in GET /bookings and GET /bookings/{id} (docs/architecture/web.md): null
+ * for a new booking, set by the receipts and by the MISSING_CHECKOUT job, in the booking zone like
  * start and end.
  */
 @SpringBootTest

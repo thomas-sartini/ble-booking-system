@@ -18,7 +18,7 @@ test('student: browse, book, see it, cancel, slot is free again', async ({ page,
   await expect(page.getByRole('heading', { name: 'Resource catalog' })).toBeVisible()
   await expect(page.getByText('Student User')).toBeVisible()
 
-  // US-02.01: catalog visibility (D4) and filters
+  // US-02.01: catalog visibility and filters
   await expect(page.getByRole('link', { name: /Cargo Bike 1/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Project Room D2.14/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /3D Printer Lab/ })).toHaveCount(0)
@@ -102,13 +102,13 @@ test('student: browse, book, see it, cancel, slot is free again', async ({ page,
   expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull()
 })
 
-test('student: a staff-only resource behaves as not existing (D4)', async ({ page, request }) => {
+test('student: a staff-only resource behaves as not existing', async ({ page, request }) => {
   const session = await apiLogin(request, 'student')
   await seedSession(page, session, '/resources/3')
   await expect(page.getByRole('alert')).toContainText('This resource or booking is not available.')
 })
 
-test('student: a booking of another user is not visible (D13)', async ({ request }) => {
+test('student: a booking of another user is not visible', async ({ request }) => {
   const student = await apiLogin(request, 'student')
   const response = await request.get('http://localhost:8080/bookings/999999', {
     headers: { Authorization: `Bearer ${student.accessToken}` },

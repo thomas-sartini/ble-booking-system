@@ -38,7 +38,7 @@ async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 2
         raise SystemExit("fake-terminal needs 'bless': pip install -r requirements-peripheral.txt") from exc
 
     loop = asyncio.get_running_loop()
-    # Neutral display name, no tid (§7.1, D-S13); the terminal is identified only by HELLO_ACK.
+    # Neutral display name, no tid; the terminal is identified only by HELLO_ACK.
     server = BlessServer(name=name, loop=loop)
     state: dict = {"session": None, "rx": Reassembler(), "subscribed": 0}
     outbox: asyncio.Queue = asyncio.Queue()
@@ -92,7 +92,7 @@ async def serve(terminal: Terminal, plaintext: bool = False, chunk_size: int = 2
     tx = server.get_characteristic(TX_UUID)
     try:
         while True:
-            # Challenge timeout (§10.1).
+            # Challenge timeout.
             session = state["session"]
             if session is not None:
                 for out in session.check_timeouts():

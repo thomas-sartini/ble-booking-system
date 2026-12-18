@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Public API for creating, reading, extending and cancelling the current user's bookings (contract §4).
+ * Public API for creating, reading, extending and cancelling the current user's bookings.
  * Errors are thrown as {@link ch.hslu.blebooking.backend.common.error.ApiException}.
  */
 public interface BookingService {
@@ -37,13 +37,13 @@ public interface BookingService {
 	/**
 	 * Cancels one of the user's bookings and publishes {@link BookingCancelled}. Does nothing if it is
 	 * already CANCELLED. NOT_FOUND if unknown or not owned, INVALID_STATUS if not BOOKED, CHANGE_WINDOW_CLOSED if
-	 * the check-in window (start − 10 min) has opened (D12).
+	 * the check-in window (start − 10 min) has opened.
 	 */
 	void cancel(long bookingId, long userId);
 
 	/**
 	 * Any booking by id, without ownership check. Only for other modules such as notifications, which act on
-	 * behalf of the owner; never use it for user-facing endpoints (D13).
+	 * behalf of the owner; never use it for user-facing endpoints.
 	 */
 	Optional<OwnedBooking> findById(long bookingId);
 

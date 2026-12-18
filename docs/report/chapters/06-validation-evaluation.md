@@ -33,50 +33,38 @@ The assignment asks for tests of the security mechanisms and of the BLE integrat
 
 ## End-to-End Test
 
-The end-to-end test runs the most demanding scenario on real devices: a user forgets to check out, and the next user arrives. It covers check-in, check-out, the automatic end of a loan, the upload of another user's receipt and the invoices. The test was run with the prototype box, the hosted backend and web app, and an Android phone. The same steps are repeated with an iPhone. The [test record](https://github.com/thomas-sartini/ble-booking-system/blob/main/terminal/firmware/booking_terminal/tests/e2e-auto-end/README.md) contains the terminal log, screenshots and photos.
-
-<!-- Author: Fill in the iOS results and the date of the iOS run. -->
+The end-to-end test runs the most demanding scenario on real devices: a user forgets to check out, and the next user arrives. It covers check-in, check-out, the automatic end of a loan, the upload of another user's receipt and the invoices. The test was run with the prototype box, the hosted backend and web app, and an Android phone. The same steps were repeated with an iPhone. The [test record](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/architecture/end-to-end-tests.md#automatic-end-of-an-overdue-loan) contains the terminal log, screenshots and photos.
 
 | # | Step | Expected result | Android | iOS |
 |:-|:--------|:----------|:--|:--|
-| 1 | User A checks in | The latch opens and the booking is checked in | Pass | **TBD** |
-| 2 | User A leaves the door open after the booking end | No signal during the 15 minutes of grace | Pass | **TBD** |
-| 3 | 15 minutes after the booking end | The box warns with a yellow LED and beeps | Pass | **TBD** |
-| 4 | User B checks in while the door is open | Refused, the latch does not move | Pass | **TBD** |
-| 5 | The door is closed | The terminal ends loan A by itself and locks the latch | Pass | **TBD** |
-| 6 | User B checks in again | Accepted, the app uploads the receipt of loan A | Pass | **TBD** |
-| 7 | The admin opens booking A | Completed at the time the terminal ended it, marked for the admin | Pass | **TBD** |
-| 8 | User B checks out | The latch locks and booking B is completed | Pass | **TBD** |
-| 9 | Both invoices are created | One invoice per booking, based on the recorded use | Pass | **TBD** |
-| 10 | The box is switched off and on | The latch stays locked and no event is repeated | Pass | **TBD** |
+| 1 | User A checks in | The latch opens and the booking is checked in | Pass | Pass |
+| 2 | User A leaves the door open after the booking end | No signal during the 15 minutes of grace | Pass | Pass |
+| 3 | 15 minutes after the booking end | The box warns with a yellow LED and beeps | Pass | Pass |
+| 4 | User B checks in while the door is open | Refused, the latch does not move | Pass | Pass |
+| 5 | The door is closed | The terminal ends loan A by itself and locks the latch | Pass | Pass |
+| 6 | User B checks in again | Accepted, the app uploads the receipt of loan A | Pass | Pass |
+| 7 | The admin opens booking A | Completed at the time the terminal ended it, marked for the admin | Pass | Pass |
+| 8 | User B checks out | The latch locks and booking B is completed | Pass | Pass |
+| 9 | Both invoices are created | One invoice per booking, based on the recorded use | Pass | Pass |
+| 10 | The box is switched off and on | The latch stays locked and no event is repeated | Pass | Pass |
 
 : End-to-end test
 
-All steps passed on Android. Booking A was billed until the terminal ended the loan, without the fee for a missing check-out, and no receipt was lost or counted twice. Cases that take more than a day are covered by the backend integration tests.
+All steps passed on Android and on iOS. Booking A was billed until the terminal ended the loan, without the fee for a missing check-out, and no receipt was lost or counted twice. Cases that take more than a day are covered by the backend integration tests.
 
 ## Requirements Validation
 
-Each [requirement](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/requirements.md) is verified by at least one component test, a security test or the end-to-end test. Of the 40 requirements, 35 are met and 5 are only partly met:
+Each [requirement](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/requirements.md) is verified by at least one component test, a security test or the end-to-end test. Of the 40 requirements, 37 are met and 3 are only partly met:
 
 | Requirement | What is missing | Reason |
 |:----|:------|:------|
 | FR-03.04: resource information in the app (Optional) | The app shows the bookings and the resource information needed at the terminal, but not the full resource details | The app is the key at the terminal. Resources are browsed and booked in the web app. |
 | FR-04.03: extend a booking | A booking can be extended only until 10 minutes before its start, not during use | The terminal learns the booking end from the ticket, before check-in. An extension during use would not reach the offline terminal, which ends the loan by itself after the original end. |
-| FR-07.01: emails | No email is sent when a booking is extended | <!-- Author: confirm the reason. --> Not finished within the project time. |
-| FR-07.03: audit log | Sign-in, sign-out and failed sign-ins, and the creation and cancellation of a booking by its owner, are not recorded | <!-- Author: confirm the reason. --> Not finished within the project time. |
 | NFR-01.05: data access and secrets | A phone receives the signed receipts of other users during synchronization, and a modified app could read their IDs and times. Invitation and password reset emails contain token links. | The offline terminal can send its receipts only through the next phone. The receipts contain no names. The email links are the only way to deliver an invitation or a reset, and each link works only once and expires. |
 
 : Requirements that are only partly met
 
-All [expected results](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/expected-results.md) agreed with the stakeholders are achieved, except the following:
-
-| Expected result | Status | Reason |
-|:------|:---|:------|
-| ER-17: audit trail | In progress | FR-07.03 is only partly met |
-| ER-18: email notifications | In progress | FR-07.01 is only partly met |
-| ER-19, ER-20, ER-22: documentation | In progress | <!-- Author: update before the submission. --> The technical documentation and this report are not finished yet |
-
-: Expected results that are not yet achieved
+All [expected results](https://github.com/thomas-sartini/ble-booking-system/blob/main/docs/project/expected-results.md) agreed with the stakeholders are achieved. Four of them are achieved with documented limitations: the prototype as a whole (ER-01), the protection of the BLE communication (ER-13), the email notifications (ER-18) and the validation of the security requirements (ER-20).
 
 \newpage
 
@@ -88,4 +76,4 @@ The research question asked how a user's identity can be linked to a reservation
 2. **Reliable start and end times.** The terminal takes the times from its own clock and stores them before the latch moves, also when a check-out is forgotten. Nobody can change these times, but the backend receives them only when the next phone uploads the receipt.
 3. **Invoices from the recorded usage.** The backend creates exactly one invoice per booking from the times in the receipts. The billing tests and the end-to-end test confirm this. Cases that take more than a day were tested only with a simulated clock.
 
-The record-keeping is not complete, because the audit log does not record sign-ins and the bookings of users (FR-07.03). The end-to-end test ran once per platform, with one terminal and one phone, and there was no test with real users and no load test. The results therefore show that the concept works for a prototype, not that the system is ready for operation.
+The end-to-end test ran once per platform, with one terminal and one phone, and there was no test with real users and no load test. The results therefore show that the concept works for a prototype, not that the system is ready for operation.

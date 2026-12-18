@@ -1,4 +1,4 @@
-"""Crypto suite (§4, §8.2, §8.3): P-256 keys, raw ECDSA, ECDH, HKDF, AES-128-GCM."""
+"""Crypto suite: P-256 keys, raw ECDSA, ECDH, HKDF, AES-128-GCM."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def generate_private_key() -> ec.EllipticCurvePrivateKey:
 
 
 def public_bytes(key: ec.EllipticCurvePrivateKey | ec.EllipticCurvePublicKey) -> bytes:
-    """SEC1 uncompressed, 65 bytes (§3.2)."""
+    """SEC1 uncompressed, 65 bytes."""
     if isinstance(key, ec.EllipticCurvePrivateKey):
         key = key.public_key()
     return key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
@@ -52,7 +52,7 @@ def public_b64u(key) -> str:
 
 
 def load_public_key(data: bytes) -> ec.EllipticCurvePublicKey:
-    """Parse and validate a 65-byte uncompressed P-256 point (§3.3)."""
+    """Parse and validate a 65-byte uncompressed P-256 point."""
     if len(data) != 65 or data[0] != 0x04:
         raise CryptoError("public key must be 65 bytes, uncompressed (0x04 || X || Y)")
     try:
@@ -88,7 +88,7 @@ def load_private_key_pem(pem: bytes) -> ec.EllipticCurvePrivateKey:
 
 
 def sign_raw(key: ec.EllipticCurvePrivateKey, message: bytes, deterministic: bool = False) -> bytes:
-    """ECDSA-SHA256, raw ``r || s`` (64 bytes, §3.2).
+    """ECDSA-SHA256, raw ``r || s`` (64 bytes).
 
     ``deterministic=True`` uses RFC 6979 so that generated vector files are
     reproducible. Receivers must accept any valid signature.
@@ -99,7 +99,7 @@ def sign_raw(key: ec.EllipticCurvePrivateKey, message: bytes, deterministic: boo
 
 
 def verify_raw(public_key: ec.EllipticCurvePublicKey, message: bytes, signature: bytes) -> bool:
-    """Verify a raw ``r || s`` signature. ``r`` and ``s`` must be in [1, n-1] (§3.3)."""
+    """Verify a raw ``r || s`` signature. ``r`` and ``s`` must be in [1, n-1]."""
     if len(signature) != 64:
         return False
     r = int.from_bytes(signature[:32], "big")
@@ -135,7 +135,7 @@ def raw_to_der(raw: bytes) -> bytes:
 
 
 def ecdh(private_key: ec.EllipticCurvePrivateKey, peer_public: ec.EllipticCurvePublicKey) -> bytes:
-    """``Z``: 32-byte X coordinate of the shared point (§8.2)."""
+    """``Z``: 32-byte X coordinate of the shared point."""
     return private_key.exchange(ec.ECDH(), peer_public)
 
 
@@ -148,12 +148,12 @@ INFO_T2A = b"BLEBK1 t2a"
 
 
 def session_keys(z: bytes, th: bytes) -> tuple[bytes, bytes]:
-    """``(kA2T, kT2A)``; ``th`` is the raw 32-byte SHA-256 of the HS string (§8.2)."""
+    """``(kA2T, kT2A)``; ``th`` is the raw 32-byte SHA-256 of the HS string."""
     return hkdf_sha256(z, th, INFO_A2T, 16), hkdf_sha256(z, th, INFO_T2A, 16)
 
 
 def gcm_nonce(counter: int) -> bytes:
-    """``0x00000000 || counter (uint64, big endian)`` (§8.3)."""
+    """``0x00000000 || counter (uint64, big endian)``."""
     if not 0 <= counter < 2**64:
         raise CryptoError("counter out of range")
     return b"\x00\x00\x00\x00" + counter.to_bytes(8, "big")
@@ -172,7 +172,7 @@ def gcm_decrypt(key: bytes, counter: int, data: bytes) -> bytes:
 
 
 class Channel:
-    """One direction pair of the secure channel with strict counters (§8.3).
+    """One direction pair of the secure channel with strict counters.
 
     ``plaintext=True`` is Stage 1 / ``BLE_PLAINTEXT_DEV`` mode: messages pass
     unchanged. Never use it against a release build.

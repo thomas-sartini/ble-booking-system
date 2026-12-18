@@ -63,8 +63,8 @@ At that time the sketches printed their messages in German, the return command o
 - The Nano must never get power from the laptop and from the adapter at the same time. For tests, the USB-C cable of the box stays unplugged.
 - These tests use the Serial Monitor. Bluetooth is not part of them; the BLE tests of the terminal firmware are described in its README.
 
-## Remaining checks
+## Not tested
 
-| Area | Check |
+| Area | What was not tested |
 |---|---|
-| Long run | Leave the box powered for several days and compare the clock with the real time. Check how long the backup cell keeps the clock running without power. |
+| Long run | A run of several days comparing the clock with the real time, and how long the backup cell keeps the clock running without power. |

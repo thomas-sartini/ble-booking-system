@@ -20,17 +20,17 @@ public enum ErrorCode {
 	OUTSIDE_AVAILABILITY(HttpStatus.CONFLICT),
 	/** A BOOKED booking can no longer be extended or cancelled: the check-in window (start − 10 min) has opened. */
 	CHANGE_WINDOW_CLOSED(HttpStatus.CONFLICT),
-	/** The device key is registered by another user (docs/api/ble-protocol.md §12.1). */
+	/** The device key is registered by another user (docs/specs/api/rest-api.md). */
 	DEVICE_EXISTS(HttpStatus.CONFLICT),
-	/** The device is unknown, foreign or revoked when a ticket is requested (§12.2). */
+	/** The device is unknown, foreign or revoked when a ticket is requested. */
 	DEVICE_REVOKED(HttpStatus.CONFLICT),
-	/** The resource already has an ACTIVE or INACTIVE terminal (§12.4, D-S8). */
+	/** The resource already has an ACTIVE or INACTIVE terminal. */
 	TERMINAL_EXISTS(HttpStatus.CONFLICT),
-	/** A ticket was requested for a booking that is not BOOKED (§12.2). */
+	/** A ticket was requested for a booking that is not BOOKED. */
 	BOOKING_NOT_ACTIVE(HttpStatus.CONFLICT),
-	/** A ticket was requested outside start − 10 min … end − 10 min (§12.2, D-S3). */
+	/** A ticket was requested outside start − 10 min … end − 10 min. */
 	OUTSIDE_CHECKIN_WINDOW(HttpStatus.CONFLICT),
-	/** The booked resource has no ACTIVE terminal (§12.2). */
+	/** The booked resource has no ACTIVE terminal. */
 	NO_TERMINAL(HttpStatus.CONFLICT),
 	/** The email or username is already registered (invitations, accepting an invitation). */
 	USER_EXISTS(HttpStatus.CONFLICT),

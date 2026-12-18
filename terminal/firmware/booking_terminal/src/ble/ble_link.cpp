@@ -91,7 +91,7 @@ void push(Event event) {
 // GAP connection events.
 class ServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* s, NimBLEConnInfo& info) override {
-    // One connection at a time (section 7.1). NimBLE clears its advertising flag before this
+    // One connection at a time. NimBLE clears its advertising flag before this
     // callback, so the loop may have started advertising again in between: stop it here, and
     // end any second connection that got in through that gap.
     NimBLEDevice::getAdvertising()->stop();
@@ -176,7 +176,7 @@ ServerCallbacks serverCallbacks;
 ChannelCallbacks channelCallbacks;
 PsmCallbacks psmCallbacks;
 
-// -24 dBm for advertising and connections (discovery contract section 6).
+// -24 dBm for advertising and connections (discovery specification).
 bool setPower() {
   return NimBLEDevice::setPowerLevel(ble_config::kTxPowerLevel, ESP_BLE_PWR_TYPE_DEFAULT) &&
          NimBLEDevice::setPowerLevel(ble_config::kTxPowerLevel, ESP_BLE_PWR_TYPE_ADV);
@@ -239,7 +239,7 @@ bool begin(const char* label) {
     return false;
   }
 
-  // Advertising packet (discovery contract 5.1): flags, complete list of 128-bit UUIDs.
+  // Advertising packet (discovery specification): flags, complete list of 128-bit UUIDs.
   uint8_t advertising[3 + 2 + ble_uuid::kLength] = {2, kAdTypeFlags,
                                                      kFlagsGeneralDiscoverableLeOnly,
                                                      1 + ble_uuid::kLength,

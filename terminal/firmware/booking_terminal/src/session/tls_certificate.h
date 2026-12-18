@@ -1,7 +1,7 @@
 // tls_certificate.h
 //
-// The TLS server certificate of the terminal (docs/specs/ble/protocol.md, sections 8.2, 10.5
-// and 10.9): a self-signed X.509 v3 certificate for the existing P-256 identity key,
+// The TLS server certificate of the terminal (docs/specs/ble/protocol.md): a self-signed X.509 v3 certificate for the
+// existing P-256 identity key,
 // created on the terminal during provisioning. No CA and no Internet are involved; the
 // app trusts the certificate only because its public key equals the terminal key it got
 // from the backend.
@@ -29,7 +29,7 @@ namespace tls_certificate {
 
 // Room for the DER encoding; a certificate as above has about 400 bytes.
 constexpr size_t kMaxDerLength = 640;
-// About 10 years (section 8.2: "proposed: 10 years").
+// About 10 years.
 constexpr int64_t kValiditySeconds = 3652LL * 24 * 60 * 60;
 
 // Creates the certificate for the identity key pair. `notBefore` is the trusted

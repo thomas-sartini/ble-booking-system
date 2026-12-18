@@ -5,7 +5,7 @@ import java.util.Base64;
 import java.util.regex.Pattern;
 
 /**
- * Strict base64url without padding ({@code b64u}, docs/api/ble-protocol.md §3.2).
+ * Strict base64url without padding ({@code b64u}, docs/specs/ble/protocol.md).
  * <p>
  * The decoder rejects padding ({@code =}), {@code +}, {@code /}, whitespace, impossible lengths and non-canonical
  * encodings (unused trailing bits not zero), so every byte array has exactly one accepted string.

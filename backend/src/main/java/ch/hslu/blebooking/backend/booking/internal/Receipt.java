@@ -21,11 +21,11 @@ import ch.hslu.blebooking.backend.booking.TerminalReceipt;
 import ch.hslu.blebooking.backend.booking.TimeQuality;
 
 /**
- * Maps the table receipt: one signed terminal event (docs/api/ble-protocol.md §9.6, §13.6), unique per terminal and
+ * Maps the table receipt: one signed terminal event (docs/specs/ble/protocol.md), unique per terminal and
  * event number. Other modules refer to it only by its id.
  * <p>
  * Fields stored as columns are the ones the backend queries; {@code raw} keeps the receipt exactly as uploaded, so
- * the signature can be checked again and a duplicate can be compared with the stored one (§13.1 step 3).
+ * the signature can be checked again and a duplicate can be compared with the stored one.
  */
 @Entity
 @Table(name = "receipt")
@@ -82,7 +82,7 @@ public class Receipt {
 		// for JPA
 	}
 
-	/** A new receipt without conflict. The caller has checked the signature and the format (§13.1). */
+	/** A new receipt without conflict. The caller has checked the signature and the format. */
 	Receipt(Long bookingId, Long terminalId, long eventNumber, ReceiptType type, UUID operationId, UUID ticketJti,
 			String deviceKeyId, Instant receiptTime, TimeQuality timeQuality, String signature, String raw,
 			Instant receivedAt) {
@@ -108,9 +108,9 @@ public class Receipt {
 	}
 
 	/**
-	 * Whether the upload carries the same signed content as this stored event (§13.1 step 3). Terminal and event number
+	 * Whether the upload carries the same signed content as this stored event. Terminal and event number
 	 * are equal by lookup and {@code rid} is the terminal's resource. The signature is not compared: both were verified
-	 * with the terminal key, and the same content may come with another valid encoding (high-S, §3.3).
+	 * with the terminal key, and the same content may come with another valid encoding (high-S).
 	 */
 	boolean hasSameContentAs(TerminalReceipt other) {
 		return Objects.equals(bookingId, other.bookingId())
@@ -124,7 +124,7 @@ public class Receipt {
 
 	/**
 	 * Sets the conflict reason, {@code null} = none. A changed reason is a new conflict for the admin, so an earlier
-	 * resolution is dropped; e.g. OUT_OF_ORDER becomes none or AUTO_END once the CHECK_IN arrives (§13.2).
+	 * resolution is dropped; e.g. OUT_OF_ORDER becomes none or AUTO_END once the CHECK_IN arrives.
 	 * @return whether the reason changed
 	 */
 	boolean updateConflict(ReceiptConflictReason reason) {
@@ -137,7 +137,7 @@ public class Receipt {
 	}
 
 	/**
-	 * Marks the conflict as resolved by an admin (§12.4). Only a receipt with a conflict reason can be resolved; an
+	 * Marks the conflict as resolved by an admin. Only a receipt with a conflict reason can be resolved; an
 	 * already resolved one keeps its time.
 	 * @return whether it was open before
 	 */

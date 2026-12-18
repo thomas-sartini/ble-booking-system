@@ -1,7 +1,7 @@
 import { apiRequest } from './apiClient'
 import type { Device } from './types'
 
-// ble-protocol.md §12.1. Registration (POST /devices) is done by the mobile app, not the web.
+// docs/specs/api/rest-api.md. Registration (POST /devices) is done by the mobile app, not the web.
 export const deviceService = {
   listDevices(signal?: AbortSignal) {
     return apiRequest<Device[]>('/devices', { signal })

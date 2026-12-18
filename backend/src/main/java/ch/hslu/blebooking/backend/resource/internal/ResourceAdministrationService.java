@@ -167,7 +167,7 @@ class ResourceAdministrationService implements ResourceAdministration {
 
 	private void saveWindows(long resourceId, ValidResource valid) {
 		for (ValidResource.Window w : valid.windows()) {
-			// D2: 0 = Monday ... 6 = Sunday
+			// 0 = Monday ... 6 = Sunday
 			availabilities.save(new Availability(resourceId, (short) (w.dayOfWeek().getValue() - 1), w.start(),
 					w.end(), w.permittedRole()));
 		}

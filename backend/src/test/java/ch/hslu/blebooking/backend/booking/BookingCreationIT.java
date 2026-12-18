@@ -44,7 +44,7 @@ import ch.hslu.blebooking.backend.common.TestData;
 import ch.hslu.blebooking.backend.common.TestJwt;
 
 /**
- * POST /bookings (T-052, T-053): every rule of the validation order in contract §4, price (D11),
+ * POST /bookings (T-052, T-053): every rule of the validation order of the API, price,
  * persistence and the BookingConfirmed event. Dates are relative to today in Europe/Zurich.
  * No @Transactional, so real commits are tested.
  */
@@ -169,7 +169,7 @@ class BookingCreationIT {
 		book(me, "STUDENT", oddRoom, iso(day, "08:15"), iso(day, "08:45")).andExpect(status().isCreated());
 	}
 
-	// --- price (D11) ---
+	// --- price ---
 
 	@Test
 	void priceIsPricePerHourTimesHoursRoundedHalfUp() throws Exception {

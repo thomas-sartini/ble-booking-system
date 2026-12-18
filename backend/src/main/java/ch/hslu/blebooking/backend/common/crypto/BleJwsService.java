@@ -19,10 +19,10 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
 /**
- * Signs and verifies the backend-signed objects of the BLE protocol (docs/api/ble-protocol.md §6): JWS compact
+ * Signs and verifies the backend-signed objects of the BLE protocol (docs/specs/ble/protocol.md): JWS compact
  * serialization, {@code alg ES256}, header exactly {@code {"alg":"ES256","kid":"<kid>","typ":"<typ>"}}.
  * <p>
- * Signing always uses the current key. Verification follows §3.3: exactly three strict {@code b64u} parts, header
+ * Signing always uses the current key. Verification requires exactly three strict {@code b64u} parts, header
  * with exactly {@code alg}, {@code kid} and {@code typ}, {@code alg} exactly {@code ES256} (so {@code none} and every
  * other algorithm are rejected), the expected {@code typ}, a known {@code kid}, {@code r} and {@code s} in
  * {@code [1, n−1]} and a valid signature. Claim checks (times, IDs) belong to the caller.

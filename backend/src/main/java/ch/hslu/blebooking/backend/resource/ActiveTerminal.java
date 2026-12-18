@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.backend.resource;
 
 /**
- * The ACTIVE terminal of a resource, for other modules (e.g. the ticket endpoint, §12.2).
+ * The ACTIVE terminal of a resource, for other modules (e.g. the ticket endpoint).
  *
  * @param id         {@code tid}
  * @param resourceId {@code rid}

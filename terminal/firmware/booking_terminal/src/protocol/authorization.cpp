@@ -19,7 +19,7 @@ constexpr char kCheckIn[] = "CHECK_IN";
 constexpr char kCheckOut[] = "CHECK_OUT";
 constexpr char kQuery[] = "QUERY";
 constexpr char kNoJti[] = "-";
-// Channel binding of the proof (section 8.3). mbedTLS 2.28 has no RFC 9266 exporter, so the
+// Channel binding of the proof. mbedTLS 2.28 has no RFC 9266 exporter, so the
 // terminal is built for the NO_EXPORTER mode: cb is the literal "-". It is a build setting,
 // never taken from the phone.
 constexpr char kChannelBinding[] = "-";
@@ -112,14 +112,14 @@ const char* Authorization::requestCheckIn(JsonObjectConst message) {
       hooks_.preflightCheckIn == nullptr) {
     return "STORAGE_ERROR";
   }
-  // A known op is a retry: no time checks (section 9.3).
+  // A known op is a retry: no time checks.
   const char* error = checkTicket(ticket, hooks_.knownOperation(op_));
   if (error == nullptr) error = hooks_.preflightCheckIn(checkIn_);
   if (error == nullptr) action_ = Action::kCheckIn;
   return error;
 }
 
-// No ticket and no clock: the records decide and give the PROOF key (section 9.3, 9.4).
+// No ticket and no clock: the records decide and give the PROOF key.
 const char* Authorization::requestCheckOut(JsonObjectConst message) {
   if (!message["bid"].is<int64_t>()) return "BAD_MESSAGE";
   if (hooks_.preflightCheckOut == nullptr) return "STORAGE_ERROR";
@@ -133,7 +133,7 @@ const char* Authorization::requestCheckOut(JsonObjectConst message) {
   return error;
 }
 
-// Only the op: the records give the saved booking and the PROOF key (section 9.3, 9.4).
+// Only the op: the records give the saved booking and the PROOF key.
 const char* Authorization::requestQuery() {
   if (hooks_.preflightQuery == nullptr) return "STORAGE_ERROR";
   query_.op = op_;
@@ -145,7 +145,7 @@ const char* Authorization::requestQuery() {
   return error;
 }
 
-// Section 10.2, see authorization.h. Fills checkIn_ and jti_ on success.
+// Ticket checks, see authorization.h. Fills checkIn_ and jti_ on success.
 const char* Authorization::checkTicket(const char* token, bool knownOp) {
   JsonDocument claims;
   if (jws::verify(token, jws::kMaxTicketLength, jws::kTypeTicket, terminal_.backendKeys,
@@ -211,8 +211,8 @@ const char* Authorization::proof(JsonObjectConst message, uint32_t nowMs) {
   return error;
 }
 
-// PROOF string (section 4): BLEBK4|PROOF|cb|c|op|act|bid|tid|rid|jti, signed by:
-//   CHECK_IN    the ticket's dpk. For a known op, section 9.3 asks for the device key saved
+// PROOF string: BLEBK4|PROOF|cb|c|op|act|bid|tid|rid|jti, signed by:
+//   CHECK_IN    the ticket's dpk. For a known op, the protocol asks for the device key saved
 //               with the operation: the preflight has compared dkid(dpk) with it, so it is
 //               the same key.
 //   CHECK_OUT   the key the preflight gave (of the loan or of the known op); jti "-".

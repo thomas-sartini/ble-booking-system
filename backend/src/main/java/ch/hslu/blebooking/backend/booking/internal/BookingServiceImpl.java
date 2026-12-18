@@ -38,7 +38,7 @@ import ch.hslu.blebooking.backend.user.UserAuthService;
 import ch.hslu.blebooking.backend.user.UserStatus;
 
 /**
- * Creates, lists, extends and cancels bookings (docs/api/booking-api.md §4). Overlaps are handled by
+ * Creates, lists, extends and cancels bookings (docs/specs/api/rest-api.md). Overlaps are handled by
  * {@link BookingWriter}. The current time comes from the application {@link Clock}.
  */
 @Service
@@ -80,7 +80,7 @@ class BookingServiceImpl implements BookingService {
 		// 1. account still ACTIVE (a token stays valid for up to 15 minutes after a deactivation)
 		requireActiveAccount(userId);
 
-		// 2. request on its own: complete, end > start, duration (D7), future and within horizon (D8)
+		// 2. request on its own: complete, end > start, duration, future and within horizon
 		if (request == null || request.resourceId() == null || request.start() == null || request.end() == null) {
 			throw validation("resourceId, start and end are required.");
 		}
@@ -91,7 +91,7 @@ class BookingServiceImpl implements BookingService {
 		// 3. - 6. resource visible, window and grid, still ACTIVE (locked until commit)
 		ResourceDetails resource = checkResource(request.resourceId(), role, start, end, duration);
 
-		// 7. no blocking overlap (D10), enforced by the database
+		// 7. no blocking overlap, enforced by the database
 		Booking booking = writer.insert(new Booking(userId, resource.id(), start, end,
 				BookingWriter.price(resource.pricePerHour(), duration)));
 
@@ -134,7 +134,7 @@ class BookingServiceImpl implements BookingService {
 		Instant oldEnd = booking.getEndTime();
 		String oldPrice = BookingMapper.price(booking);
 		booking.extend(newEnd, BookingWriter.price(resource.pricePerHour(), duration));
-		// no blocking overlap with the longer interval (D10), enforced by the database for the UPDATE as well
+		// no blocking overlap with the longer interval, enforced by the database for the UPDATE as well
 		writer.update(booking);
 
 		audit.record(new AuditEntry(userId, "BOOKING_EXTENDED", "BOOKING", bookingId, AuditOutcome.SUCCESS,
@@ -144,7 +144,7 @@ class BookingServiceImpl implements BookingService {
 		return mapper.toDto(booking, bookingResource(resource), now);
 	}
 
-	/** Status and change window (D12), then only a later end. */
+	/** Status and change window, then only a later end. */
 	private void checkExtension(BookingStatus status, Instant start,
 			Instant currentEnd, Instant newEnd, Instant now) {
 		rules.requireChangeable(status, start, now);
@@ -164,7 +164,7 @@ class BookingServiceImpl implements BookingService {
 		}
 	}
 
-	/** end > start, duration (D7), start in the future and within the horizon (D8). */
+	/** end > start, duration, start in the future and within the horizon. */
 	private Duration checkInterval(Instant start, Instant end, Instant now) {
 		if (!end.isAfter(start)) {
 			throw validation("end must be after start.");
@@ -186,7 +186,7 @@ class BookingServiceImpl implements BookingService {
 	}
 
 	/**
-	 * Resource visible to the role (D4), slot grid and one eligible window (D3, D6, D7), and still ACTIVE until
+	 * Resource visible to the role, slot grid and one eligible window, and still ACTIVE until
 	 * commit: deactivating the resource waits for this transaction (FR-03.02).
 	 */
 	private ResourceDetails checkResource(long resourceId, String role, Instant start, Instant end,
@@ -275,7 +275,7 @@ class BookingServiceImpl implements BookingService {
 			.map(b -> new OwnedBooking(b.getUserId(), mapper.toDtos(List.of(b), clock.instant()).getFirst()));
 	}
 
-	/** Upcoming = not ended yet and still blocking (contract §4, GET /bookings). */
+	/** Upcoming = not ended yet and still blocking (GET /bookings). */
 	private static boolean isUpcoming(Booking b, Instant now) {
 		return b.getEndTime().isAfter(now) && BookingRules.BLOCKING.contains(b.getStatus());
 	}
@@ -288,7 +288,7 @@ class BookingServiceImpl implements BookingService {
 	public void cancel(long bookingId, long userId) {
 		// the row lock serialises concurrent cancellations, so only one of them publishes an event
 		Booking booking = bookingRepository.findForUpdate(bookingId, userId).orElseThrow(BookingServiceImpl::notFound);
-		if (cancellation.cancelLocked(booking)) { // D12: idempotent if already CANCELLED
+		if (cancellation.cancelLocked(booking)) { // Idempotent if already CANCELLED
 			audit.record(new AuditEntry(userId, "BOOKING_CANCELLED", "BOOKING", bookingId, AuditOutcome.SUCCESS,
 					Map.of("bookingId", bookingId, "resourceId", booking.getResourceId())));
 		}

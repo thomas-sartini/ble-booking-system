@@ -1,7 +1,7 @@
 package ch.hslu.blebooking.backend.audit;
 
 /**
- * Outcome of an audited action (audit_log.outcome, docs/api/ble-protocol.md §13.5).
+ * Outcome of an audited action (audit_log.outcome, docs/architecture/security.md).
  */
 public enum AuditOutcome {
 

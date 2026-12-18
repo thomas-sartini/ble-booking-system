@@ -409,7 +409,7 @@ class AdminResourceIT {
 	@Test
 	void deactivatingKeepsBookingsWhoseCheckInWindowHasOpened() throws Exception {
 		long room = data.resource("Room", null, "FIXED", "5.00", "ACTIVE", null);
-		// the check-in window opens at start − 10 min (D12); adjacent bookings, so no overlap
+		// the check-in window opens at start − 10 min; adjacent bookings, so no overlap
 		long inWindow = data.booking(student, room, NOW.plusSeconds(300), NOW.plusSeconds(600), "BOOKED");
 		long atCutoff = data.booking(student, room, NOW.plusSeconds(600), NOW.plusSeconds(900), "BOOKED");
 		long changeable = data.booking(student, room, NOW.plusSeconds(900), NOW.plusSeconds(2_700), "BOOKED");

@@ -86,7 +86,7 @@ function buildDays(resourceId: number, from: string, to: string): DayAvailabilit
   return days
 }
 
-/** Both ends inside one window of the resource on one day (D7). */
+/** Both ends inside one window of the resource on one day. */
 function inBookableWindow(resource: { timeZone: string; windows: { dayOfWeek: DayName; start: string; end: string }[] }, startMs: number, endMs: number): boolean {
   const startLocal = toZoneIso(startMs, resource.timeZone)
   const endLocal = toZoneIso(endMs, resource.timeZone)
@@ -393,7 +393,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
-  // ---- ble-protocol.md §12.1 devices ----------------------------------------------------------
+  // ---- docs/specs/api/rest-api.md devices ----------------------------------------------------------
 
   http.get(`${BASE}/devices`, ({ request }) => {
     if (!request.headers.get('Authorization')) return unauthorized('/devices')
@@ -407,7 +407,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
-  // ---- §12.4 terminals and receipt conflicts (ADMIN; the mock does not check the role) ---------
+  // ---- terminals and receipt conflicts (ADMIN; the mock does not check the role) ---------
 
   http.get(`${BASE}/admin/terminals`, ({ request }) => {
     if (!request.headers.get('Authorization')) return unauthorized('/admin/terminals')

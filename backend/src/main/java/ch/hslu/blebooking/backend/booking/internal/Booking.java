@@ -38,13 +38,13 @@ public class Booking {
 	private BookingStatus status;
 	@Column(name = "locked_price", precision = 10, scale = 2)
 	private BigDecimal lockedPrice;
-	/** Set by the application at insert time (contract §4). */
+	/** Set by the application at insert time. */
 	@Column(name = "created_at", updatable = false)
 	private Instant createdAt;
-	/** Terminal time of the CHECK_IN receipt (docs/api/ble-protocol.md §13.2). */
+	/** Terminal time of the CHECK_IN receipt (docs/specs/ble/recovery-and-sync.md). */
 	@Column(name = "actual_start")
 	private Instant actualStart;
-	/** Terminal time of the end receipt, or the booked end for MISSING_CHECKOUT (§13.2, §13.3). */
+	/** Terminal time of the end receipt, or the booked end for MISSING_CHECKOUT. */
 	@Column(name = "actual_end")
 	private Instant actualEnd;
 	/** Set together with {@link #actualEnd}. */
@@ -67,18 +67,18 @@ public class Booking {
 		this.createdAt = Instant.now();
 	}
 
-	/** BOOKED / NO_SHOW → CHECKED_IN with the terminal time of the CHECK_IN receipt (§13.2). */
+	/** BOOKED / NO_SHOW → CHECKED_IN with the terminal time of the CHECK_IN receipt. */
 	void checkIn(Instant actualStart) {
 		this.status = BookingStatus.CHECKED_IN;
 		this.actualStart = actualStart;
 	}
 
-	/** BOOKED → NO_SHOW: the end passed without a check-in (§13.3). */
+	/** BOOKED → NO_SHOW: the end passed without a check-in. */
 	void markNoShow() {
 		this.status = BookingStatus.NO_SHOW;
 	}
 
-	/** CHECKED_IN → COMPLETED (§13.2, §13.3). */
+	/** CHECKED_IN → COMPLETED. */
 	void complete(Instant actualEnd, BookingEndReason endReason) {
 		this.status = BookingStatus.COMPLETED;
 		this.actualEnd = actualEnd;
@@ -91,7 +91,7 @@ public class Booking {
 		this.lockedPrice = newLockedPrice;
 	}
 
-	/** D12: the caller checks that cancelling is allowed. */
+	/** The caller checks that cancelling is allowed. */
 	void cancel() {
 		this.status = BookingStatus.CANCELLED;
 	}

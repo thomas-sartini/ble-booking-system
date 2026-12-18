@@ -17,7 +17,7 @@ import ch.hslu.blebooking.backend.resource.ResourceCatalog;
 import ch.hslu.blebooking.backend.resource.ResourceSummary;
 
 /**
- * Turns booking rows into the API shape (contract §3), shared by the user, walk-in and admin endpoints.
+ * Turns booking rows into the API shape, shared by the user, walk-in and admin endpoints.
  */
 @Component
 class BookingMapper {

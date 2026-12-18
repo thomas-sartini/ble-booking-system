@@ -31,7 +31,7 @@ import ch.hslu.blebooking.backend.common.crypto.BleTestKeys;
 import ch.hslu.blebooking.backend.common.crypto.P256;
 
 /**
- * During a key rotation (BLE_TICKET_NEXT_* set, docs/api/ble-protocol.md §15.3) the provisioning bundle contains the
+ * During a key rotation (BLE_TICKET_NEXT_* set, docs/specs/ble/protocol.md) the provisioning bundle contains the
  * current key first and then the next key.
  */
 @SpringBootTest
