@@ -1,5 +1,5 @@
 import type {
-  AccountStatus, AdminUser, AdminUserFilter, Invitation, InvitationInfo, Page, Role,
+  AccountStatus, AdminUser, AdminUserFilter, BulkInvitationResult, BulkInvitationRow, Invitation, InvitationInfo, Page, Role,
   UpdateUserRequest,
 } from '../services/types'
 
@@ -115,6 +115,29 @@ export function createInvitation(email: string, role: Role): Invitation | 'EXIST
   invitations = invitations.filter((i) => i.email !== address)  // an earlier open invitation is replaced
   const { token: _token, ...created } = seedInvitation({ email: address, role })
   return created
+}
+
+const MOCK_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Like the backend: every row on its own, in the order of the request, the first of a repeated address counts. */
+export function createInvitations(rows: { email?: string; role?: string }[]): BulkInvitationResult {
+  const seen = new Set<string>()
+  const results: BulkInvitationRow[] = rows.map((row, index) => {
+    const email = (row.email ?? '').trim().toLowerCase()
+    const role = (['STUDENT', 'STAFF', 'ADMIN'] as const).find((r) => r === (row.role ?? '').trim().toUpperCase()) ?? null
+    const base = { position: index + 1, email, role }
+    if (!MOCK_EMAIL.test(email) || role === null) {
+      return { ...base, status: 'INVALID', message: 'The email address is not valid or the role is unknown.' }
+    }
+    if (seen.has(email)) return { ...base, status: 'DUPLICATE', message: 'This address is in an earlier row. Only the first one counts.' }
+    seen.add(email)
+    if (createInvitation(email, role) === 'EXISTS') {
+      return { ...base, status: 'USER_EXISTS', message: 'A user with this email address already exists.' }
+    }
+    return { ...base, status: 'CREATED', message: null }
+  })
+  const created = results.filter((r) => r.status === 'CREATED').length
+  return { created, failed: results.length - created, rows: results }
 }
 
 export function revokeInvitation(id: number): boolean {

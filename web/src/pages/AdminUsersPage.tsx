@@ -1,8 +1,9 @@
-import { MailPlus, Pencil } from 'lucide-react';
+import { FileUp, MailPlus, Pencil } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { ADMIN_ONLY_MESSAGE } from '@/components/AdminRoute';
 import { FilterField, Pagination } from '@/components/AdminList';
+import { BulkInviteDialog } from '@/components/BulkInviteDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
@@ -73,6 +74,7 @@ export function AdminUsersPage() {
     const [editDraft, setEditDraft] = useState({ firstName: '', lastName: '', role: 'STUDENT' as Role });
     const [toDeactivate, setToDeactivate] = useState<AdminUser | null>(null);
     const [inviting, setInviting] = useState(false);
+    const [bulkInviting, setBulkInviting] = useState(false);
     const [inviteDraft, setInviteDraft] = useState({ email: '', role: 'STUDENT' as Role });
     const [toRevoke, setToRevoke] = useState<Invitation | null>(null);
 
@@ -202,9 +204,14 @@ export function AdminUsersPage() {
                 title="Users"
                 subtitle="Accounts, roles and invitations. Accounts are deactivated, never deleted, so the booking history stays."
                 action={
-                    <Button onClick={() => { setDialogError(null); setNotice(null); setInviteDraft({ email: '', role: 'STUDENT' }); setInviting(true); }}>
-                        <MailPlus aria-hidden="true" />Invite user
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" onClick={() => { setNotice(null); setBulkInviting(true); }}>
+                            <FileUp aria-hidden="true" />Import CSV
+                        </Button>
+                        <Button onClick={() => { setDialogError(null); setNotice(null); setInviteDraft({ email: '', role: 'STUDENT' }); setInviting(true); }}>
+                            <MailPlus aria-hidden="true" />Invite user
+                        </Button>
+                    </div>
                 }
             />
             <form onSubmit={apply} aria-label="Filter users" className="mb-5 rounded-xl border bg-card p-4 shadow-xs">
@@ -405,6 +412,12 @@ export function AdminUsersPage() {
                         </div>
                     </div>
                 </ConfirmDialog>
+            )}
+            {bulkInviting && (
+                <BulkInviteDialog
+                    onInvited={() => { setInvitationPage(0); invitations.reload(); }}
+                    onClose={() => setBulkInviting(false)}
+                />
             )}
             {toRevoke && (
                 <ConfirmDialog

@@ -268,6 +268,7 @@ Details: [mobile app](../architecture/mobile.md)
 **Alternative flows:**
 
 - The admin revokes an invitation that was not yet used.
+- The admin invites many people at once with a CSV file (email and role, up to 200 rows). The system shows the rows for a check and invites the ones that are valid; the result tells for each row what happened.
 - An admin cannot deactivate or demote themselves.
 - A deactivated account loses all sessions and can no longer sign in.
 
