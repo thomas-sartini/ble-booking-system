@@ -1,6 +1,6 @@
 # BLE Access Protocol – Contract v4
 
-Status: **Version 0.9 — draft for team review (06.12.2026)** · Transport revision of Contract v1, version 0.5 (02.12.2026) · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
+Status: **Version 0.10 — draft for team review (13.12.2026)** · Transport revision of Contract v1, version 0.5 (02.12.2026) · Owner: Nicola · Implements T-003 (BLE Access and Security Concept)
 
 This document is the **binding interface**, once approved, between **Terminal**, **Mobile App**, **Backend** and **Web** for device registration, check-in, check-out, receipts, terminal synchronization and terminal administration. Every component is built in parallel against this contract and the shared test vectors (§17). If something does not fit, change the contract first, then the code.
 
@@ -8,7 +8,9 @@ This document is the **binding interface**, once approved, between **Terminal**,
 
 **Historical revision 0.8 (D-S18):** supersedes the 0.7 draft (BLE v3). Retain separate signed UPDATE and proof-gated SYNC, but remove the independent sync grant, JWE envelopes, extra backend endpoints and recipient key. A valid booking/device proof permits synchronization even when the action is rejected with STORAGE_FULL. The prototype explicitly accepts limited disclosure of other users' pending signed receipts to an authenticated courier (§1, §9.2). BLE protocol v4 is incompatible with prior drafts; the signed receipt schema remains v1 and existing backend REST contracts remain unchanged. The TLS requirements of that draft are revised below by D-S19.
 
-**Revision 0.9 (D-S19; current):** TLS 1.3 remains preferred; a restricted TLS 1.2 compatibility profile is permitted. RFC 9266 channel binding is recommended but may be disabled explicitly for the prototype if exporter support is unavailable. TLS, terminal key pinning and fresh device proof remain mandatory. The BLE wire version remains v4 for this unreleased draft; the receipt format remains v1. The selected profile must be validated on the actual platforms (§17.1). No JWE, sync grant, additional backend endpoint or provisioning key is reintroduced.
+**Revision 0.10 (D-S7 revised, D-S20; current, T-119):** an overdue loan now ends **by time**: when the trusted terminal time passes booking end + 15 min, the terminal creates the `AUTO_END` itself, without waiting for another check-in. With the door open it warns periodically and ends the loan as soon as the door is stably closed. New check-ins are refused while an unresolved loan or door-open warning exists. The wire format, receipt schema v1, signed acknowledgement, REST endpoints and the Mobile-online scope are unchanged (§10.3, §10.4, §10.7, §13.3).
+
+**Historical revision 0.9 (D-S19):** TLS 1.3 remains preferred; a restricted TLS 1.2 compatibility profile is permitted. RFC 9266 channel binding is recommended but may be disabled explicitly for the prototype if exporter support is unavailable. TLS, terminal key pinning and fresh device proof remain mandatory. The BLE wire version remains v4 for this unreleased draft; the receipt format remains v1. The selected profile must be validated on the actual platforms (§17.1). No JWE, sync grant, additional backend endpoint or provisioning key is reintroduced.
 
 Keywords: **MUST** = required, **SHOULD** = recommended, **MAY** = optional.
 All decisions are listed in §19.
@@ -55,7 +57,7 @@ Covers: FR-04.04, FR-05.01–FR-05.06, FR-06.01 (inputs), NFR-01.03, NFR-01.04, 
 | Events have exactly-once backend effects | Durable signed receipts, proof-gated courier synchronization, idempotent backend ingestion and signed acknowledgement; eventual delivery requires a successful courier | §9.2, §13.1 |
 | Receipt access is restricted at the terminal | No receipt retrieval before valid device proof; authenticated couriers may read pending receipts of other users (accepted prototype privacy limit) | §9.2 |
 | Clock rollback is detected and new check-ins fail closed | DS3231 + persisted last seen time + signed updates; clock recovery limits in §10.6 | §10.6 |
-| A forgotten check-out does not block the locker forever | Overdue loans end automatically at the next valid check-in | §10.4 |
+| A forgotten check-out does not block the locker forever | Overdue loans end automatically by trusted terminal time (end + 15 min) once the door is closed; an open door triggers a periodic warning | §10.4 |
 
 **Attacker model.** An attacker ("Max") can listen to all BLE traffic, send, drop, delay and change BLE packets, run his own app, own a registered account and device, and set up a fake terminal. He cannot extract keys from Android Keystore / Secure Enclave, or from a production terminal with flash encryption. In the prototype the terminal flash is not encrypted (§10.8, D-S15). Android Keystore hardware backing depends on the actual device; the prototype supports software-backed Keystore when secure hardware is unavailable.
 
@@ -467,7 +469,7 @@ Every application `ERROR` ends the connection (terminal disconnects after 2 s), 
 | `RESOURCE_IN_USE` | another loan active and not overdue | yes | stop | `ble.error.in_use` |
 | `ALREADY_STARTED` | `bid` was checked in here with another `op` | yes | QUERY with the old `op` if known | `ble.error.already_checked_in` |
 | `NO_ACTIVE_LOAN` | CHECK_OUT without matching loan | yes | stop | `ble.error.no_active_loan` |
-| `DOOR_OPEN` | CHECK_OUT or AUTO_END with door open | no | "close the door", same `op` | `ble.error.door_open` |
+| `DOOR_OPEN` | CHECK_OUT with door open, or CHECK_IN while an overdue loan's door-open warning is active (§10.4) | no | "close the door", same `op` | `ble.error.door_open` |
 | `TIME_UNTRUSTED` | clock UNTRUSTED (§10.6) | no | get latest signed update, reconnect with UPDATE; if still untrusted, maintenance (§10.6) | `ble.error.terminal_time` |
 | `OP_CONFLICT` | `op` reused with other details | yes | stop, log | `ble.error.generic` |
 | `NOT_FOUND` | QUERY: nothing saved for `op` | conditional (§11.3) | reconcile before retry if history may have been pruned | – |
@@ -523,7 +525,9 @@ In this order, first failure wins:
 |---|---|---|
 | CHECK_IN | `jti` not used | `TICKET_USED` |
 | CHECK_IN | `bid` never checked in here | `ALREADY_STARTED` |
-| CHECK_IN | no active loan, **or** active loan is overdue (§10.4) and door closed | `RESOURCE_IN_USE` / `DOOR_OPEN` |
+| CHECK_IN | no active loan, **or** active loan is overdue (§10.4) and the door is stably closed (fallback, §10.4) | `RESOURCE_IN_USE` (loan not overdue, or clock UNTRUSTED) |
+| CHECK_IN | no door-open warning active (§10.4) | `DOOR_OPEN` |
+| CHECK_IN | no pending automatic end that could not be committed (`AUTO_END_PENDING`, §10.4) | `RESOURCE_IN_USE` |
 | CHECK_OUT | active loan is `bid`, proof made with its device key | `NO_ACTIVE_LOAN` |
 | CHECK_OUT | door contact closed | `DOOR_OPEN` |
 
@@ -534,14 +538,39 @@ In this order, first failure wins:
 
 ### 10.4 Loans, overdue and AUTO_END
 
-- Loan record: `bid`, `dkid`, `dpk`, `op`, `start` (= receipt `ts`), `bend` (from ticket).
-- A loan is **overdue** when the clock is TRUSTED and `now > bend + 900` (15 min grace).
-- A valid CHECK_IN for **another** booking while an overdue loan is active and the door is closed:
-  1. creates an `AUTO_END` event for the old loan (`op = -`, `jti = -`, old `bid`/`dkid`, `ts = now`),
-  2. then the new CHECK_IN event, in the **same** atomic write, and
-  3. returns only the new CHECK_IN receipt in RESULT; the AUTO_END receipt remains in the pending queue for authorized SYNC.
-- With an UNTRUSTED clock a loan is never overdue (→ `RESOURCE_IN_USE`).
-- Booking extensions during use (FR-04.03) are not known to the terminal. This is safe because the backend never issues a ticket for an overlapping booking.
+- Loan record: `bid`, `dkid`, `dpk`, `op`, `start` (= receipt `ts`), `bend` (from ticket). The loan record is the only persisted loan state; everything below is derived from it, the trusted clock and the door contact.
+- A loan is **overdue** when the clock is TRUSTED and `now > bend + 900` (15 min grace). With an UNTRUSTED clock a loan is never overdue: no AUTO_END, no warning.
+- **Stably closed** means the door contact has reported *closed* continuously for the debounce time of the door contact (`kDoorStableMs`, 500 ms in the firmware). The terminal re-reads the contact immediately before committing an AUTO_END.
+
+**Time-triggered AUTO_END.** The terminal ends an overdue loan by itself; it does not wait for a CHECK_IN of another booking and does not need a connected phone. The main loop evaluates the loan at least once per second, only between other atomic operations (the same single-threaded event loop serializes it with BLE processing, §10.1).
+
+| Loan state (derived) | Condition | Action | Next state |
+|---|---|---|---|
+| `NONE` | no loan record | – | `NONE` |
+| `ACTIVE` | loan exists, not overdue (or clock UNTRUSTED) | – | `ACTIVE` |
+| `ACTIVE` | overdue, door stably closed | commit AUTO_END (below) | `NONE` |
+| `ACTIVE` | overdue, door open | start door-open warning (§10.7) | `OVERDUE_DOOR_OPEN` |
+| `OVERDUE_DOOR_OPEN` | door becomes stably closed | stop warning, commit AUTO_END | `NONE` |
+| `OVERDUE_DOOR_OPEN` | clock becomes UNTRUSTED | stop warning | `ACTIVE` |
+| `ACTIVE`, `OVERDUE_DOOR_OPEN` | valid CHECK_OUT of the loan (door closed, §10.3) | normal check-out; no AUTO_END | `NONE` |
+| `ACTIVE`, `OVERDUE_DOOR_OPEN` | AUTO_END commit fails (no event slot, write error) | latch unchanged, no event; retry every 60 s and after every applied UPDATE | `AUTO_END_PENDING` |
+| `AUTO_END_PENDING` | retry commits | as below | `NONE` |
+
+**Commit of an AUTO_END** (exactly once per loan):
+1. Build the event: next `en`, `act = AUTO_END`, `op = -`, `jti = -`, the loan's `bid` and `dkid`, `ts = now` (the commit time, not `bend + 900`), `tq = T`; sign it with the unchanged `RCPT` string (§4).
+2. **One atomic write** (§10.5): event + receipt into the queue and removal of the loan record. A loan can therefore produce at most one AUTO_END: after the write there is no loan left to end, before it nothing has been recorded.
+3. **Only after the write succeeded:** lock the latch, then feedback (§10.7). The receipt waits in the pending queue and is delivered by the next authorized SYNC (§9.2), in the current session if one is in AUTHORIZED_SYNC.
+4. Capacity: AUTO_END needs one event slot and may use the reserved capacity up to the hard limit of 200, like CHECK_OUT (§3.4). Without a free slot the state becomes `AUTO_END_PENDING`; synchronization frees slots.
+
+**Restart recovery.** At boot the terminal reads the persisted loan record and drives the latch from it: no loan → locked; loan → released (as during any loan). Because the latch is set only after the atomic write, a restart between write and latch command leaves no loan and locks the latch at boot; a restart before the write leaves the loan, and the AUTO_END is evaluated again once the clock state is known. The warning state is never persisted; it is recomputed from loan, clock and door. No AUTO_END is created twice or lost.
+
+**Door-open warning.** While `OVERDUE_DOOR_OPEN`, the terminal signals periodically (§10.7). The warning is **non-blocking**: it is driven by timers in the main loop, never by delays, so BLE connections, CHECK_OUT, SYNC and UPDATE continue to work. The latch stays released (the door is open anyway); the terminal cannot detect whether the item was returned.
+
+**Re-entry prevention.** After the AUTO_END the latch is locked and the loan record is gone: a CHECK_OUT for that booking gets `NO_ACTIVE_LOAN`, and a new CHECK_IN for the same booking gets `ALREADY_STARTED` (the backend also issues no ticket after `bend − 600`, D-S3). Only a valid CHECK_IN for another booking opens the compartment again.
+
+**New check-ins** while a loan is unresolved (§10.3): `RESOURCE_IN_USE` while the loan is `ACTIVE` or `AUTO_END_PENDING`; `DOOR_OPEN` while the door-open warning is active. As a fallback, if a valid CHECK_IN for another booking is processed when the loan is already overdue and the door is stably closed but the main loop has not yet committed the AUTO_END, both events are written in the **same** atomic write (AUTO_END with `en`, CHECK_IN with `en + 1`), and RESULT returns only the CHECK_IN receipt; the AUTO_END receipt is delivered by SYNC.
+
+- **Booking end known to the terminal.** The terminal learns `bend` only from the ticket at check-in and never receives a later change. Up to 0.9 this was harmless, because an overdue loan only ended at the next check-in and the backend never issues a ticket for an overlapping booking. With the time-triggered AUTO_END (0.10) the terminal acts on `bend` by itself, so it must be the final booking end. This holds because the backend allows extending or cancelling a booking only until 10 min before the start (`CHANGE_WINDOW_CLOSED`), and tickets are issued only from then on (D-S3): every ticket carries the final end. **If extensions during use are allowed later**, the terminal must learn the new end, for example through a field in the backend-signed UPDATE; otherwise it would end extended loans too early.
 
 ### 10.5 Storage
 
@@ -577,7 +606,10 @@ Events `≤ ack` are deleted from the queue but stay in the op log until it is p
 | CHECK_OUT success | lock | green 3 s | 1 short |
 | Any rejection | unchanged | red 2 s | 3 short |
 | `DOOR_OPEN` | unchanged | yellow 3 s | 2 long |
-| Clock UNTRUSTED or queue ≥ 190 | – | yellow blink every 5 s | – |
+| Overdue loan, door open (warning, §10.4) | unchanged (released) | yellow blink every 1 s | 2 long every 30 s, until the door is stably closed |
+| AUTO_END committed (§10.4) | lock | green 3 s | 1 short |
+| New CHECK_IN refused because of an unresolved loan or warning | unchanged | red 2 s | 3 short |
+| Clock UNTRUSTED, queue ≥ 190 or `AUTO_END_PENDING` | – | yellow blink every 5 s | – |
 | Setup mode | locked | blue steady | – |
 
 The door contact alone never starts or ends a loan.
@@ -785,7 +817,7 @@ Response `200`:
 ```
 BOOKED ──CHECK_IN receipt──▶ CHECKED_IN ──CHECK_OUT / AUTO_END receipt──▶ COMPLETED
   │                              └──── job: end + 24 h, no end receipt ───▶ COMPLETED (MISSING_CHECKOUT)
-  ├── user/admin cancel before start ─▶ CANCELLED
+  ├── user/admin cancel before start − 10 min ─▶ CANCELLED
   └── job: end passed, no check-in ───▶ NO_SHOW
 ```
 
@@ -810,6 +842,8 @@ Every conflict reason appears in `GET /admin/receipt-conflicts`.
 
 - `BOOKED` and `now > end` → `NO_SHOW`.
 - `CHECKED_IN` and `now > end + 24 h` → `COMPLETED`, `actual_end = end`, `end_reason = MISSING_CHECKOUT`.
+
+**AUTO_END and MISSING_CHECKOUT (0.10).** The terminal creates the AUTO_END at end + 15 min (§10.4), but the receipt only reaches the backend when a phone synchronizes with that terminal. If it arrives within 24 h after the booking end, the booking becomes `COMPLETED` with `end_reason = AUTO_END` and `actual_end = ts`; billing uses the actual times (§13.4). If the job has already set `MISSING_CHECKOUT`, the booking and its invoice stay unchanged, and the receipt is stored with the conflict reason `LATE_CHECKOUT` for admin review (§13.2); a correction of the invoice is a manual admin decision. The receipt schema, the acknowledgement and the job are unchanged.
 
 ### 13.4 Event for billing
 
@@ -895,6 +929,7 @@ Only after `status` shows `unacked: 0` (all receipts uploaded). Then `factoryRes
 ## 16. Versioning
 
 - BLE protocol v4: `v = 4` in encrypted HELLO/HELLO_ACK, L2CAP CoC, permitted TLS profiles (§8) and `BLEBK4` device proof domain. Terminal status reports `proto: 4`. This is a distinct wire version because UPDATE/SYNC ordering and authorization/error handling differ from earlier drafts. Revision 0.9 retains v4 because v4 is still an unreleased draft; it adds an explicitly configured proof compatibility mode while retaining the existing JSON layout. A strict 0.8 peer can interoperate only when the 0.9 peer uses TLS 1.3 with `EXPORTER_BOUND`; do not assume other combinations interoperate.
+- Revision 0.10 changes only terminal behaviour (time-triggered AUTO_END, door-open warning, §10.4) and keeps BLE wire version v4, receipt schema v1, all message formats and REST endpoints. Peers implementing 0.9 and 0.10 interoperate; an 0.9 terminal simply ends overdue loans only at the next check-in.
 - Receipt schema v1: `v = 1` and the existing `BLEBK1|RCPT|…` signing string. The backend-signed ticket/update schemas, existing REST endpoints and receipt payloads remain unchanged.
 - Adding optional JSON fields is compatible (receivers ignore unknown fields) and does not change the applicable version. Incompatible changes to BLE formats, transport or proof semantics require a new BLE protocol version. Signed receipt and backend object versions are independent.
 - No v1/v2/v3 BLE fallback, plaintext mode or application-triggered downgrade. Standard TLS version negotiation within the explicitly permitted versions (§8.1) is allowed; proof modes are not negotiated. Deploy matching v4 app and terminal implementations. Preserve existing signed receipts and durable terminal records during migration; keep prior drafts in history. The 0.7 sync-grant/JWE proposal is superseded and MUST NOT be implemented as part of this contract.
@@ -973,9 +1008,9 @@ Each row is a task candidate. Acceptance = the referenced sections behave as spe
 | E2 | Terminal | Advertising, PSM GATT characteristic, CoC listener, RFC 7464 records | §7 |
 | E3 | Terminal | TLS server, encrypted protocol identification, state machine, proof-gated SYNC and rate limit | §8, §10.1 |
 | E4 | Terminal | Ticket verification, session-local challenge, proof with configured binding mode | §9.3, §9.4, §10.2 |
-| E5 | Terminal | Atomic storage, loans, receipts, op log, AUTO_END and post-proof capacity check | §10.3–§10.5 |
+| E5 | Terminal | Atomic storage, loans, receipts, op log, time-triggered AUTO_END with restart recovery, post-proof capacity check | §10.3–§10.5 |
 | E6 | Terminal | Clock with rollback guard + updates | §10.6 |
-| E7 | Terminal | Latch, door contact, LED, buzzer | §10.7 |
+| E7 | Terminal | Latch, door contact with 2 s debounce, LED, buzzer, non-blocking door-open warning | §10.4, §10.7 |
 | E8 | Terminal | TLS integration tests, configured binding mode and hardening (replaces custom encryption task) | §8, §10.8, §17 |
 | W1 | Web | My devices page | §14 |
 | W2 | Web | Admin terminals page | §14, §15 |
@@ -987,7 +1022,7 @@ Each row is a task candidate. Acceptance = the referenced sections behave as spe
 
 ## 19. Decision log
 
-D-S1–D-S12 were accepted by the team on 26.11.2026 in the original contract. D-S14 and D-S15 were accepted on 02.12.2026. The 0.6–0.9 revisions record D-S13/D-S16/D-S17/D-S18/D-S19 and mark affected prior decisions explicitly; new detailed implementation choices are proposals until team review and feasibility testing. It does not claim that the entire team has already accepted the revision.
+D-S1–D-S12 were accepted by the team on 26.11.2026 in the original contract. D-S14 and D-S15 were accepted on 02.12.2026. The 0.6–0.10 revisions record D-S13/D-S16/D-S17/D-S18/D-S19/D-S20 and the revision of D-S7 and mark affected prior decisions explicitly; new detailed implementation choices are proposals until team review and feasibility testing. It does not claim that the entire team has already accepted the revision.
 
 | ID | Decision | Status |
 |---|---|---|
@@ -997,7 +1032,8 @@ D-S1–D-S12 were accepted by the team on 26.11.2026 in the original contract. D
 | D-S4 | JSON messages, max 2048 bytes. In BLE v4 the limit applies to the UTF-8 JSON body, with RFC 7464 delimiters over TLS. | retained; transport profile revised by D-S16 |
 | D-S5 | No biometric requirement on the device key in v1 (login protects the app). Same device signing-key policy in BLE v4. | accepted |
 | D-S6 | No denylist on the terminal: blocked devices get no new tickets; offline revocation delay ≤ 1830 s. A blocked device can still check out while its loan is active (it only returns the item). | accepted |
-| D-S7 | Overdue loans (end + 15 min) end automatically with `AUTO_END` at the next valid check-in with the door closed; the backend completes still-open loans after end + 24 h as `MISSING_CHECKOUT`. | accepted |
+| D-S7 | *Original:* overdue loans (end + 15 min) end automatically with `AUTO_END` at the next valid check-in with the door closed. *Revised in 0.10:* overdue loans end automatically as soon as the trusted terminal time passes end + 15 min and the door is stably closed, independent of another booking; with an open door the terminal warns periodically and ends the loan when the door is closed (§10.4). The backend still completes loans without an end receipt after end + 24 h as `MISSING_CHECKOUT`. | revised 13.12.2026 (T-119); team review pending |
+| D-S20 | 0.10: time-triggered AUTO_END with exactly-once commit (one atomic write that removes the loan), latch only after the write, recovery from the persisted loan record at boot, non-blocking door-open warning, `AUTO_END_PENDING` without latch change when the commit fails, no AUTO_END with an untrusted clock, and refusal of new check-ins while a loan or warning is unresolved. No new message, receipt field or REST endpoint. | proposed (T-119); team review and firmware validation pending |
 | D-S8 | One active terminal per resource; a replacement is allowed after `REMOVED`. | accepted |
 | D-S9 | Original BLE channel encryption: ephemeral ECDH P-256, HKDF-SHA256, AES-128-GCM, custom handshake and message counters, development-only plaintext mode. *Original rationale:* signatures alone protect integrity but not confidentiality. The confidentiality requirement remains; the custom construction and plaintext mode are replaced by authenticated TLS (D-S16, D-S19). | superseded by D-S16 |
 | D-S10 | Pricing for no-show, overtime and missing check-out is **not part of this contract** (security only). This contract only delivers `actualStart`, `actualEnd` and `endReason` (§13.4). The billing rules are documented in [billing.md](billing.md). | out of scope |
